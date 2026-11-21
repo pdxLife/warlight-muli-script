@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.73.0
+
+- **Search, filter and sort Quickmatch templates.** War.app's Templates screen (Quickmatch → Templates) lists every template you've unlocked in one long list. A toolbar now sits above it: **Search templates** shows the templates whose name has all the words you type, in any order; menus show only the templates you've checked or not, played or not (a rating above 0, or games in your Quickmatch record), and 1v1, Teams or FFA; and **Sort** orders them by name, rating, win %, games played or game length instead of war.app's order. "5 of 23" says how many are shown, and the list ends after the last one. Ticking a template doesn't move the rows; the list changes only when you change the toolbar. The menus are remembered, the search isn't. The script never ticks or unticks a template. Settings menu → Ladders & community → "Search and filter Quickmatch templates" (on).
+
 ## 3.72.0
 
 - **Search templates in Quickmatch Voting.** War.app lists the Quickmatch templates 25 at a time, over 200 of them, with no search. A **Search templates** box now sits at the right of "All templates:". It lists every template whose name has all the words you type, in any order, on any page, with its rank, votes, your votes and page ("ffa commerce" finds "Four Castles FFA Commerce"). Click one, or press Enter, to go to its page, where its row is outlined in gold. The ✕ in the box clears it. The first search reads war.app's pages in about a second, without sending anything. Settings menu → Ladders & community → "Search templates in Quickmatch Voting" (on).
