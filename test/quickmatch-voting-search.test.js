@@ -24,7 +24,7 @@ test("the info line of a match says rank, votes and your votes", () => {
 });
 
 test("the search matches every word in a template's name, in any order, and keeps war.app's order", () => {
-    const ctx = load(["quickmatchVotingMatches"]);
+    const ctx = load(["quickmatchVotingMatches", "quickmatchNameHasWords"]);
     const templates = [
         { name: "Small Earth 1v1 Auto Dist", page: 1 },
         { name: "Four Castles FFA Commerce", page: 1 },

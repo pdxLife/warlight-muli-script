@@ -306,3 +306,22 @@ function downloadText(name, text, type) {
         URL.revokeObjectURL(url);
     }, 1000);
 }
+
+// War.app's own value of a style the script moves (shiftUjsStyle()). A value war.app writes later, after a
+// re-layout, becomes the one to start from.
+function ujsOwnStyle(element, prop) {
+    var current = parseFloat(element.style[prop]) || 0;
+    var set = element.getAttribute("data-tuyd-" + prop + "-set");
+    if (set === null || Math.abs(Number(set) - current) > 0.05) {
+        element.setAttribute("data-tuyd-" + prop, current);
+    }
+    return Number(element.getAttribute("data-tuyd-" + prop));
+}
+
+function shiftUjsStyle(element, prop, delta) {
+    var value = Math.round((ujsOwnStyle(element, prop) + delta) * 100) / 100;
+    if (Math.abs((parseFloat(element.style[prop]) || 0) - value) > 0.05) {
+        element.style[prop] = value + "px";
+    }
+    element.setAttribute("data-tuyd-" + prop + "-set", value);
+}

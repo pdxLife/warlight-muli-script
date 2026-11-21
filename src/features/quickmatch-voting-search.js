@@ -32,15 +32,18 @@ function quickmatchVotingInfo(template) {
 // Names say most of what sets templates apart ("1v1", "FFA", "Commerce", "LD"), so every word of the search
 // has to be in the name, in any order. The matches stay in war.app's order, which follows its Sort button.
 function quickmatchVotingMatches(templates, query) {
-    var words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) {
+    if (!String(query || "").trim()) {
         return [];
     }
     return templates.filter(function (template) {
-        var name = template.name.toLowerCase();
-        return words.every(function (word) {
-            return name.indexOf(word) !== -1;
-        });
+        return quickmatchNameHasWords(template.name, query);
+    });
+}
+
+function quickmatchNameHasWords(name, query) {
+    name = String(name || "").toLowerCase();
+    return String(query || "").toLowerCase().split(/\s+/).filter(Boolean).every(function (word) {
+        return name.indexOf(word) !== -1;
     });
 }
 
