@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.74.0
+
+- **Cup tournaments in Search your past tournaments.** War.app's new Cup tournaments split players into groups that each play a round robin, then send the top two of each group to a knockout. The search panel used to list a cup as an elimination tournament with the wrong size ("16-player single elimination" for 12 players in 4 groups). Now a cup reads "Cup, 12 players in 4 groups", the Kind menu has **Cup**, and the CSV's Kind column says Cup. Cups already in your stored list are read again from war.app the next time the list updates, so they get their real size without a Rescan. Open Tournaments' filter has no Cup choice, because war.app only allows cups as invite-only tournaments.
+
 ## 3.73.0
 
 - **Search, filter and sort Quickmatch templates.** War.app's Templates screen (Quickmatch → Templates) lists every template you've unlocked in one long list. A toolbar now sits above it: **Search templates** shows the templates whose name has all the words you type, in any order; menus show only the templates you've checked or not, played or not (a rating above 0, or games in your Quickmatch record), and 1v1, Teams or FFA; and **Sort** orders them by name, rating, win %, games played or game length instead of war.app's order. "5 of 23" says how many are shown, and the list ends after the last one. Ticking a template doesn't move the rows; the list changes only when you change the toolbar. The menus are remembered, the search isn't. The script never ticks or unticks a template. Settings menu → Ladders & community → "Search and filter Quickmatch templates" (on).

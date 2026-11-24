@@ -96,13 +96,15 @@ test("parseMyTournamentsReply reads the total and each tournament, past war.app'
     const page = parse(reply(1638, [
         tournament(9101, { name: "93rd Titled Tuesday - RCO", creator: "Ann", clan: "Clan X", fee: 50, prizes: [[2, 215], [1, 500]], unread: true, settings: true }),
         tournament(9100, { name: "Round of friends", type: 2, joined: 5, rounds: 1, me: 2, realTime: true, boot: 5 * 60000, creator: null, state: 1, starts: null }),
-        tournament(9099, { name: "Teams", teamSize: 2, teamsPerGame: null, rounds: 2, me: null, state: 0 })
+        tournament(9099, { name: "Teams", teamSize: 2, teamsPerGame: null, rounds: 2, me: null, state: 0 }),
+        tournament(9098, { name: "Cup Tryout", type: 3, joined: 12, rounds: 4, state: 1 })
     ], { extras: true }));
     assert.equal(page.total, 1638);
     assert.deepEqual(page.tournaments, [
-        { id: 9101, name: "93rd Titled Tuesday - RCO", creator: "Ann", clan: "Clan X", type: 0, players: 8, teamSize: 1, boot: 3 * DAY, realTime: false, fee: 50, prizes: [[1, 500], [2, 215]], state: 2, me: 1, unread: true, starts: 9000 * DAY },
-        { id: 9100, name: "Round of friends", creator: "", clan: "", type: 2, players: 5, teamSize: 1, boot: 300000, realTime: true, fee: null, prizes: [], state: 1, me: 2, unread: false, starts: null },
-        { id: 9099, name: "Teams", creator: "Ann", clan: "", type: 0, players: 8, teamSize: 2, boot: 3 * DAY, realTime: false, fee: null, prizes: [], state: 0, me: null, unread: false, starts: 9000 * DAY }
+        { id: 9101, name: "93rd Titled Tuesday - RCO", creator: "Ann", clan: "Clan X", type: 0, players: 8, teamSize: 1, boot: 3 * DAY, realTime: false, fee: 50, prizes: [[1, 500], [2, 215]], state: 2, me: 1, unread: true, starts: 9000 * DAY, groups: null },
+        { id: 9100, name: "Round of friends", creator: "", clan: "", type: 2, players: 5, teamSize: 1, boot: 300000, realTime: true, fee: null, prizes: [], state: 1, me: 2, unread: false, starts: null, groups: null },
+        { id: 9099, name: "Teams", creator: "Ann", clan: "", type: 0, players: 8, teamSize: 2, boot: 3 * DAY, realTime: false, fee: null, prizes: [], state: 0, me: null, unread: false, starts: 9000 * DAY, groups: null },
+        { id: 9098, name: "Cup Tryout", creator: "Ann", clan: "", type: 3, players: 12, teamSize: 1, boot: 3 * DAY, realTime: false, fee: null, prizes: [], state: 1, me: 1, unread: false, starts: 9000 * DAY, groups: 4 }
     ]);
 });
 
@@ -190,6 +192,19 @@ test("once complete, readPastTournaments reads down to the oldest running tourna
     assert.equal(saves.length, 1);
 });
 
+test("readPastTournaments reads a cup stored before cups were known again, as it was read with the wrong size", async () => {
+    const list = [];
+    for (let id = 300; id >= 101; id--) list.push(id === 150 ? { id, state: 2, type: 3, players: 12, groups: 4 } : { id, state: 2 });
+    const storedList = [];
+    for (let id = 300; id >= 101; id--) storedList.push(id === 150 ? { id, state: 2, type: 3, players: 16 } : { id, state: 2 });
+    const { calls, fetchPage } = server(list);
+    const { read } = reader();
+    const value = await read({ complete: true, next: 0, total: 200, tournaments: storedList }, fetchPage);
+    assert.deepEqual(calls, [[0, 201]], "300 down past the cup at 150");
+    const cup = value.tournaments.find((t) => t.id === 150);
+    assert.deepEqual([cup.players, cup.groups], [12, 4]);
+});
+
 test("readPastTournaments stops on a failed request, keeping the chunks read before it", async () => {
     const { read, saves } = reader();
     let n = 0;
@@ -217,6 +232,10 @@ test("normalizePastTournamentsFilter keeps known values only, and pastTournament
         { id: 3, name: "Team cup", creator: "Ann", clan: "", type: 1, players: 32, teamSize: 2, realTime: false, fee: 0, prizes: [], state: 0, me: 0, unread: false, starts: null }
     ];
     const series = { 1: "Titled Tuesday", 2: "", 3: "" };
+    const cup = { id: 4, name: "Real cup", creator: "Cy", clan: "", type: 3, players: 12, groups: 4, teamSize: 1, realTime: false, fee: null, prizes: [], state: 1, me: 1, unread: false, starts: null };
+    assert.equal(normalizePastTournamentsFilter({ type: "cup" }).type, "cup");
+    assert.deepEqual(list.concat(cup).filter((t) => pastTournamentMatches(t, normalizePastTournamentsFilter({ type: "cup" }), series)).map((t) => t.id), [4]);
+    assert.equal(pastTournamentMatches(cup, normalizePastTournamentsFilter({ type: "single" }), series), false);
     const match = (filter) => list.filter((t) => pastTournamentMatches(t, normalizePastTournamentsFilter(filter), series)).map((t) => t.id);
     assert.deepEqual(match({}), [1, 2, 3]);
     assert.deepEqual(match({ query: "clan x" }), [1]);
@@ -249,6 +268,9 @@ test("a tournament's kind, coins, boot time and start date read as text", () => 
     assert.equal(ctx.pastTournamentKindText({ type: 0, players: 16, teamSize: 1 }), "16-player single elimination");
     assert.equal(ctx.pastTournamentKindText({ type: 1, players: 32, teamSize: 2 }), "32-player double elimination, teams of 2");
     assert.equal(ctx.pastTournamentKindText({ type: 2, players: 5, teamSize: 1 }), "Round robin, 5 players");
+    assert.equal(ctx.pastTournamentKindText({ type: 3, players: 12, groups: 4, teamSize: 1 }), "Cup, 12 players in 4 groups");
+    assert.equal(ctx.pastTournamentKindText({ type: 3, players: 16, groups: 2, teamSize: 2 }), "Cup, 16 players in 2 groups, teams of 2");
+    assert.equal(ctx.pastTournamentKindText({ type: 3, players: 16, teamSize: 1 }), "Cup", "a cup stored before cups were known has no size to trust");
     assert.equal(ctx.pastTournamentCoinsText({ fee: null, prizes: [] }), "");
     assert.equal(ctx.pastTournamentCoinsText({ fee: 0, prizes: [] }), "Free");
     assert.equal(ctx.pastTournamentCoinsText({ fee: 1500, prizes: [[1, 5000], [2, 215], [3, 10], [11, 1], [22, 1]] }), "Entry 1,500 · 1st 5,000 · 2nd 215 · 3rd 10 · 11th 1 · 22nd 1");
@@ -268,14 +290,16 @@ test("pastTournamentsCsv has a row for each tournament, with every column, and k
     const csv = ctx.pastTournamentsCsv([
         { id: 9101, name: "93rd Titled Tuesday - RCO", creator: "Ann", clan: "Clan, X", type: 0, players: 16, teamSize: 1, boot: 5 * 60000, realTime: true, fee: 1500, prizes: [[1, 5000], [2, 215]], state: 2, me: 1, unread: true, starts: 0 },
         { id: 9100, name: "=HYPERLINK(\"x\")", creator: "", clan: "", type: 2, players: 5, teamSize: 2, boot: 3 * DAY, realTime: false, fee: null, prizes: [], state: 1, me: 2, unread: false, starts: null },
-        { id: 9099, name: "Free one", creator: "Bob", clan: "", type: 1, players: 8, teamSize: 1, boot: 3 * DAY, realTime: false, fee: 0, prizes: [], state: 0, me: null, unread: false, starts: null }
+        { id: 9099, name: "Free one", creator: "Bob", clan: "", type: 1, players: 8, teamSize: 1, boot: 3 * DAY, realTime: false, fee: 0, prizes: [], state: 0, me: null, unread: false, starts: null },
+        { id: 9098, name: "Cup", creator: "Bob", clan: "", type: 3, players: 12, groups: 4, teamSize: 1, boot: 3 * DAY, realTime: false, fee: null, prizes: [], state: 1, me: 1, unread: false, starts: null }
     ], { 9101: "Titled Tuesday" }, "https://war.app");
     assert.ok(csv.endsWith("\r\n"));
     assert.deepEqual(csv.trim().split("\r\n"), [
         "Tournament ID,Tournament,Series,Creator,Clan,Kind,Players,Team size,Boot time,Real-time,Entry fee,Prizes,You,State,Start date,Unread chat,Link",
         '9101,93rd Titled Tuesday - RCO,Titled Tuesday,Ann,"Clan, X",Single elimination,16,1,5 minutes,Yes,1500,"1st 5,000; 2nd 215",Joined,Finished,2000-01-01,Yes,https://war.app/MultiPlayer/Tournament?ID=9101',
         `9100,"'=HYPERLINK(""x"")",,,,Round robin,5,2,3 days,No,,,Declined,In progress,,No,https://war.app/MultiPlayer/Tournament?ID=9100`,
-        "9099,Free one,,Bob,,Double elimination,8,1,3 days,No,0,,,Open,,No,https://war.app/MultiPlayer/Tournament?ID=9099"
+        "9099,Free one,,Bob,,Double elimination,8,1,3 days,No,0,,,Open,,No,https://war.app/MultiPlayer/Tournament?ID=9099",
+        "9098,Cup,,Bob,,Cup,12,1,3 days,No,,,Joined,In progress,,No,https://war.app/MultiPlayer/Tournament?ID=9098"
     ]);
 });
 
