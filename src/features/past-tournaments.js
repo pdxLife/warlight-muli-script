@@ -221,13 +221,15 @@ function parseMyTournamentsReply(hex) {
         var teamsPerGame = optional(int);
         var id = int();
         var type = byte();
+        // For a cup, war.app's rounds field holds the number of groups. The group size isn't sent.
         return {
             id: id,
             name: name || "",
             creator: creator && creator.name || "",
             clan: creator && creator.clan || "",
             type: type,
-            players: type === 2 ? joined : Math.pow(teamsPerGame || 2, rounds) * teamSize,
+            players: type === 2 || type === 3 ? joined : Math.pow(teamsPerGame || 2, rounds) * teamSize,
+            groups: type === 3 ? rounds : null,
             teamSize: teamSize,
             boot: boot,
             realTime: realTime,
@@ -324,8 +326,9 @@ function readPastTournaments(stored, fetchPage, onSave, chunk) {
     };
     var catchUp = function () {
         var known = sorted();
+        // Cups stored before 3.74.0 were read as elimination brackets, with a wrong size and no groups, so they're read again.
         var running = known.filter(function (tournament) {
-            return tournament.state === 0 || tournament.state === 1;
+            return tournament.state === 0 || tournament.state === 1 || tournament.type === 3 && tournament.groups === undefined;
         });
         var threshold = known.length ? Math.min(known[0].id, running.length ? running[running.length - 1].id : Infinity) : -Infinity;
         var size = Math.max(100, known.filter(function (tournament) {
@@ -439,7 +442,7 @@ function normalizePastTournamentsFilter(value) {
         query: typeof value.query === "string" ? value.query : "",
         series: typeof value.series === "string" ? value.series : "",
         creator: typeof value.creator === "string" ? value.creator : "",
-        type: oneOf(value.type, ["single", "double", "roundRobin"]),
+        type: oneOf(value.type, ["single", "double", "roundRobin", "cup"]),
         teams: oneOf(value.teams, ["solo", "teams"]),
         minPlayers: count(value.minPlayers),
         maxPlayers: count(value.maxPlayers),
@@ -474,7 +477,7 @@ function pastTournamentMatches(tournament, filter, series, stillIn) {
     if (filter.series && (series || {})[tournament.id] !== filter.series || filter.creator && tournament.creator !== filter.creator) {
         return false;
     }
-    if (filter.type && ["single", "double", "roundRobin"][tournament.type] !== filter.type) {
+    if (filter.type && ["single", "double", "roundRobin", "cup"][tournament.type] !== filter.type) {
         return false;
     }
     if (filter.teams && (tournament.teamSize > 1) !== (filter.teams === "teams")) {
@@ -514,7 +517,11 @@ function pastTournamentBootText(ms) {
 }
 
 function pastTournamentKindText(tournament) {
+    if (tournament.type === 3 && !tournament.groups) {
+        return "Cup";
+    }
     var kind = tournament.type === 2 ? "Round robin, " + tournament.players + " players"
+        : tournament.type === 3 ? "Cup, " + tournament.players + " players in " + tournament.groups + " groups"
         : tournament.players + "-player " + (tournament.type === 1 ? "double" : "single") + " elimination";
     return kind + (tournament.teamSize > 1 ? ", teams of " + tournament.teamSize : "");
 }
@@ -552,7 +559,7 @@ function pastTournamentsCsv(tournaments, series, origin) {
         "You", "State", "Start date", "Unread chat", "Link"]];
     tournaments.forEach(function (tournament) {
         rows.push([tournament.id, tournament.name, (series || {})[tournament.id] || "", tournament.creator, tournament.clan,
-            ["Single elimination", "Double elimination", "Round robin"][tournament.type] || "", tournament.players, tournament.teamSize,
+            ["Single elimination", "Double elimination", "Round robin", "Cup"][tournament.type] || "", tournament.players, tournament.teamSize,
             pastTournamentBootText(tournament.boot), tournament.realTime ? "Yes" : "No", tournament.fee === null || tournament.fee === undefined ? "" : tournament.fee,
             pastTournamentCoinsText(tournament).split(" · ").slice(1).join("; "), PAST_TOURNAMENTS_YOU[tournament.me] || "",
             PAST_TOURNAMENTS_STATES[tournament.state] || "", pastTournamentDate(tournament), tournament.unread ? "Yes" : "No",
@@ -824,7 +831,7 @@ function setupPastTournamentsSearch() {
                         <option value="finished">Finished</option><option value="cancelled">Cancelled</option></select>
                     <select name="type" aria-label="Kind">
                         <option value="">Any kind</option><option value="single">Single elimination</option><option value="double">Double elimination</option>
-                        <option value="roundRobin">Round robin</option></select>
+                        <option value="roundRobin">Round robin</option><option value="cup">Cup</option></select>
                     <select name="teams" aria-label="Teams"><option value="">Players or teams</option><option value="solo">Players</option><option value="teams">Teams</option></select></div>
                 <div><select name="speed" aria-label="Speed"><option value="">Any speed</option><option value="realTime">Real-time</option><option value="multiDay">Multi-day</option></select>
                     <select name="coins" aria-label="Coins"><option value="">Any coins</option><option value="free">No entry fee</option><option value="fee">Entry fee</option>
