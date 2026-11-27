@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.74.0
+// @version 3.75.0
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.74.0';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.75.0';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -30,6 +30,9 @@ var CUSTOM_SITE = "https://custom.wl-stats.com";
 var WL_STATS_CACHE_MS = 60 * 60 * 1000;
 var SERIES_CACHE_MS = 10 * 60 * 1000;
 var GAMES_CACHE_MS = 5 * 60 * 1000;
+var PUZZLES_CACHE_MS = 5 * 60 * 1000;
+var PUZZLE_RESULTS_CACHE_MS = 60 * 1000;
+var CUSTOM_PUZZLES_FEATURE = "Today's puzzles from custom.wl-stats.com";
 var OPEN_GAMES_BOOT_UNITS = { minutes: 1, hours: 60, days: 1440 };
 var CLAN_SERIES_KINDS = ["clan_league", "clan_cup", "nations_cup"];
 // The players' series on the Ladders page, in order after the AWP World Tour and the MTL: P/R League,
@@ -700,6 +703,7 @@ function pageFeatures() {
         { name: "Collapsible stat sections", section: "Profile", match: pageIsProfile, run: foldProfileStats },
         { name: "AWP World Tour stats", section: "Profile", match: pageIsProfile, run: setupAwpProfileStats },
         { name: "custom.wl-stats.com stats", section: "Profile", match: pageIsProfile, run: setupCustomProfileStats },
+        { name: "custom.wl-stats.com puzzle results", section: "Profile", match: pageIsProfile, run: setupCustomPuzzlesProfile },
         { name: "Clan Wars stats", section: "Profile", match: pageIsProfile, run: setupClanWarsProfileStats },
         { name: "MTL and Seasonal Ladder in the Ladders table", section: "Profile", match: pageIsProfile, run: setupLadderProfileRows },
         { name: "Your Quickmatch record on your profile", section: "Profile", match: pageIsProfile, run: setupQuickmatchProfileRecord },
@@ -744,6 +748,7 @@ function mainFeatures() {
         { name: "Time left before boot on your-turn games", section: "Dashboard", match: pageIsDashboard, run: setupBootTimeLeft },
         { name: "Community event badges on My Games", section: "Dashboard", match: pageIsDashboard, run: setupEventBadges },
         { name: "Clan War countdown on the dashboard", section: "Dashboard", match: pageIsDashboard, run: setupClanWarCountdown },
+        { name: CUSTOM_PUZZLES_FEATURE, section: "Dashboard", match: pageIsDashboard, run: setupCustomPuzzlesTable },
         { name: "Open Games filter", section: "Dashboard", match: function () { return pageIsDashboard() || pageIsOpenGamesPage(); }, run: setupOpenGamesFilter },
         { name: "Mark Open Games you joined", section: "Dashboard", match: function () { return pageIsDashboard() || pageIsOpenGamesPage(); }, run: setupJoinedOpenGames },
         { name: "Refresh Open Games every few minutes", section: "Dashboard", match: pageIsDashboard, run: setupOpenGamesAutoRefresh },
@@ -5633,6 +5638,116 @@ function moreLinkHtml(series) {
         return "";
     }
     return siteLink(current.url, current.status === "signups" ? "Sign up on custom.wl-stats.com" : "Full standings on custom.wl-stats.com");
+}
+// The box is added at once, before the right column's sort runs, so the sort can place or hide it.
+function setupCustomPuzzlesTable() {
+    var quickmatch = $(".SideColumn > table.dataTable").filter(function () {
+        return /Quickmatch/.test($(this).children("thead").text());
+    }).first();
+    var table = $('<table class="dataTable" id="CustomPuzzlesTable" cellspacing="0" width="100%" style="text-align: left">' +
+        '<thead><tr><td style="text-align: center">Today\'s Puzzles</td></tr></thead><tbody><tr><td class="text-muted">Loading…</td></tr></tbody></table>');
+    if (quickmatch.length) {
+        table.insertAfter(quickmatch);
+    } else if ($(".SideColumn").length) {
+        $(".SideColumn").first().append(table);
+    } else {
+        return;
+    }
+    signedInPlayerId().done(function (playerId) {
+        var load = function () {
+            if (!$("#CustomPuzzlesTable").length) {
+                return;
+            }
+            loadCustomPuzzles(playerId).done(function (list, mine) {
+                if (!list || !Array.isArray(list.games) || !list.games.length) {
+                    $("#CustomPuzzlesTable").remove();
+                    return;
+                }
+                $("#CustomPuzzlesTable > tbody").html(customPuzzleRows(list, mine, Date.now()));
+            });
+        };
+        load();
+        document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState !== "hidden") {
+                load();
+            }
+        });
+    });
+}
+
+function loadCustomPuzzles(playerId) {
+    return $.when(
+        settleRequest(fetchWlStats(CUSTOM_SITE + "/api/v1/games", PUZZLES_CACHE_MS), "the custom.wl-stats.com puzzles"),
+        playerId ? settleRequest(fetchWlStats(CUSTOM_SITE + "/api/v1/games/players/" + playerId, PUZZLE_RESULTS_CACHE_MS), "your custom.wl-stats.com puzzle results") : null
+    );
+}
+
+function customPuzzleRows(list, mine, now) {
+    var results = {};
+    (mine && Array.isArray(mine.games) ? mine.games : []).forEach(function (game) {
+        results[game.key] = game.today;
+    });
+    var link = function (url, text) {
+        return '<a target="_blank" rel="noopener" href="' + htmlEscape(safeUrl(url)) + '">' + htmlEscape(text) + '</a>';
+    };
+    var rows = list.games.map(function (game) {
+        var status = customPuzzleStatus(results[game.key]);
+        var others = game.today && game.today.summary;
+        return '<tr><td>' + link(game.url, game.name + (game.number ? " #" + game.number : "")) +
+            (status ? " " + status : "") +
+            (others ? ' <span class="text-muted">' + htmlEscape(others) + '</span>' : "") + '</td></tr>';
+    });
+    var nextSet = timeUntil(list.next_day_at, now);
+    rows.push('<tr><td>' + link(list.url || CUSTOM_SITE + "/games", "All puzzles") +
+        (nextSet ? ' <span class="text-muted">· new set ' + htmlEscape(nextSet) + '</span>' : "") + '</td></tr>');
+    return rows.join("");
+}
+
+function customPuzzleStatus(today) {
+    if (!today) {
+        return "";
+    }
+    if (today.state === "not_played") {
+        return '<span class="text-warning">not played yet</span>';
+    }
+    if (today.state === "in_progress") {
+        return '<span class="text-warning">in progress</span>';
+    }
+    if (today.state === "done" && today.summary) {
+        return '<span' + (today.perfect ? ' class="text-success"' : "") + '>' + htmlEscape(today.summary) + '</span>';
+    }
+    return "";
+}
+
+function setupCustomPuzzlesProfile() {
+    var match = location.href.match(/[?&]p=(\d+)/i);
+    if (!match) {
+        return;
+    }
+    fetchWlStats(CUSTOM_SITE + "/api/v1/games/players/" + match[1], PUZZLE_RESULTS_CACHE_MS).done(function (player) {
+        var html = player && renderCustomPuzzlesProfile(player);
+        if (html && !$("#customPuzzles").length) {
+            placeProfileBox("customPuzzles", html);
+        }
+    }).fail(function (xhr) {
+        log("Error loading custom.wl-stats.com puzzle results: " + (xhr && xhr.statusText));
+    });
+}
+
+function renderCustomPuzzlesProfile(player) {
+    var played = (Array.isArray(player.games) ? player.games : []).filter(function (game) {
+        return game && game.overall;
+    });
+    if (!played.length) {
+        return "";
+    }
+    return '<div class="profileBox" id="customPuzzles"><h3>Puzzles</h3><table class="table table-sm" style="width: auto"><tbody>' +
+        played.map(function (game) {
+            return '<tr><td><a target="_blank" rel="noopener" href="' + htmlEscape(safeUrl(game.url)) + '">' + htmlEscape(game.name) + '</a></td>' +
+                '<td>' + htmlEscape(game.overall.summary) +
+                (game.overall.rank ? '<br><span class="text-muted">#' + htmlEscape(game.overall.rank) + ' on the leaderboard</span>' : "") + '</td></tr>';
+        }).join("") +
+        '</tbody></table><a target="_blank" rel="noopener" href="' + htmlEscape(safeUrl(CUSTOM_SITE + "/games")) + '">More on custom.wl-stats.com</a></div>';
 }
 var GAME_CHAT_FRAME_ID = "tuydGameChatFrame";
 var GAME_TEMPLATE_FRAME_ID = "tuydGameTemplateFrame";
@@ -13855,7 +13970,7 @@ function setupAwpProfileStats() {
 
 // The boxes from other sites keep this order below the feedback area, whichever answers first.
 function placeProfileBox(id, html) {
-    var order = ["privateNotes", "awpStats", "customStats", "clanWarsStats"];
+    var order = ["privateNotes", "awpStats", "customStats", "customPuzzles", "clanWarsStats"];
     var above = order.slice(0, order.indexOf(id)).map(function (other) {
         return $("#" + other);
     }).filter(function (box) {
@@ -16406,6 +16521,12 @@ function getSortTables(callback) {
             order: 1
         })
     }
+    // The settings menu lists the tables before the puzzles box is drawn, so its switch decides.
+    var puzzles = { id: "#CustomPuzzlesTable", name: "Today's Puzzles", hidden: false, order: 2 };
+    var showPuzzles = disabledFeatures().indexOf(CUSTOM_PUZZLES_FEATURE) === -1;
+    if (showPuzzles) {
+        defaultTables.push(puzzles);
+    }
     Database.readIndex(Database.Table.Settings, Database.Row.Settings.Name, "tableSort", function (tableData) {
         if (tableData && tableData.value.length > 3) {
             // war.app no longer has a tournaments table on the dashboard.
@@ -16427,6 +16548,9 @@ function getSortTables(callback) {
                     hidden: false,
                     order: 1
                 })
+            }
+            if (showPuzzles && !arrayHasObjWithId(tables, puzzles.id)) {
+                tables.push(puzzles);
             }
             callback($(tables).sort(compareTable));
         } else {

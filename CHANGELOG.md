@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.75.0
+
+- **Today's Puzzles from custom.wl-stats.com.** custom.wl-stats.com now has daily puzzles on war.app's history (Trivia for now; Mystery player, Timeline, Grid and Higher or Lower follow as they open to everyone). A **Today's Puzzles** box in the dashboard's right column, under Quickmatch, lists each one with your result for today ("5/5" in green when perfect, "not played yet", "in progress") and how everyone did ("1 of 5 perfect today"), with a link to play it there and when the next set starts (00:00 UTC). Your result shows once you've played signed in with war.app on custom.wl-stats.com, and the box checks again when you come back to the tab. Move or hide it with the other right-column boxes in Sort dashboard tables. Settings menu → Dashboard → "Today's puzzles from custom.wl-stats.com" (on).
+- **Puzzles on profiles.** A player who has played custom.wl-stats.com's puzzles signed in gets a **Puzzles** box below Community tournaments: a line per game they've played ("1 perfect day · average 5.0 · streak 1") and their place on its leaderboard. Settings menu → Profile → "custom.wl-stats.com puzzle results" (on).
+
 ## 3.74.0
 
 - **Cup tournaments in Search your past tournaments.** War.app's new Cup tournaments split players into groups that each play a round robin, then send the top two of each group to a knockout. The search panel used to list a cup as an elimination tournament with the wrong size ("16-player single elimination" for 12 players in 4 groups). Now a cup reads "Cup, 12 players in 4 groups", the Kind menu has **Cup**, and the CSV's Kind column says Cup. Cups already in your stored list are read again from war.app the next time the list updates, so they get their real size without a Rescan. Open Tournaments' filter has no Cup choice, because war.app only allows cups as invite-only tournaments.

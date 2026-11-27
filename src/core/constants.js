@@ -1,6 +1,6 @@
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.74.0';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.75.0';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -10,6 +10,9 @@ var CUSTOM_SITE = "https://custom.wl-stats.com";
 var WL_STATS_CACHE_MS = 60 * 60 * 1000;
 var SERIES_CACHE_MS = 10 * 60 * 1000;
 var GAMES_CACHE_MS = 5 * 60 * 1000;
+var PUZZLES_CACHE_MS = 5 * 60 * 1000;
+var PUZZLE_RESULTS_CACHE_MS = 60 * 1000;
+var CUSTOM_PUZZLES_FEATURE = "Today's puzzles from custom.wl-stats.com";
 var OPEN_GAMES_BOOT_UNITS = { minutes: 1, hours: 60, days: 1440 };
 var CLAN_SERIES_KINDS = ["clan_league", "clan_cup", "nations_cup"];
 // The players' series on the Ladders page, in order after the AWP World Tour and the MTL: P/R League,
