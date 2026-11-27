@@ -628,6 +628,12 @@ function getSortTables(callback) {
             order: 1
         })
     }
+    // The settings menu lists the tables before the puzzles box is drawn, so its switch decides.
+    var puzzles = { id: "#CustomPuzzlesTable", name: "Today's Puzzles", hidden: false, order: 2 };
+    var showPuzzles = disabledFeatures().indexOf(CUSTOM_PUZZLES_FEATURE) === -1;
+    if (showPuzzles) {
+        defaultTables.push(puzzles);
+    }
     Database.readIndex(Database.Table.Settings, Database.Row.Settings.Name, "tableSort", function (tableData) {
         if (tableData && tableData.value.length > 3) {
             // war.app no longer has a tournaments table on the dashboard.
@@ -649,6 +655,9 @@ function getSortTables(callback) {
                     hidden: false,
                     order: 1
                 })
+            }
+            if (showPuzzles && !arrayHasObjWithId(tables, puzzles.id)) {
+                tables.push(puzzles);
             }
             callback($(tables).sort(compareTable));
         } else {

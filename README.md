@@ -2,7 +2,7 @@
 
 A feature-rich userscript for [War.app](https://war.app) (formerly Warzone) that enhances the UI, adds search/sort capabilities, and brings quality-of-life improvements across the site.
 
-> **Version:** 3.74.0  
+> **Version:** 3.75.0  
 > **Requires:** [Tampermonkey](https://www.tampermonkey.net/) or [Greasemonkey](https://www.greasespot.net/)  
 > **Supported sites:** `war.app` and its subdomains (warzone.com and warlight.net now redirect there)
 
@@ -38,6 +38,7 @@ The script is for war.app in a desktop browser; it's used in Firefox, Zen and Ch
 - **Chat button** — a **Chat** button opens war.app's chat rooms (Global, Clan, groups) without going through a game. With the scrollable layout, Chat and **Refresh (R)** sit on the My / Open / Past Games row, lined up with the Filter button below.
 - **A game's chat from the dashboard** — **💬 Chat** on each game in My Games opens that game's Public (and Team) chat in a panel on the dashboard, where you can also write. It shows the last 20 messages; **Show all** loads the rest. The game loads hidden behind the dashboard, so it takes as long as opening the game, but you stay where you are.
 - **Clickable game rows** — entire rows are clickable, not just the link text.
+- **Today's Puzzles** — a box in the right column, under Quickmatch, with [custom.wl-stats.com](https://custom.wl-stats.com/games)'s daily puzzles on war.app's history (Trivia for now): your result for today once you've played signed in there, how everyone did, a link to play, and when the next set starts. Move or hide it like the other right-column boxes.
 - **Clan War countdown** — next to "My Games", the time to the next Clan War timeslot ("Clan War in 1 h 31 min"), "timeslot open for 6 min" while one is open, or "played today ✓". It uses the schedule saved on your last visit to the Clan War page, so it shows up after you've opened that page once, and goes away when the season ends.
 - **Forum thread hiding** — right-click any forum thread on the dashboard to hide it; hidden threads persist across sessions.
 - **Sortable right-column tables** — reorder and toggle visibility of Bookmarks, Map of the Week, Forum, Clan Forum, Blog, and other sidebar blocks.
@@ -100,6 +101,7 @@ The Clan War additions read war.app's own Clan War data, with war.app's own requ
 - **Collapsible stat sections** — click any section header to expand/collapse.
 - **AWP World Tour stats** — for a player who has played on the [AWP World Tour](https://awp.wl-stats.com), a box with their place in this year's race and in the 12-month ranking, games and win rate, tournaments, titles and best placement, with a link to their page on awp.wl-stats.com.
 - **Community tournament stats** — for a player [custom.wl-stats.com](https://custom.wl-stats.com) knows, a "Community tournaments" box below the AWP one: games and win rate, tournaments, titles, best placement, tournaments organized, and their record in their three most played formats (e.g. Clan league, Single elimination, Nations Cup), with a link to their page there.
+- **Puzzles** — for a player who has played custom.wl-stats.com's puzzles signed in, a "Puzzles" box below Community tournaments: a line per game they've played and their place on its leaderboard.
 - **MTL and Seasonal Ladder rows** — in a player's Ladders table, MTL at the top and the Seasonal Ladder at the bottom: best and current rank and rating on the [Multi-Template Ladder](https://custom.wl-stats.com/ladders/mtl) (MTL), and their best final place on the [Seasonal Ladder](https://custom.wl-stats.com/series/seasonal-ladder) over all finished seasons, "9th final place (Season LVII)" (with how many they won) and this season's place. From custom.wl-stats.com's ladders API; no maak.ch needed.
 - **Your Quickmatch record** — on your own profile, under war.app's Quickmatch ratings: "Record: 559 W – 117 L (82.7%) in 676 games", from when you last opened Quickmatch, once you've clicked Rescan there.
 - **Community level records** *(opt-in, via maak.ch)* — displays your community level record count.

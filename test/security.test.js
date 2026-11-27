@@ -215,6 +215,20 @@ test("custom.wl-stats.com profile stats escape API data", () => {
     assert.equal(container.querySelector("a").getAttribute("href"), "#");
 });
 
+test("custom.wl-stats.com puzzles escape API data", () => {
+    const ctx = load(["customPuzzleRows", "customPuzzleStatus", "renderCustomPuzzlesProfile", "timeUntil", "parseUtcTime", "htmlEscape", "safeUrl"], { CUSTOM_SITE: "https://custom.wl-stats.com" });
+    const game = { key: PAYLOAD, name: PAYLOAD, number: PAYLOAD, url: "javascript:alert(1)", today: { players: PAYLOAD, summary: PAYLOAD } };
+    const mine = { games: [{ key: PAYLOAD, name: PAYLOAD, url: "data:text/html,x", today: { state: "done", perfect: true, summary: PAYLOAD }, overall: { summary: PAYLOAD, rank: PAYLOAD } }] };
+    const rows = render(`<table><tbody>${ctx.customPuzzleRows({ games: [game], url: "javascript:alert(1)", next_day_at: PAYLOAD }, mine, 0)}</tbody></table>`);
+    assertInert(rows);
+    assert.ok(rows.textContent.includes(PAYLOAD));
+    rows.querySelectorAll("a").forEach((a) => assert.equal(a.getAttribute("href"), "#"));
+    const box = render(ctx.renderCustomPuzzlesProfile(mine));
+    assertInert(box);
+    assert.ok(box.textContent.includes(PAYLOAD));
+    assert.equal(box.querySelector("a").getAttribute("href"), "#");
+});
+
 test("My Games badges and clan standings escape API data", () => {
     const ctx = load(["renderEventBadge", "renderClanSeriesRow", "communityLadderRow", "seriesStatusHtml", "seriesDetailHtml", "standingsHtml", "weeklyEventStatusHtml", "seriesLink", "timeUntil", "standingParts", "signupsHtml", "formatCount",
         "parseUtcTime", "formatEventTime", "getRankText", "htmlEscape", "safeUrl", "siteLink"], { STAGED_SERIES_KINDS: ["clan_cup", "nations_cup"] });

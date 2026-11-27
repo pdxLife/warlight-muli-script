@@ -24,6 +24,7 @@ function setup() {
         ...domGlobals(dom, $),
         localStorage: dom.window.localStorage,
         DISABLED_FEATURES_KEY: KEY,
+        CUSTOM_PUZZLES_FEATURE: "Today's puzzles from custom.wl-stats.com",
         Database,
         logData: ""
     });
