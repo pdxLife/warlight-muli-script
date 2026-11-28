@@ -108,7 +108,7 @@ function gameMapPlaces(hooks) {
     var data = ujsGameData(hooks);
     var map = data && data.Map;
     var places = [];
-    [["territory", map && map.Ia], ["bonus", map && map.qd]].forEach(function (list) {
+    [["territory", map && map.Ja], ["bonus", map && map.qd]].forEach(function (list) {
         if (!list[1] || !Array.isArray(list[1].keys) || typeof list[1].Aa !== "function") {
             return;
         }
@@ -166,16 +166,16 @@ function highlightPlace(hooks, place) {
     var map = data && data.Map;
     var view = game && game.Yb;
     try {
-        if (place.kind === "territory" && game && typeof game.Cv === "function" && view && typeof view.ZI === "function") {
-            var territory = map.Ia.Aa(place.id);
-            game.Cv(place.id);
-            view.ZI(territory.Ch());
+        if (place.kind === "territory" && game && typeof game.Iv === "function" && view && typeof view.bJ === "function") {
+            var territory = map.Ja.Aa(place.id);
+            game.Iv(place.id);
+            view.bJ(territory.Eh());
             return true;
         }
-        if (place.kind === "bonus" && game && typeof game.Ou === "function" && view && typeof view.TSa === "function") {
+        if (place.kind === "bonus" && game && typeof game.Qu === "function" && view && typeof view.tTa === "function") {
             var bonus = map.qd.Aa(place.id);
-            game.Ou(bonus);
-            view.TSa(bonus);
+            game.Qu(bonus);
+            view.tTa(bonus);
             return true;
         }
     } catch (e) {
@@ -216,7 +216,7 @@ function gameLive(hooks) {
 
 function canHighlightPlaces(hooks) {
     var game = ujsLiveGame(hooks);
-    return !!(game && typeof game.Cv === "function" && typeof game.Ou === "function" && game.Yb && typeof game.Yb.ZI === "function" && typeof game.Yb.TSa === "function");
+    return !!(game && typeof game.Iv === "function" && typeof game.Qu === "function" && game.Yb && typeof game.Yb.bJ === "function" && typeof game.Yb.tTa === "function");
 }
 
 function readGameNotesPanel(panel, name) {

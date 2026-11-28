@@ -1,15 +1,15 @@
-// war.app's Services calls carry a message number, and its updates renumber them (November 2026: GetClanWar
-// 305 → 311). These are the numbers in ujs.js v=639304508939095333; war.app's own requests replace them as
+// war.app's Services calls carry a message number, and its updates renumber them (6.09: GetClanWar
+// 311 → 313). These are the numbers in ujs.js v=639313901457980872; war.app's own requests replace them as
 // they're seen.
 var WARAPP_SERVICE_OPS = {
     GetMapDetails: 75,
     GetMyTournaments: 90,
-    GetClanWar: 311,
-    GetClanWarMap: 312,
-    GetClanWarClan: 313,
-    GetClanWarGames: 314,
-    GetClanWarTimeslots: 315,
-    GetClanWarTimeslot: 316
+    GetClanWar: 313,
+    GetClanWarMap: 314,
+    GetClanWarClan: 315,
+    GetClanWarGames: 316,
+    GetClanWarTimeslots: 317,
+    GetClanWarTimeslot: 318
 };
 var seenServiceOps = {};
 
