@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.76.0
+
+- **Points across all puzzles on profiles.** A player with results in more than one of custom.wl-stats.com's puzzles gets an **All games** line at the bottom of the Puzzles box on their profile: their points across all the games ("14 points") and their place on custom.wl-stats.com's All games ranking ("#2 across all games"). A player with one game played gets no such line, since it would repeat that game's. Settings menu → Profile → "custom.wl-stats.com puzzle results" (on).
+
 ## 3.75.1
 
 - **Game notes' place buttons and Copy a teammate's picks work again.** War.app 6.09 renamed the parts of its game the script uses to find and highlight a territory or bonus, and to read and set picks, so the place buttons under game notes and the "Copy *name*'s picks" button stopped showing.

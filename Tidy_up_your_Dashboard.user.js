@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.75.1
+// @version 3.76.0
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.75.1';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.76.0';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -5746,7 +5746,17 @@ function renderCustomPuzzlesProfile(player) {
                 '<td>' + htmlEscape(game.overall.summary) +
                 (game.overall.rank ? '<br><span class="text-muted">#' + htmlEscape(game.overall.rank) + ' on the leaderboard</span>' : "") + '</td></tr>';
         }).join("") +
+        customPuzzlesTotalRow(player.all_games, played.length) +
         '</tbody></table><a target="_blank" rel="noopener" href="' + htmlEscape(safeUrl(CUSTOM_SITE + "/games")) + '">More on custom.wl-stats.com</a></div>';
+}
+
+// With one game played the total only repeats that game's line.
+function customPuzzlesTotalRow(total, gamesPlayed) {
+    if (gamesPlayed < 2 || !total || typeof total.points !== "number") {
+        return "";
+    }
+    return '<tr><td>All games</td><td>' + htmlEscape(total.points + (total.points === 1 ? " point" : " points")) +
+        (total.rank ? '<br><span class="text-muted">#' + htmlEscape(total.rank) + ' across all games</span>' : "") + '</td></tr>';
 }
 var GAME_CHAT_FRAME_ID = "tuydGameChatFrame";
 var GAME_TEMPLATE_FRAME_ID = "tuydGameTemplateFrame";

@@ -141,7 +141,7 @@ function profilePage(responses, url = "https://war.app/Profile?p=2921525624") {
     const requests = [];
     const logs = [];
     fakeAjax($, responses, requests);
-    const ctx = load(["setupCustomPuzzlesProfile", "renderCustomPuzzlesProfile", "placeProfileBox", "fetchWlStats", "htmlEscape", "safeUrl"], {
+    const ctx = load(["setupCustomPuzzlesProfile", "renderCustomPuzzlesProfile", "customPuzzlesTotalRow", "placeProfileBox", "fetchWlStats", "htmlEscape", "safeUrl"], {
         ...domGlobals(dom, $), location: dom.window.location, log: (entry) => logs.push(entry), CUSTOM_SITE, PUZZLE_RESULTS_CACHE_MS
     });
     return { ctx, $, requests, logs };
@@ -176,6 +176,21 @@ test("games the player hasn't played are left out, and no played game means no b
     await flush();
     assert.equal(unknown.$("#customPuzzles").length, 0);
     assert.deepEqual(unknown.logs, []);
+});
+
+test("a player with results in more than one game gets a total across all games, with their rank when it's public", async () => {
+    const mystery = { key: "mystery", name: "Mystery player", url: "https://custom.wl-stats.com/games/mystery", number: 1, today: { state: "done", perfect: false, solved: true, points: 3, summary: "solved in 3 guesses" },
+        overall: { points: 5, days_played: 1, average: 3, perfect_days: 0, streak: 1, rank: 4, summary: "5 points · 1 day played · streak 1" } };
+    const rows = async (allGames, played) => {
+        const page = profilePage({ [playerUrl("2921525624")]: { ...kknd, games: played, all_games: allGames } });
+        page.ctx.setupCustomPuzzlesProfile();
+        await flush();
+        return page.$("#customPuzzles tr").map((i, row) => page.$(row).children().map((j, cell) => page.$(cell).text()).get().join(" | ")).get();
+    };
+    assert.deepEqual((await rows({ points: 14, rank: 2 }, [kknd.games[0], mystery])).slice(2), ["All games | 14 points#2 across all games"]);
+    assert.deepEqual((await rows({ points: 1, rank: null }, [kknd.games[0], mystery])).slice(2), ["All games | 1 point"]);
+    assert.equal((await rows({ points: 9, rank: 1 }, [kknd.games[0]])).length, 1);
+    assert.equal((await rows(undefined, [kknd.games[0], mystery])).length, 2);
 });
 
 test("Sort dashboard tables lists Today's Puzzles while its switch is on, even before the box is drawn", async () => {
