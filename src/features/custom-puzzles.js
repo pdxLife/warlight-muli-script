@@ -106,5 +106,15 @@ function renderCustomPuzzlesProfile(player) {
                 '<td>' + htmlEscape(game.overall.summary) +
                 (game.overall.rank ? '<br><span class="text-muted">#' + htmlEscape(game.overall.rank) + ' on the leaderboard</span>' : "") + '</td></tr>';
         }).join("") +
+        customPuzzlesTotalRow(player.all_games, played.length) +
         '</tbody></table><a target="_blank" rel="noopener" href="' + htmlEscape(safeUrl(CUSTOM_SITE + "/games")) + '">More on custom.wl-stats.com</a></div>';
+}
+
+// With one game played the total only repeats that game's line.
+function customPuzzlesTotalRow(total, gamesPlayed) {
+    if (gamesPlayed < 2 || !total || typeof total.points !== "number") {
+        return "";
+    }
+    return '<tr><td>All games</td><td>' + htmlEscape(total.points + (total.points === 1 ? " point" : " points")) +
+        (total.rank ? '<br><span class="text-muted">#' + htmlEscape(total.rank) + ' across all games</span>' : "") + '</td></tr>';
 }
