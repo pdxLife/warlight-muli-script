@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.75.0
+// @version 3.75.1
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.75.0';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.75.1';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -758,7 +758,6 @@ function mainFeatures() {
         { name: "Highlight tournament invitations", section: "Tournaments", match: pageHasUjsScenes, run: setupTournamentInviteHighlight },
         { name: "Notes in games", section: "Games", match: pageCanOpenGame, run: setupGameNotes },
         { name: "Copy a teammate's picks", section: "Games", match: pageCanOpenGame, run: setupTeamPicksCopy },
-        { name: "React button instead of clicking a post", match: isAnyForumThread, run: function () { readSettingValue('reactWithButton', true, function (on) { if (on) { setupReactButtons(); setupForumAltClickReact(); } }); } },
         { name: "Alt-click a chat message to react", match: pageCanOpenGame, run: function () { readSettingValue('chatAltClickReact', true, function (on) { if (on) { setupChatAltClickReact(); } }); } },
         { name: "commit confirmation", match: pageIsGame, run: function () { ifSettingIsEnabled('confirmCommit', setupCommitConfirm); } },
         { name: "Volume of the chat and turn sounds", section: "Games", match: function () { return !pageIsIdle(); }, run: setupGameSoundVolume },
@@ -1251,18 +1250,18 @@ function signedInPlayerId() {
     });
     return result.promise();
 }
-// war.app's Services calls carry a message number, and its updates renumber them (November 2026: GetClanWar
-// 305 → 311). These are the numbers in ujs.js v=639304508939095333; war.app's own requests replace them as
+// war.app's Services calls carry a message number, and its updates renumber them (6.09: GetClanWar
+// 311 → 313). These are the numbers in ujs.js v=639313901457980872; war.app's own requests replace them as
 // they're seen.
 var WARAPP_SERVICE_OPS = {
     GetMapDetails: 75,
     GetMyTournaments: 90,
-    GetClanWar: 311,
-    GetClanWarMap: 312,
-    GetClanWarClan: 313,
-    GetClanWarGames: 314,
-    GetClanWarTimeslots: 315,
-    GetClanWarTimeslot: 316
+    GetClanWar: 313,
+    GetClanWarMap: 314,
+    GetClanWarClan: 315,
+    GetClanWarGames: 316,
+    GetClanWarTimeslots: 317,
+    GetClanWarTimeslot: 318
 };
 var seenServiceOps = {};
 
@@ -6685,56 +6684,6 @@ function setupForumThreadTweaks() {
     `)
 }
 
-// War.app opens its React pop-up from a click anywhere in a post (ReactionPostClicked), and only for signed-in players.
-function setupReactButtons() {
-    // Pinned to the bottom of the post's cell, where war.app's Report link sits in the author column; the padding keeps it clear of long posts.
-    // bottom and line-height put its baseline on Report's, measured on war.app, since the two fonts differ in size.
-    addCSS(`
-        td.tuydReactCell {
-            position: relative;
-            padding-bottom: 24px !important;
-        }
-        .tuydReact {
-            position: absolute;
-            left: 3px;
-            bottom: 5.4px;
-            font-size: 14px;
-            line-height: 16px;
-        }
-    `);
-    $(".DiscussionPostDiv[onclick*='ReactionPostClicked']").each(function () {
-        var post = this;
-        var ids = /ReactionPostClicked\(\s*event\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/.exec(post.getAttribute("onclick"));
-        if (!ids) {
-            return;
-        }
-        post.removeAttribute("onclick");
-        $('<a href="#" class="tuydReact">React</a>').on("click", function (event) {
-            event.preventDefault();
-            // A fake event targeting the post, since war.app ignores clicks that land on links.
-            window.ReactionPostClicked({ target: post }, Number(ids[1]), Number(ids[2]));
-        }).appendTo($(post).closest("td").addClass("tuydReactCell"));
-    });
-}
-
-// War.app draws Feature Requests threads itself (ujs_DiscussionScene), where a post's body (ujs_PostBody) opens React
-// the way a chat bubble does: from its click-catcher (<id>_pch), or from its text outside links.
-function forumPostReactionBody(target) {
-    var $target = $(target);
-    var body = $target.closest(".ujsPCH");
-    if (!body.length || !/^ujs_PostBody(?:_\d+)?$/.test(body[0].id) || !body.parent().closest("[id^='ujs_DiscussionPostControl']").length) {
-        return null;
-    }
-    if (target.id === body[0].id + "_pch") {
-        return body[0];
-    }
-    return $target.closest(".ujsTextInner").length && !$target.closest(".ujsTMPLink").length ? body[0] : null;
-}
-
-function setupForumAltClickReact() {
-    altClickToReact(forumPostReactionBody);
-}
-
 window.undoIgnore = function () {
     // reset blacklisted threads to empty list
     Database.clear(Database.Table.BlacklistedForumThreads, function () {
@@ -7189,7 +7138,7 @@ function gameMapPlaces(hooks) {
     var data = ujsGameData(hooks);
     var map = data && data.Map;
     var places = [];
-    [["territory", map && map.Ia], ["bonus", map && map.qd]].forEach(function (list) {
+    [["territory", map && map.Ja], ["bonus", map && map.qd]].forEach(function (list) {
         if (!list[1] || !Array.isArray(list[1].keys) || typeof list[1].Aa !== "function") {
             return;
         }
@@ -7247,16 +7196,16 @@ function highlightPlace(hooks, place) {
     var map = data && data.Map;
     var view = game && game.Yb;
     try {
-        if (place.kind === "territory" && game && typeof game.Cv === "function" && view && typeof view.ZI === "function") {
-            var territory = map.Ia.Aa(place.id);
-            game.Cv(place.id);
-            view.ZI(territory.Ch());
+        if (place.kind === "territory" && game && typeof game.Iv === "function" && view && typeof view.bJ === "function") {
+            var territory = map.Ja.Aa(place.id);
+            game.Iv(place.id);
+            view.bJ(territory.Eh());
             return true;
         }
-        if (place.kind === "bonus" && game && typeof game.Ou === "function" && view && typeof view.TSa === "function") {
+        if (place.kind === "bonus" && game && typeof game.Qu === "function" && view && typeof view.tTa === "function") {
             var bonus = map.qd.Aa(place.id);
-            game.Ou(bonus);
-            view.TSa(bonus);
+            game.Qu(bonus);
+            view.tTa(bonus);
             return true;
         }
     } catch (e) {
@@ -7297,7 +7246,7 @@ function gameLive(hooks) {
 
 function canHighlightPlaces(hooks) {
     var game = ujsLiveGame(hooks);
-    return !!(game && typeof game.Cv === "function" && typeof game.Ou === "function" && game.Yb && typeof game.Yb.ZI === "function" && typeof game.Yb.TSa === "function");
+    return !!(game && typeof game.Iv === "function" && typeof game.Qu === "function" && game.Yb && typeof game.Yb.bJ === "function" && typeof game.Yb.tTa === "function");
 }
 
 function readGameNotesPanel(panel, name) {
@@ -15954,13 +15903,6 @@ window.userscriptSettings = [
         help: 'Hides threads from the Feature Requests forum on the All Forum Posts page. Turning this off shows them again. The Feature Requests forum itself and the Forum Posts box on your dashboard still list them.'
     },
     {
-        id: 'reactWithButton',
-        text: 'React With a Button Instead of Clicking a Post',
-        selected: true,
-        section: 'Forum',
-        help: 'War.app opens its React pop-up when you click anywhere in a forum post or mail message. With this on, clicking a post does nothing, and a React link at the bottom of each post, level with its Report link, opens the same pop-up. In Feature Requests threads, which war.app draws differently, there\'s no React link: Alt-click a post (Option-click on a Mac) to react. Reactions stay visible. Turn this off to get war.app\'s click-anywhere back. Takes effect when a thread loads.'
-    },
-    {
         id: 'disableHideThreadOnDashboard',
         text: 'Disable Right-Click on the Forum Table',
         selected: false,
@@ -16955,22 +16897,22 @@ function setupSoundSliders(setLevel, save, show) {
 // war.app's game data (window.UJS_Hooks) holds the turn being built (ujsTurn()), the game (GameLinks) and its
 // GameOrderPick class, found by their class names; the other names are minified and change with war.app
 // updates, and this is null then. A teammate's picks reach you once they commit, as territory ids in their
-// order (TeammateOrders.qra, in LatestGameInfo.jm).
+// order (TeammateOrders.Bra, in LatestGameInfo.jm).
 function teamPicksState(hooks) {
     try {
         var turn = ujsTurn(hooks);
         var links = ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks");
         var Pick = ujsMember(hooks, "warlight.unity.viewmodels.live.GameOrderPick");
-        if (!turn || typeof turn.n1 !== "function" || typeof turn.vv !== "function" || typeof Pick !== "function"
+        if (!turn || typeof turn.p1 !== "function" || typeof turn.yv !== "function" || typeof Pick !== "function"
             || !links || typeof links.kb !== "function" || typeof links.uc !== "function") {
             return null;
         }
         var game = links.kb();
         var us = links.uc();
         var root = ujsLiveGame(hooks);
-        var sent = links.ud && links.ud.jm;
-        if (!game || game.Wa !== 5 || !us || us.mh || typeof us.eb !== "function"
-            || !root || typeof root.Af !== "function" || root.Af() !== turn || !sent || typeof sent.Ra !== "function") {
+        var sent = links.vd && links.vd.jm;
+        if (!game || game.Wa !== 5 || !us || us.oh || typeof us.eb !== "function"
+            || !root || typeof root.Bf !== "function" || root.Bf() !== turn || !sent || typeof sent.Ra !== "function") {
             return null;
         }
         var self = us.eb();
@@ -16978,16 +16920,16 @@ function teamPicksState(hooks) {
             return (orders || []).filter(function (order) {
                 return order instanceof Pick;
             }).map(function (order) {
-                return order.nc;
+                return order.oc;
             });
         };
         var teammates = sent.Ra().map(function (pair) {
             var orders = pair.fa || {};
-            var player = game.qb && typeof game.qb.Aa === "function" ? game.qb.Aa(pair.Na) : null;
+            var player = game.qb && typeof game.qb.Aa === "function" ? game.qb.Aa(pair.Oa) : null;
             return {
-                id: pair.Na,
+                id: pair.Oa,
                 name: player && typeof player.Pd === "function" ? String(player.Pd(null) || "") : "",
-                picks: Array.isArray(orders.qra) ? orders.qra.slice() : picksOf(orders.ac)
+                picks: Array.isArray(orders.Bra) ? orders.Bra.slice() : picksOf(orders.ac)
             };
         }).filter(function (teammate) {
             return teammate.id !== self && teammate.picks.length > 0;
@@ -17008,14 +16950,14 @@ function teamPicksState(hooks) {
 }
 
 // Replaces your picks with the teammate's, in their order, the way war.app's mod API sets orders: LoadOrders
-// (n1), then the orders-changed refresh (vv), which saves them as unfinished orders. Nothing is committed.
+// (p1), then the orders-changed refresh (yv), which saves them as unfinished orders. Nothing is committed.
 function copyTeammatePicks(hooks, self, picks) {
     var Pick = ujsMember(hooks, "warlight.unity.viewmodels.live.GameOrderPick");
     var turn = ujsTurn(hooks);
-    turn.n1(picks.map(function (territory, index) {
+    turn.p1(picks.map(function (territory, index) {
         return new Pick(self, territory, index);
     }));
-    turn.vv();
+    turn.yv();
 }
 
 function teamPicksReplaceQuestion(own, teammate) {

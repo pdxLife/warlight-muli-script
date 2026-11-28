@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.75.1
+
+- **Game notes' place buttons and Copy a teammate's picks work again.** War.app 6.09 renamed the parts of its game the script uses to find and highlight a territory or bonus, and to read and set picks, so the place buttons under game notes and the "Copy *name*'s picks" button stopped showing.
+- **Clan War boxes ask war.app with its new message numbers.** War.app 6.09 renumbered its Clan War requests. The script stopped asking until war.app had sent the same request itself, so some Clan War boxes stayed empty.
+- **"React With a Button Instead of Clicking a Post" is gone.** War.app 6.09 gives forum posts, mail and Feature Requests posts their own React button, and clicking a post no longer opens React, so the setting had nothing left to do. Alt-click to react in chat stays: chat messages still open React on a click.
+
 ## 3.75.0
 
 - **Today's Puzzles from custom.wl-stats.com.** custom.wl-stats.com now has daily puzzles on war.app's history (Trivia for now; Mystery player, Timeline, Grid and Higher or Lower follow as they open to everyone). A **Today's Puzzles** box in the dashboard's right column, under Quickmatch, lists each one with your result for today ("5/5" in green when perfect, "not played yet", "in progress") and how everyone did ("1 of 5 perfect today"), with a link to play it there and when the next set starts (00:00 UTC). Your result shows once you've played signed in with war.app on custom.wl-stats.com, and the box checks again when you come back to the tab. Move or hide it with the other right-column boxes in Sort dashboard tables. Settings menu → Dashboard → "Today's puzzles from custom.wl-stats.com" (on).

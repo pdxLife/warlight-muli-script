@@ -35,56 +35,6 @@ function setupForumThreadTweaks() {
     `)
 }
 
-// War.app opens its React pop-up from a click anywhere in a post (ReactionPostClicked), and only for signed-in players.
-function setupReactButtons() {
-    // Pinned to the bottom of the post's cell, where war.app's Report link sits in the author column; the padding keeps it clear of long posts.
-    // bottom and line-height put its baseline on Report's, measured on war.app, since the two fonts differ in size.
-    addCSS(`
-        td.tuydReactCell {
-            position: relative;
-            padding-bottom: 24px !important;
-        }
-        .tuydReact {
-            position: absolute;
-            left: 3px;
-            bottom: 5.4px;
-            font-size: 14px;
-            line-height: 16px;
-        }
-    `);
-    $(".DiscussionPostDiv[onclick*='ReactionPostClicked']").each(function () {
-        var post = this;
-        var ids = /ReactionPostClicked\(\s*event\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/.exec(post.getAttribute("onclick"));
-        if (!ids) {
-            return;
-        }
-        post.removeAttribute("onclick");
-        $('<a href="#" class="tuydReact">React</a>').on("click", function (event) {
-            event.preventDefault();
-            // A fake event targeting the post, since war.app ignores clicks that land on links.
-            window.ReactionPostClicked({ target: post }, Number(ids[1]), Number(ids[2]));
-        }).appendTo($(post).closest("td").addClass("tuydReactCell"));
-    });
-}
-
-// War.app draws Feature Requests threads itself (ujs_DiscussionScene), where a post's body (ujs_PostBody) opens React
-// the way a chat bubble does: from its click-catcher (<id>_pch), or from its text outside links.
-function forumPostReactionBody(target) {
-    var $target = $(target);
-    var body = $target.closest(".ujsPCH");
-    if (!body.length || !/^ujs_PostBody(?:_\d+)?$/.test(body[0].id) || !body.parent().closest("[id^='ujs_DiscussionPostControl']").length) {
-        return null;
-    }
-    if (target.id === body[0].id + "_pch") {
-        return body[0];
-    }
-    return $target.closest(".ujsTextInner").length && !$target.closest(".ujsTMPLink").length ? body[0] : null;
-}
-
-function setupForumAltClickReact() {
-    altClickToReact(forumPostReactionBody);
-}
-
 window.undoIgnore = function () {
     // reset blacklisted threads to empty list
     Database.clear(Database.Table.BlacklistedForumThreads, function () {
