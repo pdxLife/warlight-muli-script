@@ -257,7 +257,9 @@ function addCommunityLaddersStyles() {
         return;
     }
     addCommunityLaddersStyles.done = true;
+    // war.app turns its viewport's scrolling off when its own content fits, which would cut off a panel hanging below it.
     addCSS(`
+        [id^='ujs_Viewport']:has(.tuydBelowColumn) { overflow-y: auto !important; }
         .tuydCommunityPanel {
             container: tuydLadders / inline-size;
             position: absolute;

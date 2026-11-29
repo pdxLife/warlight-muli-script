@@ -111,7 +111,7 @@ function placeBelowColumn(panel, dialog, scene) {
             lowest = Math.max(lowest, other.bottom);
         }
     });
-    panel.css({ width: dialog.outerWidth() + "px", top: Math.round(lowest - box.bottom) + 10 + "px" });
+    panel.addClass("tuydBelowColumn").css({ width: dialog.outerWidth() + "px", top: Math.round(lowest - box.bottom) + 10 + "px" });
 }
 
 // Clan League is the biggest clan event, so it leads; other series keep the server's order.

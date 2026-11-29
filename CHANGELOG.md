@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.76.1
+
+- **Clan Wars history and Community events can be scrolled to on small clans.** When war.app's own boxes on a clan page fit in the window, war.app turns the page's scrolling off, so the boxes the script adds below Clan Wars were cut off at the bottom of the window with no way to reach them. This happened on clans with a short member list in a tall window. The page now keeps scrolling while one of these boxes is there. Clan War's boxes below the standings get the same fix.
+
 ## 3.76.0
 
 - **Points across all puzzles on profiles.** A player with results in more than one of custom.wl-stats.com's puzzles gets an **All games** line at the bottom of the Puzzles box on their profile: their points across all the games ("14 points") and their place on custom.wl-stats.com's All games ranking ("#2 across all games"). A player with one game played gets no such line, since it would repeat that game's. Settings menu → Profile → "custom.wl-stats.com puzzle results" (on).

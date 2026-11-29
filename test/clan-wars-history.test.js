@@ -184,6 +184,7 @@ test("a clan page hangs the Clan Wars history below the column, above the commun
     standings.getBoundingClientRect = rect(200, 2210, 454, 100);
     ctx.placeBelowColumn($(standings), $("#ujs_DialogBackgroundForDropShadow_8_img"), $("#ujs_ClanScene")[0]);
     assert.equal(standings.style.top, `${2510 - 360 + 10}px`, "the events panel goes below the history");
+    assert.ok($("#clanWarsHistory").hasClass("tuydBelowColumn") && $(standings).hasClass("tuydBelowColumn"), "marked so war.app's viewport keeps scrolling");
 });
 
 test("a clan with no Clan Wars history gets no panel", async () => {
