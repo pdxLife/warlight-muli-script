@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.76.0
+// @version 3.76.1
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.76.0';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.76.1';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -4435,7 +4435,7 @@ function placeBelowColumn(panel, dialog, scene) {
             lowest = Math.max(lowest, other.bottom);
         }
     });
-    panel.css({ width: dialog.outerWidth() + "px", top: Math.round(lowest - box.bottom) + 10 + "px" });
+    panel.addClass("tuydBelowColumn").css({ width: dialog.outerWidth() + "px", top: Math.round(lowest - box.bottom) + 10 + "px" });
 }
 
 // Clan League is the biggest clan event, so it leads; other series keep the server's order.
@@ -4902,7 +4902,9 @@ function addCommunityLaddersStyles() {
         return;
     }
     addCommunityLaddersStyles.done = true;
+    // war.app turns its viewport's scrolling off when its own content fits, which would cut off a panel hanging below it.
     addCSS(`
+        [id^='ujs_Viewport']:has(.tuydBelowColumn) { overflow-y: auto !important; }
         .tuydCommunityPanel {
             container: tuydLadders / inline-size;
             position: absolute;
