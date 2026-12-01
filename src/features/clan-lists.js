@@ -180,7 +180,9 @@ function setupInviteClanLists() {
         if (loading) {
             return;
         }
-        loading = fetchClanLookup().done(function (found) {
+        // A cached answer comes back at once and calls check() again, so the flag goes up first.
+        loading = true;
+        fetchClanLookup().done(function (found) {
             lookup = found;
             failed = !lookup;
         }).fail(function () {

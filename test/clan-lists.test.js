@@ -154,3 +154,41 @@ test("the Clans page says so when the clan activity can't be loaded", () => {
     assert.match($("#clanListLists").text(), /couldn't be loaded/);
     assert.equal($(".tuydClanListBtn").length, 0);
 });
+
+// war.app's Tournament Invite From Clan screen, with the parts the script reads.
+function inviteFromClanScene(clans) {
+    const rows = clans.map(([name, id], i) => {
+        const s = i ? `_${i}` : "";
+        return `<div class="ujsGameObject" id="ujs_ClanRow${s}" style="left: 3px; bottom: ${1000 - 37 * i}px;">
+            <div class="ujsGameObject" id="ujs_ClanIcon${s}"><a class="btn ujsInner ujsBtnInner" href="/Clans/?ID=${id}"></a></div>
+            <div class="ujsGameObject ujsText" id="ujs_NameLabel${s}"><div class="ujsInner ujsTextInner">${name}</div></div>
+            <div class="ujsGameObject ujsBtn" id="ujs_Button_${700 + i}" style="left: 380px;"><a class="btn ujsInner ujsBtnInner" href="#">Invite from Clan</a></div></div>`;
+    }).join("");
+    return createDom(`<div id="ujs_TournamentInviteFromClanScene"><div id="ujs_Center"><div id="ujs_MessageScroller" style="left: 2px; bottom: 2px;">
+        <div id="ujs_Viewport" style="width: 500px; height: 400px;"><div id="ujs_Content"><div id="ujs_ClansContainer">${rows}</div></div></div></div></div></div>`,
+    "https://war.app/MultiPlayer/Tournament?ID=66890");
+}
+
+test("the Invite from Clan screen draws its lists when the clan activity is already cached", async () => {
+    const { dom, $ } = inviteFromClanScene([["Quiet", 1], ["Myth Busters", 662]]);
+    const lookup = load(["clanActivityLookup"], LOOKUP_GLOBALS).clanActivityLookup(clansData([{ name: "Quiet", id: 1, activity: { active_members: 0 } }, mythBusters]), NOW);
+    let fetches = 0;
+    const ctx = load(["setupInviteClanLists", "ujsElement", "shownUjsElement", "inviteRowPart", "warappArt", "addCSS", "addTournamentButtonStyles",
+        "clanLists", "clanEntryFor", "clanRowInfo", "clanListOrder", "clanActivityTitle"], {
+        ...domGlobals(dom, $), setTimeout, log: () => {}, CLAN_ACTIVITY_SOURCES: SOURCES,
+        fetchClanLookup: () => {
+            fetches += 1;
+            return $.Deferred().resolve(lookup).promise();
+        }
+    });
+    ctx.setupInviteClanLists();
+    assert.equal(fetches, 1);
+    assert.deepEqual($(".tuydClanList").map(function () {
+        return $(this).text() + ($(this).hasClass("tuydClanPicked") ? "*" : "");
+    }).get(), ["Active*", "Clan Wars", "Competitive"]);
+    assert.equal($("#ujs_ClanRow_1 .tuydClanActive").text(), "15 active");
+    assert.equal($("#ujs_ClanRow_1")[0].style.translate, "0px -37px", "Myth Busters moves up to the top row");
+    assert.equal($("#ujs_ClanRow")[0].style.translate, "0px 37px");
+    $(".tuydClanList[data-list='clanwars']")[0].click();
+    assert.equal($("#ujs_ClanRow_1")[0].style.translate, "");
+});
