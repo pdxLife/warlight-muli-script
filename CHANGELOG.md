@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.77.0
+
+- **Sort by level and invite in a batch.** Forwarding a tournament's invites to a clan meant pressing Invite on each player, in war.app's order. On the Invite from a Clan list (and Invite Friends), three buttons now sit right of the list. **Sort by level** puts the highest level first, and a second click the lowest first. Each player who can still be invited gets a tick box: **Select all** ticks them all, and **Invite selected (N)** asks once, then presses each ticked player's own Invite button in turn, waiting for war.app's answer before the next, with a line saying how far it got and **Stop** to end it early. If war.app turns an invite down (the tournament is full, for one), it shows its message and the run stops there. War.app shows 50 players a page, so a clan of more than 50 is sorted a page at a time. Settings menu → Tournaments → "Sort by level and invite in a batch" (on).
+
 ## 3.76.1
 
 - **Clan Wars history and Community events can be scrolled to on small clans.** When war.app's own boxes on a clan page fit in the window, war.app turns the page's scrolling off, so the boxes the script adds below Clan Wars were cut off at the bottom of the window with no way to reach them. This happened on clans with a short member list in a tall window. The page now keeps scrolling while one of these boxes is there. Clan War's boxes below the standings get the same fix.
