@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.78.1
+
+- **Invite selected is faster.** It sent one invite at a time and paused between them, so 50 players took half a minute or more. It now keeps 4 invites on their way at once and starts the next as soon as war.app answers one, without the pause, so 50 players take a few seconds. If war.app turns one down, no more are started, and those already sent still finish, so war.app's message can show more than once; Stop works the same way. The line under the buttons counts the invites as they come back.
+- **The Show first buttons on the Invite from Clan screen came back.** Once the clan activity was saved for the hour (after a first visit to that screen or the Clans page), opening the screen again ran into a loop and drew neither the buttons nor the "N active" tags.
+
 ## 3.78.0
 
 - **Clan lists when inviting from a clan.** War.app's Invite from Clan list gives no hint which clans play: clans that only meet for Clan Wars sit among clans whose members play every week. Now each clan whose members played outside Clan Wars in the last 30 days (community series, tournaments, war.app ladders, Seasonal Ladder, MTL, AWP World Tour) shows how many did, like "15 active", with what they played on hover. Buttons right of the list choose which clans come first: **Active** (the default) puts those clans on top, most active members first; **Clan Wars** is war.app's own order; and **Competitive**, **Diplo**, **Role-play** and **Social** put clans with that tag on top, once custom.wl-stats.com's staff have tagged some (until then those buttons don't show). The counts and tags come from custom.wl-stats.com and are matched by clan ID; a clan without an icon is matched by name, unless two clans share it. The Clans page (Community → Clans) gets the same tags and buttons, above its list. Settings menu → Tournaments → "Clan lists when inviting from a clan" and Clans → "Clan lists on the Clans page" (both on).

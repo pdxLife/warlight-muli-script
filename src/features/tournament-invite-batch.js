@@ -72,55 +72,72 @@ function inviteOutcome(info) {
     return info.invitable ? "waiting" : "failed";
 }
 
-// Clicks each player's own Invite button in turn, waiting for war.app's answer before the next. War.app shows
-// its own message when an invite fails (the tournament is full, for one), and the run stops there.
+// Clicks the players' own Invite buttons, a few at a time: war.app sends each invite as a request of its own.
+// War.app shows its own message when an invite fails (the tournament is full, for one); no more are started
+// then, and the run ends once those already sent are answered. Stop works the same way.
 function runTournamentInvites(ids, deps) {
     var done = 0;
-    var stopped = false;
-    var finish = function (result) {
-        if (!stopped) {
-            stopped = true;
+    var next = 0;
+    var running = 0;
+    var failed = null;
+    var stopping = false;
+    var ended = false;
+    var limit = deps.parallel || 1;
+    var settle = function () {
+        if (ended || running) {
+            return;
+        }
+        if (failed || stopping || next >= ids.length) {
+            ended = true;
+            var result = { invited: done, total: ids.length };
+            if (failed) {
+                result.failed = failed;
+            } else if (stopping) {
+                result.stopped = true;
+            }
             deps.end(result);
         }
     };
-    var next = function (i) {
-        if (stopped) {
-            return;
-        }
-        if (i >= ids.length) {
-            finish({ invited: done, total: ids.length });
-            return;
-        }
-        var info = deps.row(ids[i]);
-        if (!info || !info.invitable || !info.link) {
-            next(i + 1);
-            return;
-        }
-        deps.progress(done, ids.length, info.name);
-        info.link.click();
+    var watch = function (id, name) {
         var started = deps.now();
-        var watch = function () {
-            if (stopped) {
+        var check = function () {
+            var outcome = inviteOutcome(deps.row(id));
+            if (outcome === "waiting" && deps.now() - started <= TOURNAMENT_INVITE_WAIT_MS) {
+                deps.wait(deps.poll, check);
                 return;
             }
-            var outcome = inviteOutcome(deps.row(ids[i]));
+            running -= 1;
             if (outcome === "invited") {
                 done += 1;
-                deps.wait(deps.gap, function () {
-                    next(i + 1);
-                });
-            } else if (outcome === "failed" || deps.now() - started > TOURNAMENT_INVITE_WAIT_MS) {
-                finish({ invited: done, total: ids.length, failed: info.name });
-            } else {
-                deps.wait(deps.poll, watch);
+            } else if (!failed && !stopping) {
+                failed = name;
             }
+            launch();
         };
-        deps.wait(deps.poll, watch);
+        deps.wait(deps.poll, check);
     };
-    next(0);
+    var launch = function () {
+        while (!failed && !stopping && running < limit && next < ids.length) {
+            var id = ids[next];
+            next += 1;
+            var info = deps.row(id);
+            if (!info || !info.invitable || !info.link) {
+                continue;
+            }
+            running += 1;
+            info.link.click();
+            watch(id, info.name);
+        }
+        if (!ended) {
+            deps.progress(done, ids.length);
+        }
+        settle();
+    };
+    launch();
     return {
         stop: function () {
-            finish({ invited: done, total: ids.length, stopped: true });
+            stopping = true;
+            settle();
         }
     };
 }
@@ -334,23 +351,26 @@ function setupTournamentInviteBatch() {
             return;
         }
         setStatus("");
-        run = runTournamentInvites(ids, {
+        var ended = false;
+        var current = runTournamentInvites(ids, {
             row: findRow,
             now: Date.now,
             wait: function (ms, fn) {
                 setTimeout(fn, ms);
             },
-            poll: 200,
-            gap: 300,
-            progress: function (done, total, name) {
-                setStatus("Inviting " + name + " (" + (done + 1) + " of " + total + ")…");
+            poll: 50,
+            parallel: 4,
+            progress: function (done, total) {
+                setStatus("Inviting… " + done + " of " + total + " invited");
             },
             end: function (result) {
+                ended = true;
                 run = null;
                 setStatus(inviteRunText(result));
                 check();
             }
         });
+        run = ended ? null : current;
         check();
     });
     // war.app's own Sort asks first, then sorts by name and draws the list again; the level sort gives way to

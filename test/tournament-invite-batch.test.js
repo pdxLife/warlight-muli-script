@@ -79,10 +79,10 @@ function warappInvites(dom, $, answers) {
     return clicked;
 }
 
-function runInvites(ctx, $, ids, now = () => 0) {
+function runInvites(ctx, $, ids, now = () => 0, parallel = 1) {
     const steps = [];
     return new Promise((resolve) => {
-        const run = ctx.runTournamentInvites(ids, {
+        ctx.runTournamentInvites(ids, {
             row: (id) => {
                 const row = $(`[id^='ujs_TournamentInvitePlayer']`).filter(function () {
                     return /^ujs_TournamentInvitePlayer(_\d+)?$/.test(this.id) && ctx.inviteRowInfo(this).id === id;
@@ -91,10 +91,10 @@ function runInvites(ctx, $, ids, now = () => 0) {
             },
             now,
             wait: (ms, fn) => setImmediate(fn),
-            poll: 200,
-            gap: 300,
-            progress: (done, total, name) => steps.push(`${done + 1}/${total} ${name}`),
-            end: (result) => resolve({ result: plain(result), steps, run })
+            poll: 50,
+            parallel,
+            progress: (done, total) => steps.push(`${done}/${total}`),
+            end: (result) => resolve({ result: plain(result), steps })
         });
     });
 }
@@ -104,9 +104,34 @@ test("Invite selected clicks each ticked player's own Invite button in turn, aft
     const clicked = warappInvites(dom, $, {});
     const { result, steps } = await runInvites(ctx, $, ["1", "2", "3", "4"]);
     assert.deepEqual(clicked, ["1", "3", "4"], "an already invited player is skipped");
-    assert.deepEqual(steps, ["1/4 Norme", "2/4 Garrech", "3/4 Tower"]);
+    assert.deepEqual(steps, ["0/4", "1/4", "2/4", "3/4"]);
     assert.deepEqual(result, { invited: 3, total: 4 });
     assert.equal(ctx.inviteRunText(result), "Done: 3 of 4 invited.");
+});
+
+test("with several in flight, the next invite starts as soon as one is answered, never more than the limit at once", async () => {
+    const rows = ["1", "2", "3", "4", "5", "6"].map((id, n) => rowHtml(n, id, 60, "P" + id, "open"));
+    const { ctx, dom, $ } = invitePage(rows);
+    const clicked = warappInvites(dom, $, {});
+    let busiest = 0;
+    $("[id^='ujs_InviteBtn'][id$='_btn']").each(function () {
+        this.addEventListener("click", () => {
+            const waiting = $("[id^='ujs_StatusLabel'][id$='_tmp']").filter(function () {
+                return $(this).text() === ".....";
+            }).length;
+            busiest = Math.max(busiest, waiting);
+        });
+    });
+    const { result } = await runInvites(ctx, $, ["1", "2", "3", "4", "5", "6"], () => 0, 4);
+    assert.deepEqual(clicked, ["1", "2", "3", "4", "5", "6"]);
+    assert.equal(busiest, 4);
+    assert.deepEqual(result, { invited: 6, total: 6 });
+});
+
+test("a run that skips every player ends at once", async () => {
+    const { ctx, $ } = invitePage([rowHtml(0, "2", 59, "Roch", "invited")]);
+    const { result } = await runInvites(ctx, $, ["2"], () => 0, 4);
+    assert.deepEqual(result, { invited: 0, total: 1 });
 });
 
 test("the run stops at the first invite war.app turns down, and when it gets no answer", async () => {
@@ -116,6 +141,12 @@ test("the run stops at the first invite war.app turns down, and when it gets no 
     assert.deepEqual(clicked, ["1", "3"]);
     assert.deepEqual(result, { invited: 1, total: 3, failed: "Garrech" });
     assert.equal(ctx.inviteRunText(result), "Stopped at Garrech: 1 of 3 invited.");
+
+    const four = invitePage(["1", "2", "3", "4", "5", "6"].map((id, n) => rowHtml(n, id, 60, "P" + id, "open")));
+    const sent = warappInvites(four.dom, four.$, { 2: "error" });
+    const parallel = await runInvites(four.ctx, four.$, ["1", "2", "3", "4", "5", "6"], () => 0, 4);
+    assert.deepEqual(sent, ["1", "2", "3", "4", "5"], "5 started when 1 was answered, before 2 failed; none after that");
+    assert.deepEqual(parallel.result, { invited: 4, total: 6, failed: "P2" });
 
     const silent = invitePage([rowHtml(0, "1", 64, "Norme", "open"), rowHtml(1, "3", 61, "Garrech", "open")]);
     silent.$("#ujs_InviteBtn_btn")[0].addEventListener("click", () => {
@@ -127,7 +158,7 @@ test("the run stops at the first invite war.app turns down, and when it gets no 
     assert.deepEqual(late.result, { invited: 0, total: 2, failed: "Norme" });
 });
 
-test("Stop ends the run before the next invite", async () => {
+test("Stop starts no more invites and ends once those sent are answered", async () => {
     const { ctx, dom, $ } = invitePage([rowHtml(0, "1", 64, "Norme", "open"), rowHtml(1, "3", 61, "Garrech", "open")]);
     const clicked = warappInvites(dom, $, {});
     let ended = null;
@@ -135,15 +166,15 @@ test("Stop ends the run before the next invite", async () => {
         row: (id) => ctx.inviteRowInfo($(id === "1" ? "#ujs_TournamentInvitePlayer" : "#ujs_TournamentInvitePlayer_1")[0]),
         now: () => 0,
         wait: (ms, fn) => setImmediate(fn),
-        poll: 200,
-        gap: 300,
+        poll: 50,
         progress: () => {},
         end: (result) => { ended = plain(result); }
     });
     run.stop();
     run.stop();
+    assert.equal(ended, null, "the invite already sent is still on its way");
     await new Promise((resolve) => setTimeout(resolve, 20));
     assert.deepEqual(clicked, ["1"]);
-    assert.deepEqual(ended, { invited: 0, total: 2, stopped: true });
-    assert.equal(ctx.inviteRunText(ended), "Stopped: 0 of 2 invited.");
+    assert.deepEqual(ended, { invited: 1, total: 2, stopped: true });
+    assert.equal(ctx.inviteRunText(ended), "Stopped: 1 of 2 invited.");
 });
