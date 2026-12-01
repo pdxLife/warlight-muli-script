@@ -1,0 +1,156 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { createDom, load, domGlobals } = require("./harness");
+
+const plain = (value) => JSON.parse(JSON.stringify(value));
+const NOW = Date.parse("2026-12-01T18:00:00Z");
+const LOOKUP_GLOBALS = { CLAN_ACTIVITY_MAX_AGE_MS: 3 * 24 * 3600 * 1000, CLAN_LIST_TAGS: ["Competitive", "Diplo", "Role-play", "Social"] };
+
+function clansData(clans, updated = "2026-12-01T17:09:40Z") {
+    return { activity_window_days: 30, activity_updated_at: updated, clans };
+}
+
+const mythBusters = { name: "Myth Busters", id: 662, tags: ["Clan Wars", "Competitive"], activity: { active_members: 15, last_played_at: "2026-12-01T13:32:54Z", by_source: { series: 8, ladders: 7, awp: 5, mtl: 0 } } };
+const harmonyMoon = { name: "Harmony Moon", id: 1037, activity: { active_members: 0, last_played_at: null } };
+const phoenixA = { name: "Phoenix", id: 10, activity: { active_members: 3 } };
+const phoenixB = { name: "Phoenix", id: 11, activity: { active_members: 0 } };
+const camp = { name: "Camp Chaos", id: 5678, tags: ["Role-play", "Pirates"], activity: { active_members: 2 } };
+
+// A row of war.app's Tournament Invite From Clan screen, as its client code (6.09) builds it.
+function clanRowHtml(n, name, id) {
+    const s = n ? `_${n}` : "";
+    const icon = id ? `<div class="ujsGameObject ujsBtn ujsImg" id="ujs_ClanIcon${s}"><a class="btn ujsInner ujsBtnInner" href="/Clans/?ID=${id}" id="ujs_ClanIcon${s}_btn"></a></div>` : "";
+    return `<div class="ujsGameObject" id="ujs_ClanRow${s}" style="left: 3px; bottom: ${1000 - 30 * n}px;">${icon}
+        <div class="ujsGameObject ujsText" id="ujs_NameLabel${s}"><div class="ujsInner ujsTextInner" id="ujs_NameLabel${s}_tmp">${name}</div></div>
+        <div class="ujsGameObject" id="ujs_Spacer${s}"></div>
+        <div class="ujsGameObject ujsBtn ujsImg" id="ujs_Button_${700 + n}" style="left: 380px;"><a class="btn ujsInner ujsBtnInner" href="#" id="ujs_Button_${700 + n}_btn">Invite from Clan</a></div></div>`;
+}
+
+test("the lookup keys clans by ID, and by name only where no other clan has that name", () => {
+    const ctx = load(["clanActivityLookup", "clanEntryFor"], LOOKUP_GLOBALS);
+    const lookup = ctx.clanActivityLookup(clansData([mythBusters, harmonyMoon, phoenixA, phoenixB, camp]), NOW);
+    assert.equal(lookup.days, 30);
+    const myth = ctx.clanEntryFor(lookup, { id: "662", name: "Myth Busters" });
+    assert.equal(myth.activity.active_members, 15);
+    assert.deepEqual(plain(myth.tags), ["Clan Wars", "Competitive"]);
+    assert.equal(ctx.clanEntryFor(lookup, { id: null, name: "Camp Chaos" }).activity.active_members, 2);
+    assert.equal(ctx.clanEntryFor(lookup, { id: null, name: "Phoenix" }), null, "a shared name matches neither clan");
+    assert.equal(ctx.clanEntryFor(lookup, { id: "10", name: "Phoenix" }).activity.active_members, 3);
+    assert.deepEqual(plain(ctx.clanEntryFor(lookup, { id: "1037", name: "Harmony Moon" }).tags), [], "a clan without tags has an empty list");
+    assert.equal(ctx.clanEntryFor(lookup, { id: "999", name: "Camp Chaos" }), null, "a row with an ID never falls back to its name");
+    assert.equal(ctx.clanEntryFor(lookup, { id: null, name: "Unknown" }), null);
+});
+
+test("only tags some clan has get a list, in a fixed order, and tags the script doesn't know are left out", () => {
+    const ctx = load(["clanActivityLookup"], LOOKUP_GLOBALS);
+    assert.deepEqual(plain(ctx.clanActivityLookup(clansData([camp, mythBusters]), NOW).tags), ["Competitive", "Role-play"]);
+    assert.deepEqual(plain(ctx.clanActivityLookup(clansData([harmonyMoon]), NOW).tags), [], "no tags yet: no tag lists");
+});
+
+test("counts older than 3 days, or a response without them, give no lookup", () => {
+    const ctx = load(["clanActivityLookup"], LOOKUP_GLOBALS);
+    assert.equal(ctx.clanActivityLookup(clansData([mythBusters], "2026-11-27T12:00:00Z"), NOW), null);
+    assert.equal(ctx.clanActivityLookup({ clans: [{ name: "Myth Busters", players: 44 }] }, NOW), null);
+    assert.equal(ctx.clanActivityLookup(null, NOW), null);
+    assert.ok(ctx.clanActivityLookup(clansData([mythBusters], "2026-11-29T19:00:00Z"), NOW));
+});
+
+test("a row reads as the clan's ID from its icon link, and its name", () => {
+    const { dom, $ } = createDom(`<div id="ujs_ClansContainer">${clanRowHtml(0, "Myth Busters", 662)}${clanRowHtml(1, "Camp Chaos", null)}</div>`,
+        "https://war.app/MultiPlayer/Tournament?ID=66890");
+    const ctx = load(["clanRowInfo"], domGlobals(dom, $));
+    assert.deepEqual(plain(ctx.clanRowInfo($("#ujs_ClanRow")[0])), { id: "662", name: "Myth Busters" });
+    assert.deepEqual(plain(ctx.clanRowInfo($("#ujs_ClanRow_1")[0])), { id: null, name: "Camp Chaos" });
+});
+
+test("the Active list puts clans with active members first, most first, then latest played; the rest keep war.app's order", () => {
+    const ctx = load(["clanListOrder"]);
+    const rows = [
+        { activity: null, bottom: 1000 },
+        { activity: { active_members: 4, last_played_at: "2026-12-01T10:00:00Z" }, bottom: 970 },
+        { activity: { active_members: 0 }, bottom: 940 },
+        { activity: { active_members: 15 }, bottom: 910 },
+        { activity: { active_members: 4, last_played_at: "2026-12-01T16:00:00Z" }, bottom: 880 },
+        { activity: null, bottom: 850 }
+    ];
+    assert.deepEqual(plain(ctx.clanListOrder(rows, "active")), [3, 4, 1, 0, 2, 5]);
+    assert.deepEqual(plain(ctx.clanListOrder([rows[5], rows[0], rows[3]], "active")), [2, 1, 0], "war.app's order is by bottom, not by element order");
+});
+
+test("a tag list puts the clans with that tag first, most active first, even those with no active members", () => {
+    const ctx = load(["clanListOrder"]);
+    const rows = [
+        { activity: { active_members: 20 }, tags: ["Clan Wars"], bottom: 1000 },
+        { activity: { active_members: 0 }, tags: ["Diplo"], bottom: 970 },
+        { activity: null, tags: [], bottom: 940 },
+        { activity: { active_members: 5 }, tags: ["Diplo", "Social"], bottom: 910 },
+        { activity: { active_members: 8 }, tags: [], bottom: 880 }
+    ];
+    assert.deepEqual(plain(ctx.clanListOrder(rows, "Diplo")), [3, 1, 0, 2, 4]);
+    assert.deepEqual(plain(ctx.clanListOrder(rows, "Social")), [3, 0, 1, 2, 4]);
+});
+
+test("a clan's hover text says what its members play", () => {
+    const ctx = load(["clanActivityTitle"], { CLAN_ACTIVITY_SOURCES: [["series", "community series"], ["tournaments", "tournaments"], ["ladders", "war.app ladders"],
+        ["seasonal", "Seasonal Ladder"], ["mtl", "MTL"], ["awp", "AWP World Tour"]] });
+    assert.equal(ctx.clanActivityTitle(mythBusters.activity, 30),
+        "15 members played outside Clan Wars in the last 30 days (community series 8, war.app ladders 7, AWP World Tour 5). Counts from custom.wl-stats.com.");
+    assert.equal(ctx.clanActivityTitle({ active_members: 1 }, 30), "1 member played outside Clan Wars in the last 30 days. Counts from custom.wl-stats.com.");
+});
+
+const SOURCES = [["series", "community series"], ["tournaments", "tournaments"], ["ladders", "war.app ladders"],
+    ["seasonal", "Seasonal Ladder"], ["mtl", "MTL"], ["awp", "AWP World Tour"]];
+
+test("the lists are Active, Clan Wars, then each tag some clan has", () => {
+    const ctx = load(["clanLists"]);
+    assert.deepEqual(plain(ctx.clanLists({ days: 30, tags: ["Diplo"] }).map((item) => item.slice(0, 2))),
+        [["active", "Active"], ["clanwars", "Clan Wars"], ["Diplo", "Diplo"]]);
+    assert.deepEqual(plain(ctx.clanLists(null).map((item) => item[0])), ["active", "clanwars"]);
+});
+
+// war.app's Clans page, /Clans/List.
+function clansPage(clans) {
+    const items = clans.map((clan) => `<li>
+            <a href="/Clans/?ID=${clan.id}">
+                <img src="https://warappcdn.com/s3/Data/Clans/${clan.id}/Icon/1.png">
+                ${clan.name}
+            </a>
+        </li>`).join("");
+    const { dom, $ } = createDom(`<div class="container bg-gray p-4 mt-3 mb-5" id="AutoContainer"><h1>Clans</h1>
+        <a href="Join">Join a clan</a> | <a href="Create">Create your own clan</a><ul>${items}</ul></div>`, "https://war.app/Clans/List");
+    return { dom, $ };
+}
+
+test("the Clans page tags active clans, puts them first, and switches between lists", () => {
+    const quiet = { name: "Quiet", id: 1, activity: { active_members: 0 } };
+    const diplo = { name: "Diplo Club", id: 2, tags: ["Diplo"], activity: { active_members: 1 } };
+    const { dom, $ } = clansPage([quiet, mythBusters, diplo, camp]);
+    const globals = { ...domGlobals(dom, $), ...LOOKUP_GLOBALS, CLAN_ACTIVITY_SOURCES: SOURCES };
+    const lookup = load(["clanActivityLookup"], globals).clanActivityLookup(clansData([quiet, mythBusters, diplo, camp]), NOW);
+    const ctx = load(["setupClanListLists", "clanEntryFor", "clanListOrder", "clanActivityTitle", "clanLists"], {
+        ...globals, fetchClanLookup: () => $.Deferred().resolve(lookup).promise()
+    });
+    ctx.setupClanListLists();
+    const names = () => $("#AutoContainer li").map(function () {
+        return $(this).find("a").text().trim() + ($(this).find(".tuydClanListActive").length ? " · " + $(this).find(".tuydClanListActive").text() : "");
+    }).get();
+    const buttons = () => $(".tuydClanListBtn").map(function () {
+        return $(this).text() + ($(this).hasClass("btn-primary") ? "*" : "");
+    }).get();
+    assert.deepEqual(names(), ["Myth Busters · 15 active", "Camp Chaos · 2 active", "Diplo Club · 1 active", "Quiet"]);
+    assert.deepEqual(buttons(), ["Active*", "Clan Wars", "Competitive", "Diplo", "Role-play"]);
+    assert.match($(".tuydClanListActive").first().attr("title"), /^15 members played outside Clan Wars/);
+    $(".tuydClanListBtn[data-list='clanwars']")[0].click();
+    assert.deepEqual(names(), ["Quiet", "Myth Busters · 15 active", "Diplo Club · 1 active", "Camp Chaos · 2 active"]);
+    $(".tuydClanListBtn[data-list='Diplo']")[0].click();
+    assert.deepEqual(names().slice(0, 2), ["Diplo Club · 1 active", "Quiet"]);
+    assert.deepEqual(buttons(), ["Active", "Clan Wars", "Competitive", "Diplo*", "Role-play"]);
+});
+
+test("the Clans page says so when the clan activity can't be loaded", () => {
+    const { dom, $ } = clansPage([mythBusters]);
+    const ctx = load(["setupClanListLists"], { ...domGlobals(dom, $), fetchClanLookup: () => $.Deferred().resolve(null).promise() });
+    ctx.setupClanListLists();
+    assert.match($("#clanListLists").text(), /couldn't be loaded/);
+    assert.equal($(".tuydClanListBtn").length, 0);
+});
