@@ -25,8 +25,6 @@ function setupDashboard() {
 
     hideBlacklistedThreads();
     setupBasicDashboardStyles();
-    var dashboard = fetchDashboard();
-    refreshMyGames(dashboard);
     ifSettingIsEnabled('hideCoinsGlobally', function () {
         hideCoinsGlobally()
     });
@@ -62,7 +60,6 @@ function setupDashboard() {
             }`)
     }, function () {
         setupRightColumn(true);
-        refreshOpenGames(dashboard);
     });
     $("label#MultiDayRadio").on("click", function () {
         registerGameTabClick()

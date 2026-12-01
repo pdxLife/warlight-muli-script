@@ -142,3 +142,33 @@ test("hovering an Open Games speed button doesn't make its text bold, so the but
     assert.ok(hover, "the hover style is still there");
     assert.doesNotMatch(hover[1], /font-weight/);
 });
+
+test("opening the dashboard keeps the games war.app drew instead of downloading the page again", async () => {
+    const { dom, $ } = createDom(dashboard({
+        myGames: `<tr class="GameRow"><td>my game</td></tr>`, openGames: `<tr class="GameRow" gameid="1"><td>open game</td></tr>`,
+        multiDay: 1, realTime: 0, both: 1
+    }));
+    const calls = [];
+    $.ajax = (options) => {
+        calls.push("ajax " + options.url);
+        return $.Deferred().promise();
+    };
+    const record = (name) => () => calls.push(name);
+    const ctx = load(["setupDashboard"], {
+        ...domGlobals(dom, $),
+        setTimeout: () => {},
+        playerDataReady: $.Deferred().promise(),
+        setupVacationAlert: () => {}, hideBlacklistedThreads: () => {}, setupBasicDashboardStyles: () => {}, hideCoinsGlobally: () => {},
+        createSelector: () => {}, addCSS: () => {}, setupFixedWindowWithScrollableGames: () => {}, setupRightColumn: () => {},
+        registerGameTabClick: () => {}, refreshSingleColumnSize: () => {}, setupRefreshFunction: () => {},
+        ifSettingIsEnabled: (name, positive, negative, done) => {
+            if (negative) negative();
+            if (done) done();
+        },
+        fetchDashboard: record("fetchDashboard"), refreshMyGames: record("refreshMyGames"), refreshOpenGames: record("refreshOpenGames")
+    });
+    ctx.setupDashboard();
+    await flush();
+    assert.deepEqual(calls, []);
+    assert.equal($("#MyGamesTable > tbody").text(), "my game");
+});
