@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.78.3
+
+- **The dashboard is ready about 2 seconds sooner.** Each time it opened, the script downloaded the whole dashboard page a second time and swapped in My Games and Open Games from that copy, with My Games dimmed until it came. War.app takes 1–2 seconds to build that page, and the copy held the same games. The script now keeps the games war.app drew; R, the Refresh button, the 5-minute check while the tab is in the background, and coming back to the tab (when that setting is on) still fetch fresh ones.
+
 ## 3.78.2
 
 - **The "N active" tags on the Invite from Clan screen line up with their clan.** They sat half a row low, between two clans, because war.app's button holder has no height of its own; the script now measures the button itself.
