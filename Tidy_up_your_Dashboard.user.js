@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.78.1
+// @version 3.78.2
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.78.1';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.78.2';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -2851,7 +2851,8 @@ function clanActivityTitle(activity, days) {
 
 // War.app's Tournament Invite From Clan screen (Forward Invites → Invite from Clan). Rows move with `translate`,
 // as in the level sort of the next screen, so war.app's own `bottom` stays the truth when it lays them out again.
-// War.app's rows have no height, so a tag is lined up with the row's Invite from Clan button by measuring it.
+// War.app's rows and button wrappers have no height (only a button's inner link has a size), so a tag is lined
+// up with the row's Invite from Clan button by measuring that link.
 function setupInviteClanLists() {
     addTournamentButtonStyles();
     addCSS(`
@@ -2971,7 +2972,8 @@ function setupInviteClanLists() {
         });
         tagged.map(function (row) {
             var box = row.element.getBoundingClientRect();
-            var button = row.button && row.button.getBoundingClientRect();
+            var link = row.button && $(row.button).children(".ujsBtnInner")[0];
+            var button = link && link.getBoundingClientRect();
             return {
                 row: row,
                 left: row.button ? parseFloat(row.button.style.left) || 0 : (parseFloat(row.element.style.width) || 400) - 154,

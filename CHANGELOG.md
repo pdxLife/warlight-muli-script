@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.78.2
+
+- **The "N active" tags on the Invite from Clan screen line up with their clan.** They sat half a row low, between two clans, because war.app's button holder has no height of its own; the script now measures the button itself.
+
 ## 3.78.1
 
 - **Invite selected is faster.** It sent one invite at a time and paused between them, so 50 players took half a minute or more. It now keeps 4 invites on their way at once and starts the next as soon as war.app answers one, without the pause, so 50 players take a few seconds. If war.app turns one down, no more are started, and those already sent still finish, so war.app's message can show more than once; Stop works the same way. The line under the buttons counts the invites as they come back.

@@ -133,7 +133,8 @@ function clanActivityTitle(activity, days) {
 
 // War.app's Tournament Invite From Clan screen (Forward Invites → Invite from Clan). Rows move with `translate`,
 // as in the level sort of the next screen, so war.app's own `bottom` stays the truth when it lays them out again.
-// War.app's rows have no height, so a tag is lined up with the row's Invite from Clan button by measuring it.
+// War.app's rows and button wrappers have no height (only a button's inner link has a size), so a tag is lined
+// up with the row's Invite from Clan button by measuring that link.
 function setupInviteClanLists() {
     addTournamentButtonStyles();
     addCSS(`
@@ -253,7 +254,8 @@ function setupInviteClanLists() {
         });
         tagged.map(function (row) {
             var box = row.element.getBoundingClientRect();
-            var button = row.button && row.button.getBoundingClientRect();
+            var link = row.button && $(row.button).children(".ujsBtnInner")[0];
+            var button = link && link.getBoundingClientRect();
             return {
                 row: row,
                 left: row.button ? parseFloat(row.button.style.left) || 0 : (parseFloat(row.element.style.width) || 400) - 154,
