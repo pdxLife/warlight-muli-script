@@ -42,7 +42,8 @@ function inviteRowPart(row, name, suffix) {
 
 // A row of war.app's Tournament Invite Players screen. War.app hides a row's Invite button once the player is
 // invited or can't join tournaments, and shows "....." in its status while the invite is on its way. The status
-// label keeps its default "(Already Invited)" while it's hidden, so only a shown label counts.
+// label keeps its default "(Already Invited)" while it's hidden, so only a shown label counts. For offline
+// players war.app hides the online dot, inside a container that stays shown.
 function inviteRowInfo(row) {
     var profile = $(row).find("a[href*='Profile?p=']").attr("href") || "";
     var id = /[?&]p=(\d+)/.exec(profile);
@@ -50,14 +51,15 @@ function inviteRowInfo(row) {
     var button = inviteRowPart(row, "InviteBtn");
     var label = inviteRowPart(row, "StatusLabel");
     var status = label && label.style.display !== "none" ? $(inviteRowPart(label, "StatusLabel", "_tmp")).text().trim() : "";
-    var online = inviteRowPart(row, "OnlineImageContainer");
+    var container = inviteRowPart(row, "OnlineImageContainer");
+    var dot = container && inviteRowPart(container, "OnlineImage");
     return {
         id: id ? id[1] : null,
         name: name.replace(/^L\d+\s*/, ""),
         level: inviteRowLevel(name),
         invitable: !!button && button.style.display !== "none" && !status,
         status: status,
-        online: !!online && online.style.display !== "none",
+        online: !!dot && container.style.display !== "none" && dot.style.display !== "none",
         link: button ? inviteRowPart(button, "InviteBtn", "_btn") : null
     };
 }

@@ -4,14 +4,15 @@ const { createDom, load, domGlobals } = require("./harness");
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
-// A row of war.app's Tournament Invite Players screen, as war.app 6.09 draws it.
+// A row of war.app's Tournament Invite Players screen, as war.app 6.09 draws it. War.app hides the online dot
+// itself, not its container.
 function rowHtml(n, id, level, name, state, online = false) {
     const s = n ? `_${n}` : "";
     const hidden = state === "open" ? "" : "display: none; ";
     const status = state === "invited" ? "(already invited)" : state === "closed" ? "(cannot join tournaments)" : "(Already Invited)";
     const label = state === "open" ? "display: none; " : "";
     return `<div class="ujsGameObject" id="ujs_TournamentInvitePlayer${s}" style="left: 3px; bottom: ${1000 - 34 * n}px;">
-        <div class="ujsGameObject" id="ujs_OnlineImageContainer${s}" style="${online ? "" : "display: none; "}left: 0px; bottom: 0px;"><div class="ujsGameObject ujsImg" id="ujs_OnlineImage${s}"><img class="ujsInner ujsImgInner" id="ujs_OnlineImage${s}_img"></div></div>
+        <div class="ujsGameObject" id="ujs_OnlineImageContainer${s}" style="left: 0px; bottom: 0px;"><div class="ujsGameObject ujsImg" id="ujs_OnlineImage${s}" style="${online ? "" : "display: none; "}"><img class="ujsInner ujsImgInner" id="ujs_OnlineImage${s}_img"></div></div>
         <div class="ujsGameObject" id="ujs_PlayerContainer${s}"><div id="ujs_Button_${900 + n}"><a class="btn ujsInner ujsBtnInner" href="/Profile?p=${id}&amp;u=x" id="ujs_Button_${900 + n}_btn"></a></div>
             <div class="ujsGameObject ujsText" id="ujs_Text_${1800 + n}"><div class="ujsInner ujsTextInner" id="ujs_Text_${1800 + n}_tmp"><span><span style="color: yellow">L${level}</span> ${name} </span></div></div></div>
         <div class="ujsGameObject" id="ujs_RightColumn${s}" style="left: 272px; bottom: 0px;">
