@@ -144,6 +144,8 @@ function setupInviteClanLists() {
         .tuydClanBar .tuydClanStatus:empty { display: none; }
         .tuydClanActive { position: absolute; transform: translateX(-100%); padding: 0 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.6);
             color: #8fd17f; font-size: 12px; line-height: 18px; white-space: nowrap; pointer-events: auto; cursor: default; }
+        .tuydClanNameCut { overflow: hidden; white-space: nowrap; pointer-events: auto;
+            -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent); }
     `);
     var lookup = null;
     var loading = null;
@@ -171,6 +173,28 @@ function setupInviteClanLists() {
         if (element.style[prop] === "" || Math.abs(parseFloat(element.style[prop]) - value) > 0.5) {
             element.style[prop] = value + "px";
         }
+    };
+    // A long clan name runs under its count. War.app's text is a flex box, which can't end in an ellipsis, so
+    // the name fades out instead. scrollWidth is its full width even once cut, so it doesn't grow back.
+    var fitName = function (row, tag) {
+        var name = $(row).find("[id^='ujs_NameLabel'] .ujsTextInner")[0];
+        if (!name) {
+            return;
+        }
+        var box = tag && name.getBoundingClientRect();
+        var limit = tag && tag.getBoundingClientRect().left - 6;
+        var cut = tag && box.width && box.left + name.scrollWidth > limit;
+        if (!cut) {
+            if ($(name).hasClass("tuydClanNameCut")) {
+                $(name).removeClass("tuydClanNameCut").removeAttr("title");
+                name.style.maxWidth = "";
+            }
+            return;
+        }
+        if (!$(name).hasClass("tuydClanNameCut")) {
+            $(name).addClass("tuydClanNameCut").attr("title", $(name).text().trim());
+        }
+        place(name, "maxWidth", Math.max(0, limit - box.left));
     };
     var setText = function (element, text) {
         if (element.text() !== text) {
@@ -239,6 +263,7 @@ function setupInviteClanLists() {
             var tag = $(row.element).children(".tuydClanActive");
             if (!row.activity || !(row.activity.active_members > 0)) {
                 tag.remove();
+                fitName(row.element, null);
                 return false;
             }
             if (!tag.length) {
@@ -266,6 +291,7 @@ function setupInviteClanLists() {
             if (spot.bottom !== null) {
                 place(spot.row.tag, "bottom", spot.bottom);
             }
+            fitName(spot.row.element, spot.row.tag);
         });
         var order = lookup && list !== "clanwars" ? clanListOrder(rows, list) : null;
         var tops = rows.map(function (row) {
