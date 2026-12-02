@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.79.1
+
+- **Select online ticks only the players who are online.** It ticked everyone: for a player who is offline, war.app hides the online dot itself, and the script looked at the box around the dot, which war.app always shows.
+
 ## 3.79.0
 
 - **Invite only players from a level up.** A **Min. level** box under Sort by level: type 55 and players below level 55 lose their tick box, and Select all, Select online and Invite selected leave them out, even if they were ticked before. Empty it to invite any level.
