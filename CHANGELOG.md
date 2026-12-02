@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.79.0
+
+- **Invite only players from a level up.** A **Min. level** box under Sort by level: type 55 and players below level 55 lose their tick box, and Select all, Select online and Invite selected leave them out, even if they were ticked before. Empty it to invite any level.
+- **Invite only the players who are online, and invite across all pages.** War.app shows a clan's players 50 a page, and Select all and Invite selected only reached the page you were on, so a big clan took a run per page. Now **Select all** ticks every player who can still be invited on every page, and a new **Select online** ticks only those war.app shows as online (its online dot: seen in the last 5 minutes), in place of the ticks before. The first time either one needs the other pages, the script reads them by turning war.app's own pages and comes back to yours ("Reading the list: page 2 of 4…"). **Invite selected (N)** counts the ticks on every page and goes through them page by page, turning to the next page once every invite sent from the one before is answered. While it runs, war.app's page buttons and Sort wait. Settings menu → Tournaments → "Sort by level and invite in a batch" (on).
+
 ## 3.78.3
 
 - **The dashboard is ready about 2 seconds sooner.** Each time it opened, the script downloaded the whole dashboard page a second time and swapped in My Games and Open Games from that copy, with My Games dimmed until it came. War.app takes 1–2 seconds to build that page, and the copy held the same games. The script now keeps the games war.app drew; R, the Refresh button, the 5-minute check while the tab is in the background, and coming back to the tab (when that setting is on) still fetch fresh ones.
