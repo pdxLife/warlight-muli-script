@@ -192,3 +192,29 @@ test("the Invite from Clan screen draws its lists when the clan activity is alre
     $(".tuydClanList[data-list='clanwars']")[0].click();
     assert.equal($("#ujs_ClanRow_1")[0].style.translate, "");
 });
+
+test("a clan name too long for the room left of its count is cut short, and only that one", async () => {
+    const { dom, $ } = inviteFromClanScene([["Harmony Real Time Ninjas", 1], ["Myth Busters", 662]]);
+    const lookup = load(["clanActivityLookup"], LOOKUP_GLOBALS).clanActivityLookup(clansData([{ name: "Harmony Real Time Ninjas", id: 1, activity: { active_members: 10 } }, mythBusters]), NOW);
+    const proto = dom.window.HTMLElement.prototype;
+    const rect = (left, width) => ({ left, right: left + width, width, top: 0, bottom: 18, height: 18 });
+    const natural = { "Harmony Real Time Ninjas": 220, "Myth Busters": 90 };
+    proto.getBoundingClientRect = function () {
+        if (this.classList.contains("tuydClanActive")) return rect(200, 60);
+        if (this.classList.contains("ujsTextInner") && natural[this.textContent]) return rect(40, natural[this.textContent]);
+        return rect(0, 0);
+    };
+    Object.defineProperty(proto, "scrollWidth", { configurable: true, get() { return natural[this.textContent] || 0; } });
+    const ctx = load(["setupInviteClanLists", "ujsElement", "shownUjsElement", "inviteRowPart", "warappArt", "addCSS", "addTournamentButtonStyles",
+        "clanLists", "clanEntryFor", "clanRowInfo", "clanListOrder", "clanActivityTitle"], {
+        ...domGlobals(dom, $), setTimeout, log: () => {}, CLAN_ACTIVITY_SOURCES: SOURCES,
+        fetchClanLookup: () => $.Deferred().resolve(lookup).promise()
+    });
+    ctx.setupInviteClanLists();
+    const long = $("#ujs_NameLabel .ujsTextInner");
+    assert.ok(long.hasClass("tuydClanNameCut"));
+    assert.equal(long[0].style.maxWidth, "154px", "it ends 6px before the count");
+    assert.equal(long.attr("title"), "Harmony Real Time Ninjas");
+    assert.ok(!$("#ujs_NameLabel_1 .ujsTextInner").hasClass("tuydClanNameCut"));
+    assert.equal($("#ujs_NameLabel_1 .ujsTextInner")[0].style.maxWidth, "");
+});

@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.79.2
+
+- **Long clan names on the Invite from Clan screen no longer run under their "N active" count.** A name like Harmony Real Time Ninjas now fades out just before the count; hover it for the whole name.
+- The guide has pictures of the Invite from Clan screen and of the batch invite with Min. level and Select online.
+
 ## 3.79.1
 
 - **Select online ticks only the players who are online.** It ticked everyone: for a player who is offline, war.app hides the online dot itself, and the script looked at the box around the dot, which war.app always shows.
