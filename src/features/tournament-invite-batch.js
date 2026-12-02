@@ -1,4 +1,5 @@
 var TOURNAMENT_INVITE_WAIT_MS = 20000;
+var TOURNAMENT_INVITE_PER_PAGE = 50;
 
 function inviteRowLevel(text) {
     var match = /^\s*L(\d+)\b/.exec(String(text || ""));
@@ -49,12 +50,14 @@ function inviteRowInfo(row) {
     var button = inviteRowPart(row, "InviteBtn");
     var label = inviteRowPart(row, "StatusLabel");
     var status = label && label.style.display !== "none" ? $(inviteRowPart(label, "StatusLabel", "_tmp")).text().trim() : "";
+    var online = inviteRowPart(row, "OnlineImageContainer");
     return {
         id: id ? id[1] : null,
         name: name.replace(/^L\d+\s*/, ""),
         level: inviteRowLevel(name),
         invitable: !!button && button.style.display !== "none" && !status,
         status: status,
+        online: !!online && online.style.display !== "none",
         link: button ? inviteRowPart(button, "InviteBtn", "_btn") : null
     };
 }
@@ -142,6 +145,119 @@ function runTournamentInvites(ids, deps) {
     };
 }
 
+// With a minimum level, a player below it, or without a level, counts as one who can't be invited.
+function inviteEligible(player, minLevel) {
+    return !!player && player.invitable && (!minLevel || player.level !== null && player.level >= minLevel);
+}
+
+// players: { id: { page, invitable, online, level } }. "online" ticks only those online, in place of the ticks
+// before; "all" ticks everyone, or clears them when everyone is ticked.
+function inviteSelection(players, selected, which, minLevel) {
+    var ids = Object.keys(players).filter(function (id) {
+        return inviteEligible(players[id], minLevel) && (which !== "online" || players[id].online);
+    });
+    var next = {};
+    if (which !== "online") {
+        Object.keys(selected).forEach(function (id) {
+            if (selected[id]) {
+                next[id] = true;
+            }
+        });
+    }
+    var all = which !== "online" && ids.length && ids.every(function (id) {
+        return next[id];
+    });
+    ids.forEach(function (id) {
+        if (all) {
+            delete next[id];
+        } else {
+            next[id] = true;
+        }
+    });
+    return next;
+}
+
+function invitePlan(players, selected, minLevel) {
+    var pages = [];
+    var count = 0;
+    Object.keys(players).forEach(function (id) {
+        if (selected[id] && inviteEligible(players[id], minLevel)) {
+            count += 1;
+            if (pages.indexOf(players[id].page) < 0) {
+                pages.push(players[id].page);
+            }
+        }
+    });
+    return {
+        count: count,
+        pages: pages.sort(function (a, b) {
+            return a - b;
+        })
+    };
+}
+
+// War.app draws only the page shown and forgets a row's "....." once the page changes, so the page turns only
+// when every invite sent from it is answered.
+function runTournamentInvitePages(pages, deps) {
+    var invited = 0;
+    var current = null;
+    var stopping = false;
+    var finish = function (extra) {
+        var result = { invited: invited, total: deps.total };
+        if (extra.failed) {
+            result.failed = extra.failed;
+        } else if (extra.stopped) {
+            result.stopped = true;
+        }
+        deps.end(result);
+    };
+    var visit = function (i) {
+        if (stopping || i >= pages.length) {
+            finish({ stopped: stopping });
+            return;
+        }
+        deps.show(pages[i], function () {
+            if (stopping) {
+                finish({ stopped: true });
+                return;
+            }
+            var ended = false;
+            var page = runTournamentInvites(deps.ticked(), {
+                row: deps.row,
+                now: deps.now,
+                wait: deps.wait,
+                poll: deps.poll,
+                parallel: deps.parallel,
+                progress: function (done) {
+                    deps.progress(invited + done, deps.total);
+                },
+                end: function (result) {
+                    ended = true;
+                    current = null;
+                    invited += result.invited;
+                    if (result.failed || result.stopped) {
+                        finish(result);
+                    } else {
+                        visit(i + 1);
+                    }
+                }
+            });
+            if (!ended) {
+                current = page;
+            }
+        });
+    };
+    visit(0);
+    return {
+        stop: function () {
+            stopping = true;
+            if (current) {
+                current.stop();
+            }
+        }
+    };
+}
+
 function inviteRunText(result) {
     var invited = result.invited + " of " + result.total + " invited";
     if (result.failed) {
@@ -153,7 +269,8 @@ function inviteRunText(result) {
 // War.app's Tournament Invite Players screen (Forward Invites → Invite from a Clan, or Invite Friends) has one
 // Invite button per player. Beside the list, in the room right of war.app's dialog, the script adds a level
 // sort, tick boxes and "Invite selected". Sorting shifts war.app's rows with `translate`, within the page shown,
-// so war.app's own `bottom` stays the truth when it lays the list out again.
+// so war.app's own `bottom` stays the truth when it lays the list out again. War.app pages the list 50 at a
+// time on the client, so the other pages are read by turning war.app's own pages.
 function setupTournamentInviteBatch() {
     addTournamentButtonStyles();
     addCSS(`
@@ -161,6 +278,8 @@ function setupTournamentInviteBatch() {
         .tuydInviteBar .tuydPtButton { position: static; text-align: center; }
         .tuydInviteBar .tuydPtButton.tuydInviteOff { opacity: 0.5; cursor: default; filter: none; }
         .tuydInviteBar .tuydInviteStatus:empty { display: none; }
+        .tuydInviteMin { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+        .tuydInviteMin input { width: 64px; padding: 2px 4px; background: #1f1f1f; color: #e0e0e0; border: 1px solid #555; border-radius: 3px; font-size: 13px; }
         .tuydInviteTick { position: absolute; bottom: 4px; width: 16px; height: 16px; margin: 0; pointer-events: auto; cursor: pointer; accent-color: #2f8f3a; }
     `);
     var selected = {};
@@ -170,6 +289,9 @@ function setupTournamentInviteBatch() {
     var watched = null;
     var drawn = null;
     var nameSortAsked = false;
+    var roster = null;
+    var reading = false;
+    var minLevel = null;
     var parts = function () {
         var scene = ujsElement("TournamentInvitePlayersScene");
         if (!scene || !shownUjsElement(scene)) {
@@ -184,7 +306,8 @@ function setupTournamentInviteBatch() {
         var rows = container.children().filter(function () {
             return /^ujs_TournamentInvitePlayer(?:_\d+)?$/.test(this.id);
         }).get();
-        return { scene: scene, rows: rows, scroller: scroller, viewport: viewport };
+        var pager = $(scene).find("[id^='ujs_PagingContainer']").first();
+        return { scene: scene, rows: rows, scroller: scroller, viewport: viewport, pager: pager };
     };
     var place = function (element, prop, value) {
         if (element.style[prop] === "" || Math.abs(parseFloat(element.style[prop]) - value) > 0.5) {
@@ -199,22 +322,46 @@ function setupTournamentInviteBatch() {
             return { element: row, info: inviteRowInfo(row) };
         });
     };
+    var pageCount = function (found) {
+        var state = ujsPagerState(found.pager);
+        return state ? Math.max(1, Math.ceil(state.total / TOURNAMENT_INVITE_PER_PAGE)) : 1;
+    };
+    // Every player seen, on any page. War.app draws its pager afresh when it sorts the list, which moves
+    // players to other pages, so a new pager starts the roster over.
+    var record = function (found, rows) {
+        var key = found.pager.children("[id^='ujs_Paging']")[0] || null;
+        if (!roster || roster.key !== key) {
+            roster = { key: key, read: false, players: {} };
+        }
+        var page = ujsPageOf(ujsPagerState(found.pager), TOURNAMENT_INVITE_PER_PAGE);
+        rows.forEach(function (row) {
+            if (row.info.id) {
+                roster.players[row.info.id] = { page: page, invitable: row.info.invitable, online: row.info.online, level: row.info.level };
+            }
+        });
+    };
+    var complete = function (found) {
+        return pageCount(found) <= 1 || roster.read;
+    };
     var refresh = function (found) {
         var rows = shown(found);
-        var invitable = rows.filter(function (row) {
-            return row.info.invitable && row.info.id;
+        record(found, rows);
+        var busy = !!run || reading;
+        var everyone = Object.keys(roster.players).filter(function (id) {
+            return inviteEligible(roster.players[id], minLevel);
         });
-        var ticked = invitable.filter(function (row) {
-            return selected[row.info.id];
-        });
+        var count = invitePlan(roster.players, selected, minLevel).count;
         var host = found.scroller.parent();
         var panel = host.children(".tuydInviteBar");
         if (!panel.length) {
             bar().remove();
             panel = $('<div class="tuydInviteBar">' +
                 '<a href="#" class="tuydPtButton tuydInviteSort" title="Sort this list by level (Muli\'s Userscript)">Sort by level</a>' +
-                '<a href="#" class="tuydPtButton tuydInviteAll" title="Tick every player who can still be invited (Muli\'s Userscript)">Select all</a>' +
-                '<a href="#" class="tuydPtButton tuydInviteGo" title="Invite the ticked players one by one (Muli\'s Userscript)">Invite selected</a>' +
+                '<label class="tuydInviteMin" title="Players below this level get no tick box and are never invited (Muli\'s Userscript)">Min. level' +
+                '<input type="number" min="1" step="1" placeholder="any"></label>' +
+                '<a href="#" class="tuydPtButton tuydInviteAll" title="Tick every player who can still be invited, on every page (Muli\'s Userscript)">Select all</a>' +
+                '<a href="#" class="tuydPtButton tuydInviteOnline" title="Tick only the players war.app shows as online, on every page (Muli\'s Userscript)">Select online</a>' +
+                '<a href="#" class="tuydPtButton tuydInviteGo" title="Invite the ticked players, page by page (Muli\'s Userscript)">Invite selected</a>' +
                 '<div class="tuydInviteStatus"></div></div>').appendTo(host);
             var art = warappArt(found.scene);
             if (art["--tuyd-button"]) {
@@ -224,19 +371,24 @@ function setupTournamentInviteBatch() {
         place(panel[0], "left", (parseFloat(found.scroller[0].style.left) || 0) + (parseFloat(found.viewport[0].style.width) || 0) + 12);
         place(panel[0], "top", -((parseFloat(found.scroller[0].style.bottom) || 0) + (parseFloat(found.viewport[0].style.height) || 0)));
         var sortText = sort === "desc" ? "Level: highest first" : sort === "asc" ? "Level: lowest first" : "Sort by level";
-        var allText = invitable.length && ticked.length === invitable.length ? "Select none" : "Select all";
-        var goText = run ? "Stop" : "Invite selected (" + ticked.length + ")";
+        var allText = complete(found) && everyone.length && count === everyone.length ? "Select none" : "Select all";
+        var goText = run ? "Stop" : "Invite selected (" + count + ")";
         [[".tuydInviteSort", sortText], [".tuydInviteAll", allText], [".tuydInviteGo", goText]].forEach(function (pair) {
             var link = panel.find(pair[0]);
             if (link.text() !== pair[1]) {
                 link.text(pair[1]);
             }
         });
-        panel.find(".tuydInviteAll").toggleClass("tuydInviteOff", !invitable.length || !!run);
-        panel.find(".tuydInviteGo").toggleClass("tuydInviteOff", !run && !ticked.length);
+        var online = everyone.filter(function (id) {
+            return roster.players[id].online;
+        });
+        panel.find(".tuydInviteAll").toggleClass("tuydInviteOff", !everyone.length && complete(found) || busy);
+        panel.find(".tuydInviteOnline").toggleClass("tuydInviteOff", !online.length && complete(found) || busy);
+        panel.find(".tuydInviteGo").toggleClass("tuydInviteOff", reading || !run && !count);
+        panel.find(".tuydInviteMin input").prop("disabled", busy);
         rows.forEach(function (row) {
             var tick = $(row.element).children(".tuydInviteTick");
-            if (!row.info.invitable || !row.info.id) {
+            if (!row.info.id || !inviteEligible(roster.players[row.info.id], minLevel)) {
                 tick.remove();
                 return;
             }
@@ -245,7 +397,7 @@ function setupTournamentInviteBatch() {
             }
             var column = inviteRowPart(row.element, "RightColumn");
             place(tick[0], "left", (column ? parseFloat(column.style.left) || 0 : 272) - 21);
-            tick.prop("checked", !!selected[row.info.id]).prop("disabled", !!run);
+            tick.prop("checked", !!selected[row.info.id]).prop("disabled", busy);
         });
         var slots = found.rows.map(function (row) {
             return parseFloat(row.style.bottom) || 0;
@@ -275,6 +427,7 @@ function setupTournamentInviteBatch() {
             sort = null;
             selected = {};
             watched = null;
+            roster = null;
             return;
         }
         if (watched !== found.scene) {
@@ -309,50 +462,85 @@ function setupTournamentInviteBatch() {
     var setStatus = function (text) {
         bar().find(".tuydInviteStatus").text(text);
     };
-    $(document).on("click", ".tuydInviteSort", function (event) {
-        event.preventDefault();
-        nameSortAsked = false;
-        sort = sort === "desc" ? "asc" : "desc";
+    var readPages = function (found) {
+        var key = roster.key;
+        var pages = pageCount(found);
+        var start = ujsPageOf(ujsPagerState(found.pager), TOURNAMENT_INVITE_PER_PAGE);
+        var step = function (page) {
+            setStatus("Reading the list: page " + page + " of " + pages + "…");
+            return goToUjsPage(found.pager, page, TOURNAMENT_INVITE_PER_PAGE).then(function () {
+                var now = parts();
+                if (now) {
+                    record(now, shown(now));
+                }
+                return page < pages ? step(page + 1) : null;
+            });
+        };
+        reading = true;
         check();
-    }).on("click", ".tuydInviteAll", function (event) {
-        event.preventDefault();
+        var done = $.Deferred();
+        var walk = step(1).then(function () {
+            return goToUjsPage(found.pager, start, TOURNAMENT_INVITE_PER_PAGE);
+        });
+        walk.always(function () {
+            reading = false;
+            var now = parts();
+            if (walk.state() === "resolved" && now && roster && roster.key === key) {
+                roster.read = true;
+                setStatus("");
+                done.resolve();
+            } else {
+                setStatus("War.app's list changed while it was being read. Try again.");
+                done.reject();
+            }
+            check();
+        });
+        return done.promise();
+    };
+    // The other pages are read first, the first time they're needed.
+    var withRoster = function (action) {
         var found = parts();
-        if (!found || run) {
+        if (!found || run || reading) {
             return;
         }
-        var invitable = shown(found).filter(function (row) {
-            return row.info.invitable && row.info.id;
-        });
-        var all = invitable.length && invitable.every(function (row) {
-            return selected[row.info.id];
-        });
-        invitable.forEach(function (row) {
-            selected[row.info.id] = !all;
-        });
         check();
-    }).on("change", ".tuydInviteTick", function () {
-        selected[$(this).attr("data-player")] = this.checked;
-        check();
-    }).on("click", ".tuydInviteGo", function (event) {
-        event.preventDefault();
-        if (run) {
-            run.stop();
-            return;
+        if (complete(found)) {
+            action();
+        } else {
+            readPages(found).done(action);
         }
+    };
+    var ticked = function () {
         var found = parts();
-        var ids = found ? shown(found).filter(function (row) {
-            return row.info.invitable && row.info.id && selected[row.info.id];
+        return found ? shown(found).filter(function (row) {
+            return row.info.id && inviteEligible(roster.players[row.info.id], minLevel) && selected[row.info.id];
         }).sort(function (a, b) {
             return a.element.getBoundingClientRect().top - b.element.getBoundingClientRect().top;
         }).map(function (row) {
             return row.info.id;
         }) : [];
-        if (!ids.length || !window.confirm("Invite " + ids.length + " player" + (ids.length === 1 ? "" : "s") + " to this tournament?")) {
+    };
+    var invite = function () {
+        var plan = invitePlan(roster.players, selected, minLevel);
+        if (!plan.count || !window.confirm("Invite " + plan.count + " player" + (plan.count === 1 ? "" : "s") + " to this tournament?")) {
             return;
         }
         setStatus("");
         var ended = false;
-        var current = runTournamentInvites(ids, {
+        var current = runTournamentInvitePages(plan.pages, {
+            total: plan.count,
+            ticked: ticked,
+            show: function (page, fn) {
+                check();
+                var found = parts();
+                if (!found) {
+                    fn();
+                    return;
+                }
+                goToUjsPage(found.pager, page, TOURNAMENT_INVITE_PER_PAGE).always(function () {
+                    fn();
+                });
+            },
             row: findRow,
             now: Date.now,
             wait: function (ms, fn) {
@@ -372,11 +560,55 @@ function setupTournamentInviteBatch() {
         });
         run = ended ? null : current;
         check();
+    };
+    $(document).on("click", ".tuydInviteSort", function (event) {
+        event.preventDefault();
+        nameSortAsked = false;
+        sort = sort === "desc" ? "asc" : "desc";
+        check();
+    }).on("click", ".tuydInviteAll, .tuydInviteOnline", function (event) {
+        event.preventDefault();
+        var which = $(this).hasClass("tuydInviteOnline") ? "online" : "all";
+        withRoster(function () {
+            var next = inviteSelection(roster.players, selected, which, minLevel);
+            if (which === "online" && !Object.keys(next).length) {
+                setStatus("No one who can still be invited is online.");
+                return;
+            }
+            selected = next;
+            check();
+        });
+    }).on("input", ".tuydInviteMin input", function () {
+        var level = parseInt(this.value, 10);
+        minLevel = level > 0 ? level : null;
+        check();
+    }).on("change", ".tuydInviteTick", function () {
+        selected[$(this).attr("data-player")] = this.checked;
+        check();
+    }).on("click", ".tuydInviteGo", function (event) {
+        event.preventDefault();
+        if (run) {
+            run.stop();
+            return;
+        }
+        withRoster(invite);
     });
     // war.app's own Sort asks first, then sorts by name and draws the list again; the level sort gives way to
     // it when that redraw comes, and stays when the question is cancelled.
+    // While the script turns the pages, the player's own clicks on them, or on war.app's Sort, wait.
     document.addEventListener("click", function (event) {
-        if (event.target && event.target.closest && event.target.closest("[id^='ujs_SortBtn']")) {
+        var target = event.target && event.target.closest ? event.target : null;
+        if (!target) {
+            return;
+        }
+        var scene = target.closest("[id^='ujs_TournamentInvitePlayersScene']");
+        var paging = scene && target.closest("[id^='ujs_PagingContainer'], [id^='ujs_SortBtn']");
+        if (paging && (run || reading) && event.isTrusted) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+        if (target.closest("[id^='ujs_SortBtn']")) {
             nameSortAsked = true;
         }
     }, true);
