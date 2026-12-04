@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.80.2
+
+- **The clan activity is kept for a day, in every tab.** The script kept custom.wl-stats.com's clan counts for an hour and only in the tab that loaded them, so each new tab asked again. Now every war.app tab uses them for a day, so the Clans page and Invite from Clan show the counts at once after the first visit of the day.
+- **The clan counts on Invite from Clan show up with war.app's list.** The script asked custom.wl-stats.com for the clan activity only once war.app had drawn its clans, which takes war.app about 4 seconds, so the first time in a tab the counts came later still. It now asks as soon as Forward Invites opens, while war.app is still loading.
+
 ## 3.80.1
 
 - **No Competitive, Diplo or Social buttons for now.** The Invite from Clan screen and the Clans page show only Active and Clan Wars under "Show first", whatever tags custom.wl-stats.com gives clans.

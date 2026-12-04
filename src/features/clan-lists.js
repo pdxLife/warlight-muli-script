@@ -1,4 +1,5 @@
 var CLAN_ACTIVITY_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
+var CLAN_ACTIVITY_CACHE_MS = 24 * 60 * 60 * 1000;
 // Hidden for now; the lists were "Competitive", "Diplo", "Social".
 var CLAN_LIST_TAGS = [];
 
@@ -49,7 +50,7 @@ function clanEntryFor(lookup, info) {
 }
 
 function fetchClanLookup() {
-    return fetchWlStats(CUSTOM_SITE + "/api/v1/clans", WL_STATS_CACHE_MS).then(function (data) {
+    return fetchWlStats(CUSTOM_SITE + "/api/v1/clans", CLAN_ACTIVITY_CACHE_MS, localStorage).then(function (data) {
         return clanActivityLookup(data, Date.now());
     }, function (xhr) {
         log("Error loading custom.wl-stats.com clan activity: " + (xhr && xhr.statusText));
@@ -318,6 +319,10 @@ function setupInviteClanLists() {
         if (!found) {
             $(".tuydClanBar").remove();
             watched = null;
+            // War.app takes seconds to fetch and draw its clans after Invite from a Clan, so the activity loads meanwhile.
+            if (shownUjsElement(ujsElement("TournamentForwardInvitesScene"))) {
+                load();
+            }
             return;
         }
         if (watched !== found.scene) {

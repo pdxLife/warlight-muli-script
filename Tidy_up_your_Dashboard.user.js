@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.80.1
+// @version 3.80.2
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.80.1';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.80.2';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -1318,10 +1318,10 @@ function siteRelativeUrl(url) {
     return onSite ? (match[2] || "/") : url;
 }
 // Resolves with null for a player or tournament wl-stats doesn't know (404), so nothing is shown for it.
-function fetchWlStats(url, maxAgeMs) {
+function fetchWlStats(url, maxAgeMs, storage) {
     var key = "tidyUpYourDashboard.wlStats:" + url;
     try {
-        var cached = JSON.parse(sessionStorage.getItem(key));
+        var cached = JSON.parse((storage || sessionStorage).getItem(key));
         if (cached && Date.now() - cached.at < (maxAgeMs || WL_STATS_CACHE_MS)) {
             return $.Deferred().resolve(cached.data).promise();
         }
@@ -1329,7 +1329,7 @@ function fetchWlStats(url, maxAgeMs) {
     }
     var remember = function (data) {
         try {
-            sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data: data }));
+            (storage || sessionStorage).setItem(key, JSON.stringify({ at: Date.now(), data: data }));
         } catch (e) {
         }
         return data;
@@ -2720,6 +2720,7 @@ function setupDashboardChatLink() {
     place();
 }
 var CLAN_ACTIVITY_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
+var CLAN_ACTIVITY_CACHE_MS = 24 * 60 * 60 * 1000;
 // Hidden for now; the lists were "Competitive", "Diplo", "Social".
 var CLAN_LIST_TAGS = [];
 
@@ -2770,7 +2771,7 @@ function clanEntryFor(lookup, info) {
 }
 
 function fetchClanLookup() {
-    return fetchWlStats(CUSTOM_SITE + "/api/v1/clans", WL_STATS_CACHE_MS).then(function (data) {
+    return fetchWlStats(CUSTOM_SITE + "/api/v1/clans", CLAN_ACTIVITY_CACHE_MS, localStorage).then(function (data) {
         return clanActivityLookup(data, Date.now());
     }, function (xhr) {
         log("Error loading custom.wl-stats.com clan activity: " + (xhr && xhr.statusText));
@@ -3039,6 +3040,10 @@ function setupInviteClanLists() {
         if (!found) {
             $(".tuydClanBar").remove();
             watched = null;
+            // War.app takes seconds to fetch and draw its clans after Invite from a Clan, so the activity loads meanwhile.
+            if (shownUjsElement(ujsElement("TournamentForwardInvitesScene"))) {
+                load();
+            }
             return;
         }
         if (watched !== found.scene) {
