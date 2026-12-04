@@ -309,3 +309,13 @@ function displayTrophies() {
         }
     });
 }
+
+// War.app has a page listing the mail you share with a player, but nothing links to it.
+function setupCommonMailLink() {
+    var sendMail = $("#SendMailBtn");
+    var match = /[?&]PlayerID=(\d+)/i.exec(sendMail.attr("href") || "");
+    if (!match || $("#tuydCommonMail").length) {
+        return;
+    }
+    sendMail.closest("table").children("tbody").append('<tr><td></td><td><a id="tuydCommonMail" href="/Discussion/SearchPrivateDiscussions?PlayerID=' + match[1] + '">Common Mail</a></td></tr>');
+}

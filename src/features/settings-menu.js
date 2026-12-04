@@ -134,10 +134,10 @@ window.userscriptSettings = [
     },
     {
         id: 'mailPreviewSearch',
-        text: 'Mail: Search the First 15 Words of Each Thread',
+        text: 'Mail: Search Everyone in a Thread and Its First 15 Words',
         selected: true,
         section: 'Other',
-        help: 'Lets "Filter by words" on your mail page look in the first 15 words of each thread, not only the subject. The first time, the script opens each of your mail threads once to read them and keeps those words in this browser. Turning this off deletes them.'
+        help: 'Lets "Filter by player" on your mail page find everyone in a thread, not only who started it and who posted last, and "Filter by words" look in the first 15 words of each thread, not only the subject. The first time, the script opens each of your mail threads once and keeps what it finds in this browser. Turning this off deletes the stored words.'
     },
     {
         id: 'pastTournamentsSearch',

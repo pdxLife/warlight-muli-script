@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.79.3
+// @version 3.80.0
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.79.3';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.80.0';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -46,6 +46,7 @@ var SCRIPT_URL = "https://raw.githubusercontent.com/pdxLife/warlight-muli-script
 var UPDATE_CHECK_KEY = "tidyUpYourDashboard.updateCheck";
 var MAIL_PREVIEWS_KEY = "tidyUpYourDashboard.mailPreviews";
 var MAIL_PREVIEW_WORDS = 15;
+var MAIL_PLAYERS_KEY = "tidyUpYourDashboard.mailPlayers";
 var IDLE_VOLUME_KEY = "tidyUpYourDashboard.idleVolume";
 var PLAYER_SEARCH_KEY = "tidyUpYourDashboard.playerSearch";
 var IDLE_LOG_KEY = "tidyUpYourDashboard.idleLog";
@@ -705,6 +706,7 @@ function pageFeatures() {
         { name: "AWP World Tour stats", section: "Profile", match: pageIsProfile, run: setupAwpProfileStats },
         { name: "custom.wl-stats.com stats", section: "Profile", match: pageIsProfile, run: setupCustomProfileStats },
         { name: "custom.wl-stats.com puzzle results", section: "Profile", match: pageIsProfile, run: setupCustomPuzzlesProfile },
+        { name: "Common Mail link", section: "Profile", match: pageIsProfile, run: setupCommonMailLink },
         { name: "Clan Wars stats", section: "Profile", match: pageIsProfile, run: setupClanWarsProfileStats },
         { name: "MTL and Seasonal Ladder in the Ladders table", section: "Profile", match: pageIsProfile, run: setupLadderProfileRows },
         { name: "Your Quickmatch record on your profile", section: "Profile", match: pageIsProfile, run: setupQuickmatchProfileRecord },
@@ -740,6 +742,7 @@ function mainFeatures() {
         { name: "Blacklist counter", section: "Other", match: pageIsBlacklistPage, run: setupBlacklistCounter },
         { name: "Block list search", section: "Other", match: pageIsBlacklistPage, run: setupBlockListSearch },
         { name: "Mail search by player", section: "Other", match: pageIsMyMail, run: setupMailSearch },
+        { name: "Players in each mail thread", section: "Other", match: pageIsMyMail, run: setupMailThreadPlayers },
         { name: "Total points earned", section: "Other", match: pageIsPointsPage, run: displayTotalPointsEarned },
         { name: "dashboard", match: pageIsDashboard, run: setupDashboard },
         { name: "Chat button on the dashboard", section: "Dashboard", match: pageIsDashboard, run: setupDashboardChatLink },
@@ -11013,14 +11016,20 @@ function readMailFilters() {
     };
 }
 
+function mailThreadPosts(row) {
+    return $(row).children("td").eq(2).text().trim();
+}
+
 // previews: thread id -> the first words of its opening message, for the "first 15 words" mode.
-function filterMailThreads(filters, previews) {
+// players: thread id -> { posts, names } of everyone in the thread, as far as it has been read.
+function filterMailThreads(filters, previews, players) {
     var rows = $("table.region tr[data-threadid]");
     var player = filters.player.trim().toLowerCase();
     var words = mailWords(filters.words);
     var active = player !== "" || words.length > 0 || filters.from !== "" || filters.to !== "";
     var matches = rows.filter(function () {
-        if (player && !mailThreadPlayers(this).some(function (name) {
+        var known = (players || {})[$(this).attr("data-threadid")];
+        if (player && !mailThreadPlayers(this).concat(known ? known.names : []).some(function (name) {
             return name.toLowerCase().indexOf(player) !== -1;
         })) {
             return false;
@@ -11045,8 +11054,7 @@ function filterMailThreads(filters, previews) {
     return active ? matches.length + " of " + rows.length + " threads" : "";
 }
 
-function mailPreviewText(html) {
-    var page = new DOMParser().parseFromString(html, "text/html");
+function mailPreviewText(page) {
     var post = page.querySelector("[id^='PostForDisplay_']");
     if (!post) {
         return null;
@@ -11055,51 +11063,98 @@ function mailPreviewText(html) {
     return String(post.textContent).trim().split(/\s+/).slice(0, MAIL_PREVIEW_WORDS).join(" ");
 }
 
-function storedMailPreviews() {
+// A thread page lists everyone in it right after its heading: "Only these players are able to read or reply to this thread: A, B <br>".
+function mailThreadPage(html) {
+    var page = new DOMParser().parseFromString(html, "text/html");
+    var names = [];
+    var node = page.querySelector("h1");
+    while (node && (node = node.nextSibling) && node.nodeName !== "BR") {
+        if (node.nodeName === "A" && /[?&]p=\d/.test(node.getAttribute("href") || "")) {
+            names.push(node.textContent.trim());
+        }
+    }
+    return { players: names, preview: mailPreviewText(page) };
+}
+
+function storedMailJson(key) {
     try {
-        var stored = JSON.parse(localStorage.getItem(MAIL_PREVIEWS_KEY));
+        var stored = JSON.parse(localStorage.getItem(key));
         return stored && typeof stored === "object" ? stored : {};
     } catch (e) {
         return {};
     }
 }
 
-// The opening message never changes, so each thread is read once and remembered in this browser.
-function loadMailPreviews(previews, onProgress) {
-    var done = $.Deferred();
-    var missing = $("table.region tr[data-threadid]").map(function () {
-        return $(this).attr("data-threadid");
-    }).get().filter(function (id) {
-        return previews[id] == null;
+function storedMailPreviews() {
+    return storedMailJson(MAIL_PREVIEWS_KEY);
+}
+
+function storedMailPlayers() {
+    return storedMailJson(MAIL_PLAYERS_KEY);
+}
+
+// Two readers can run on the mail page, so each merges only what it read into what is stored.
+function saveMailPlayers(read) {
+    var all = storedMailPlayers();
+    Object.keys(read).forEach(function (id) {
+        all[id] = read[id];
     });
+    try {
+        localStorage.setItem(MAIL_PLAYERS_KEY, JSON.stringify(all));
+    } catch (e) {
+    }
+}
+
+// Players can be added to a thread, so a thread is read again once its post count changes. The opening message never changes.
+function mailThreadsToRead(rows, previews, players) {
+    return $(rows).map(function () {
+        return { id: $(this).attr("data-threadid"), posts: mailThreadPosts(this) };
+    }).get().filter(function (thread) {
+        var known = players[thread.id];
+        return (previews && previews[thread.id] == null) || !known || known.posts !== thread.posts;
+    });
+}
+
+// Reads threads 3 at a time. Players are kept for every thread, the opening words only when previews is given.
+function readMailThreads(threads, previews, players, onProgress) {
+    var done = $.Deferred();
     var next = 0;
     var finished = 0;
     var failed = 0;
+    var read = {};
     var save = function () {
-        try {
-            localStorage.setItem(MAIL_PREVIEWS_KEY, JSON.stringify(previews));
-        } catch (e) {
+        if (previews) {
+            try {
+                localStorage.setItem(MAIL_PREVIEWS_KEY, JSON.stringify(previews));
+            } catch (e) {
+            }
         }
+        saveMailPlayers(read);
     };
     var work = function () {
-        if (next >= missing.length) {
+        if (next >= threads.length) {
             return;
         }
-        var id = missing[next++];
-        $.ajax({ url: "/Discussion/?ID=" + encodeURIComponent(id), dataType: "text" }).done(function (html) {
-            var text = mailPreviewText(html);
-            if (text != null) {
-                previews[id] = text;
-            } else {
+        var thread = threads[next++];
+        $.ajax({ url: "/Discussion/?ID=" + encodeURIComponent(thread.id), dataType: "text" }).done(function (html) {
+            var page = mailThreadPage(html);
+            if (page.preview == null) {
                 failed++;
+                return;
             }
+            if (previews) {
+                previews[thread.id] = page.preview;
+            }
+            players[thread.id] = read[thread.id] = { posts: thread.posts, names: page.players };
         }).fail(function (xhr) {
             failed++;
-            log("Error reading mail thread " + id + ": " + (xhr && xhr.statusText));
+            log("Error reading mail thread " + thread.id + ": " + (xhr && xhr.statusText));
         }).always(function () {
             finished++;
-            onProgress(finished, missing.length);
-            if (finished === missing.length) {
+            if (onProgress) {
+                onProgress(finished, threads.length);
+            }
+            if (finished === threads.length) {
                 save();
                 done.resolve(failed);
             } else {
@@ -11110,7 +11165,7 @@ function loadMailPreviews(previews, onProgress) {
             }
         });
     };
-    if (!missing.length) {
+    if (!threads.length) {
         return done.resolve(0).promise();
     }
     for (var i = 0; i < 3; i++) {
@@ -11211,6 +11266,7 @@ function buildMailSearch(table, previewOn, asked) {
         <span id="MailSearchCount" class="text-muted"></span></div>`);
     var allLoaded = null;
     var previews = null;
+    var players = null;
     var reading = null;
     var progress = "";
     var searchTimer;
@@ -11219,17 +11275,23 @@ function buildMailSearch(table, previewOn, asked) {
         if (filters.mode === "preview" && !asked) {
             filters.words = "";
         }
-        var count = filterMailThreads(filters, previews);
+        if (!reading) {
+            players = storedMailPlayers();
+        }
+        var count = filterMailThreads(filters, previews, players);
         $("#MailSearchCount").text([progress, count].filter(Boolean).join(" · "));
     };
     var startReading = function () {
         previews = storedMailPreviews();
-        reading = loadMailPreviews(previews, function (done, total) {
+        players = storedMailPlayers();
+        var threads = mailThreadsToRead($("table.region tr[data-threadid]"), previews, players);
+        reading = readMailThreads(threads, previews, players, function (done, total) {
             progress = done < total ? "Reading mail " + done + " of " + total + "..." : "";
             show();
         }).done(function (failed) {
             progress = failed ? failed + (failed === 1 ? " thread" : " threads") + " couldn't be read" : "";
             show();
+            $(document).trigger("tuyd:mailPlayersRead");
         });
     };
     // Reading mail opens every thread, so the first time the user is told and can say no.
@@ -11238,8 +11300,8 @@ function buildMailSearch(table, previewOn, asked) {
             return;
         }
         var threads = $("table.region tr[data-threadid]").length;
-        $("#MailSearch").append(`<div id="MailPreviewNotice">To search the first ${MAIL_PREVIEW_WORDS} words, the script opens each of your ${threads} mail threads once
-            (about ${Math.max(5, Math.round(threads / 14 / 5) * 5)} seconds) and keeps those words in this browser, so later searches are instant.<br>
+        $("#MailSearch").append(`<div id="MailPreviewNotice">To search everyone in a thread and its first ${MAIL_PREVIEW_WORDS} words, the script opens each of your ${threads} mail threads once
+            (about ${Math.max(5, Math.round(threads / 14 / 5) * 5)} seconds) and keeps what it finds in this browser, so later searches are instant.<br>
             <button type="button" class="btn btn-primary btn-sm" id="MailPreviewContinue">Continue</button><button type="button" class="btn btn-secondary btn-sm" id="MailPreviewOff">Turn off</button></div>`);
         $("#MailPreviewContinue").on("click", function () {
             asked = true;
@@ -11252,6 +11314,7 @@ function buildMailSearch(table, previewOn, asked) {
             asked = true;
             Database.update(Database.Table.Settings, { name: "mailPreviewAsked", value: true });
             Database.update(Database.Table.Settings, { name: "mailPreviewSearch", value: false });
+            previewOn = false;
             try {
                 localStorage.removeItem(MAIL_PREVIEWS_KEY);
             } catch (e) {
@@ -11267,6 +11330,7 @@ function buildMailSearch(table, previewOn, asked) {
         searchTimer = setTimeout(function () {
             var filters = readMailFilters();
             var inMail = filters.mode === "preview";
+            var readsMail = inMail || (previewOn && filters.player.trim() !== "");
             if (!allLoaded) {
                 if (!inMail && !filters.player.trim() && !filters.words.trim() && !filters.from && !filters.to) {
                     return show();
@@ -11277,9 +11341,9 @@ function buildMailSearch(table, previewOn, asked) {
                 });
             }
             allLoaded.always(function () {
-                if (inMail && !asked) {
+                if (readsMail && !asked) {
                     askFirst();
-                } else if (inMail && !reading) {
+                } else if (readsMail && !reading) {
                     startReading();
                 }
                 show();
@@ -11287,6 +11351,51 @@ function buildMailSearch(table, previewOn, asked) {
         }, 150);
     };
     $("#MailSearch").on("input change", "input, select", update);
+}
+
+function showMailThreadPlayers(row, known, me) {
+    var cell = $(row).children("td").eq(1);
+    cell.children(".tuydMailWith").remove();
+    var names = known ? known.names.filter(function (name) {
+        return name !== me;
+    }) : [];
+    if (!names.length) {
+        return;
+    }
+    var shown = names.slice(0, 10).join(", ") + (names.length > 10 ? " and " + (names.length - 10) + " more" : "");
+    cell.append('<div class="tuydMailWith" title="' + htmlEscape(names.join(", ")) + '">with ' + htmlEscape(shown) + "</div>");
+}
+
+function setupMailThreadPlayers() {
+    var tbody = $("table.region tbody").first();
+    var rows = tbody.children("tr[data-threadid]");
+    if (!rows.length) {
+        return;
+    }
+    addCSS(`
+        .tuydMailWith {
+            color: #999;
+            font-size: 12px;
+        }
+    `);
+    var me;
+    var render = function () {
+        if (me === undefined) {
+            return;
+        }
+        var players = storedMailPlayers();
+        tbody.children("tr[data-threadid]").each(function () {
+            showMailThreadPlayers(this, players[$(this).attr("data-threadid")], me);
+        });
+    };
+    $.when(window.playerDataReady).always(function () {
+        me = window.WlPlayer && WlPlayer.Name || null;
+        render();
+    });
+    readMailThreads(mailThreadsToRead(rows, null, storedMailPlayers()), null, {}).always(render);
+    // The mail search adds the other pages' threads to this table.
+    new MutationObserver(render).observe(tbody[0], { childList: true });
+    $(document).on("tuyd:mailPlayersRead", render);
 }
 /**
  * Reloads all Games
@@ -14502,6 +14611,16 @@ function displayTrophies() {
         }
     });
 }
+
+// War.app has a page listing the mail you share with a player, but nothing links to it.
+function setupCommonMailLink() {
+    var sendMail = $("#SendMailBtn");
+    var match = /[?&]PlayerID=(\d+)/i.exec(sendMail.attr("href") || "");
+    if (!match || $("#tuydCommonMail").length) {
+        return;
+    }
+    sendMail.closest("table").children("tbody").append('<tr><td></td><td><a id="tuydCommonMail" href="/Discussion/SearchPrivateDiscussions?PlayerID=' + match[1] + '">Common Mail</a></td></tr>');
+}
 var QUICKMATCH_TEMPLATES_FILTER_KEY = "tidyUpYourDashboard.quickmatchTemplatesFilter";
 
 // "Average game length: 1 hour 5 minutes", as war.app writes a time span: days, hours, minutes or seconds.
@@ -16394,10 +16513,10 @@ window.userscriptSettings = [
     },
     {
         id: 'mailPreviewSearch',
-        text: 'Mail: Search the First 15 Words of Each Thread',
+        text: 'Mail: Search Everyone in a Thread and Its First 15 Words',
         selected: true,
         section: 'Other',
-        help: 'Lets "Filter by words" on your mail page look in the first 15 words of each thread, not only the subject. The first time, the script opens each of your mail threads once to read them and keeps those words in this browser. Turning this off deletes them.'
+        help: 'Lets "Filter by player" on your mail page find everyone in a thread, not only who started it and who posted last, and "Filter by words" look in the first 15 words of each thread, not only the subject. The first time, the script opens each of your mail threads once and keeps what it finds in this browser. Turning this off deletes the stored words.'
     },
     {
         id: 'pastTournamentsSearch',

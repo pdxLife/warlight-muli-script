@@ -2,7 +2,7 @@
 
 A feature-rich userscript for [War.app](https://war.app) (formerly Warzone) that enhances the UI, adds search/sort capabilities, and brings quality-of-life improvements across the site.
 
-> **Version:** 3.79.3  
+> **Version:** 3.80.0  
 > **Requires:** [Tampermonkey](https://www.tampermonkey.net/) or [Greasemonkey](https://www.greasespot.net/)  
 > **Supported sites:** `war.app` and its subdomains (warzone.com and warlight.net now redirect there)
 
@@ -107,6 +107,7 @@ The Clan War additions read war.app's own Clan War data, with war.app's own requ
 - **MTL and Seasonal Ladder rows** — in a player's Ladders table, MTL at the top and the Seasonal Ladder at the bottom: best and current rank and rating on the [Multi-Template Ladder](https://custom.wl-stats.com/ladders/mtl) (MTL), and their best final place on the [Seasonal Ladder](https://custom.wl-stats.com/series/seasonal-ladder) over all finished seasons, "9th final place (Season LVII)" (with how many they won) and this season's place. From custom.wl-stats.com's ladders API; no maak.ch needed.
 - **Your Quickmatch record** — on your own profile, under war.app's Quickmatch ratings: "Record: 559 W – 117 L (82.7%) in 676 games", from when you last opened Quickmatch, once you've clicked Rescan there.
 - **Community level records** *(opt-in, via maak.ch)* — displays your community level record count.
+- **Common Mail** — on another player's profile, a "Common Mail" link under Private Notes opens war.app's own search of the mail you share with that player, a page war.app has but doesn't link to.
 - **Private notes** — on another player's profile, shows the private note you keep about them on war.app (the profile's "Private Notes" link). The notes are stored by war.app on your account; the script only displays them.
 - **Cleaner layout** — collapses excessive blank lines.
 
@@ -134,8 +135,9 @@ On war.app's chat rooms (Global, Clan and your groups), a small bar right of the
 
 ### Mail
 
-- **Filter by player** — a search box on your mail page shows only threads started or last answered by a given player. The first search loads all pages of your mail, so it covers the whole mailbox.
-- **Filter by words** — threads with all the words you type, in the subject (the default) or in the first 15 words of each thread's opening message. Searching the first words opens every thread once (about half a minute for 400 threads) and keeps those words in this browser's storage on war.app, so later searches are instant. The first time, a notice asks before reading, with a **Turn off** button; the setting "Mail: Search the First 15 Words of Each Thread" (Other) switches it back.
+- **Who's in each thread** — under each thread's "by …" line, the other players in it ("with Alice, Carol"; a big thread lists 10 and counts the rest, and hovering shows them all). The script opens the threads on the page you're looking at the first time, keeps the names in this browser's storage on war.app, and opens a thread again only when it has new posts, since players can be added.
+- **Filter by player** — a search box on your mail page shows only the threads with a given player in them. The first search loads all pages of your mail, so it covers the whole mailbox. On its own it knows who started each thread and who answered last; to find everyone in each thread it opens every thread once, as the first-15-words search does, and both share the notice and the setting below.
+- **Filter by words** — threads with all the words you type, in the subject (the default) or in the first 15 words of each thread's opening message. Searching the first words opens every thread once (about half a minute for 400 threads) and keeps those words in this browser's storage on war.app, so later searches are instant. The first time, a notice asks before reading, with a **Turn off** button; the setting "Mail: Search Everyone in a Thread and Its First 15 Words" (Other) switches it back.
 - **Filter by date** — "Last post from … to …", either date optional. All the mail filters combine.
 
 ### Player Search
