@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { createDom, load, domGlobals } = require("./harness");
+const { source, createDom, load, domGlobals } = require("./harness");
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const NOW = Date.parse("2026-12-01T18:00:00Z");
@@ -100,6 +100,13 @@ test("a clan's hover text says what its members play", () => {
 
 const SOURCES = [["series", "community series"], ["tournaments", "tournaments"], ["ladders", "war.app ladders"],
     ["seasonal", "Seasonal Ladder"], ["mtl", "MTL"], ["awp", "AWP World Tour"]];
+
+test("the tag lists are hidden for now: only Active and Clan Wars, whatever tags clans have", () => {
+    const tags = JSON.parse(/var CLAN_LIST_TAGS = (\[[^\]]*\]);/.exec(source)[1]);
+    const ctx = load(["clanActivityLookup", "clanLists"], { ...LOOKUP_GLOBALS, CLAN_LIST_TAGS: tags });
+    const lookup = ctx.clanActivityLookup(clansData([mythBusters, camp, { name: "Diplo Club", id: 2, tags: ["Diplo"] }]), NOW);
+    assert.deepEqual(plain(ctx.clanLists(lookup).map((item) => item[0])), ["active", "clanwars"]);
+});
 
 test("the lists are Active, Clan Wars, then each tag some clan has", () => {
     const ctx = load(["clanLists"]);
