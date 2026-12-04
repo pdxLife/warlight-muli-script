@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.81.0
+
+- **An MTL badge on My Games.** Multi-Template Ladder games ("MTL|A vs B") now get a purple "MTL" badge in their top-right corner, like the Seasonal Ladder and AWP World Tour games. It opens your MTL page on custom.wl-stats.com.
+
 ## 3.80.2
 
 - **The clan activity is kept for a day, in every tab.** The script kept custom.wl-stats.com's clan counts for an hour and only in the tab that loaded them, so each new tab asked again. Now every war.app tab uses them for a day, so the Clans page and Invite from Clan show the counts at once after the first visit of the day.

@@ -463,6 +463,9 @@ function addCommunityLaddersStyles() {
         .tuydEventBadge.tuydEventBadgeSeasonal {
             background: #0c4012;
         }
+        .tuydEventBadge.tuydEventBadgeMtl {
+            background: #6a2c91;
+        }
         @container tuydEventCard (max-width: 599.98px) {
             .tuydEventStanding,
             .tuydEventMore {

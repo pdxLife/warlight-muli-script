@@ -33,7 +33,7 @@ function dashboard({ rows, playerId = "2921525624", responses = { [gamesUrl("292
         return (response === undefined ? result.reject({ status: 0, statusText: "error" }) : result.resolve(response)).promise();
     };
     const logs = [];
-    const ctx = load(["setupEventBadges", "markEventGames", "seasonalLadderGame", "romanNumber", "renderEventBadge", "settleRequest", "signedInPlayerId", "fetchWlStats", "addCommunityLaddersStyles", "htmlEscape", "safeUrl"], {
+    const ctx = load(["setupEventBadges", "markEventGames", "seasonalLadderGame", "mtlGame", "romanNumber", "renderEventBadge", "settleRequest", "signedInPlayerId", "fetchWlStats", "addCommunityLaddersStyles", "htmlEscape", "safeUrl"], {
         ...domGlobals(dom, $),
         log: (entry) => logs.push(entry),
         addCSS: () => {},
@@ -141,4 +141,17 @@ test("war.app's Seasonal Ladder games get a badge from their name, linking to th
     assert.ok(badge.hasClass("tuydEventBadgeSeasonal"), "green, not the other series' blue");
     assert.ok(!$("tr[gameid='45419715'] .tuydEventBadge").hasClass("tuydEventBadgeSeasonal"));
     assert.equal($("tr[gameid='45700002'] .tuydEventBadge").attr("href"), "https://custom.wl-stats.com/series/seasonal-ladder/seasons/49");
+});
+
+test("war.app's MTL games get a badge from their name, linking to your MTL page", async () => {
+    const { ctx, $ } = dashboard({ rows: [row(45800001, "MTL|Forsaken vs KKND"), row(45800002, "MTL|Jacob the Restle§° vs KKND"),
+        row(45800003, "MTL fans vs KKND"), row(45419715, "MTL|renamed cup game")] });
+    ctx.setupEventBadges();
+    await flush();
+    assert.deepEqual(badges($), ["MTL", "MTL", "-", "Nations Cup"], "a game custom.wl-stats.com lists keeps its own badge");
+    const badge = $("tr[gameid='45800001'] .tuydEventBadge");
+    assert.equal(badge.attr("href"), "https://custom.wl-stats.com/ladders/mtl/players/2921525624");
+    assert.equal(badge.attr("title"), "Multi-Template Ladder (MTL)");
+    assert.ok(badge.hasClass("tuydEventBadgeMtl"));
+    assert.ok(!$("tr[gameid='45419715'] .tuydEventBadge").hasClass("tuydEventBadgeMtl"));
 });
