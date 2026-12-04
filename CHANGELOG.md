@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.80.1
+
+- **No Competitive, Diplo or Social buttons for now.** The Invite from Clan screen and the Clans page show only Active and Clan Wars under "Show first", whatever tags custom.wl-stats.com gives clans.
+
 ## 3.80.0
 
 - **See who's in each mail thread.** Your mail list shows only who started a thread and who answered last; now each thread also has a line with the other players in it, "with Alice, Carol" (a big thread lists 10 and counts the rest; hover for them all). The script opens the threads on the page once to read the names, keeps them in this browser, and opens a thread again only when it has new posts. Settings menu → Other → "Players in each mail thread" (on). Idea from JK_3's Mail recievers script.

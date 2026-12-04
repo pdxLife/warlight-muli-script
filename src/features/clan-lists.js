@@ -1,5 +1,6 @@
 var CLAN_ACTIVITY_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
-var CLAN_LIST_TAGS = ["Competitive", "Diplo", "Social"];
+// Hidden for now; the lists were "Competitive", "Diplo", "Social".
+var CLAN_LIST_TAGS = [];
 
 // War.app puts a clan's ID on the page only as its icon's link, so a clan without an icon is matched by name,
 // unless two clans share that name.
