@@ -1,0 +1,64 @@
+[b]Update: inviting a clan, template search, daily puzzles and mail[/b]
+
+The script went from 3.71.2 to 3.80.0 since the last update. If you installed it, you already have it: Tampermonkey updates by itself (the version is in the bottom-right corner of war.app). How to use each feature is in the guide: https://pdxlife.github.io/warlight-muli-script/guide.html
+
+[hr]
+[b]Inviting a clan to a tournament[/b]
+Forwarding a tournament's invites to a clan meant finding a clan that still plays, then pressing Invite on each player, one page of 50 at a time.
+[list]
+[*][b]See which clans play[/b]: on the Invite from Clan list, each clan whose members played outside Clan Wars in the last 30 days (community series, tournaments, war.app ladders, Seasonal Ladder, MTL, AWP World Tour) shows how many did, like "15 active", with what they played on hover. Buttons on the right choose which clans come first: [b]Active[/b] (the default), [b]Clan Wars[/b] (war.app's own order), and [b]Competitive[/b], [b]Diplo[/b] and [b]Social[/b] for clans custom.wl-stats.com has tagged. The Clans page (Community → Clans) gets the same counts and buttons.
+[*][b]Invite in a batch[/b]: on a clan's player list (and Invite Friends), [b]Sort by level[/b] puts the highest level first, and [b]Min. level[/b] leaves out players below the level you type. Each player you can still invite gets a tick box: [b]Select all[/b] ticks everyone on every page, [b]Select online[/b] only those war.app shows as online, and [b]Invite selected (N)[/b] asks once, then invites them all, page by page, a few at a time. 50 players take a few seconds, with a line counting the answers and [b]Stop[/b] to end it early. If war.app turns an invite down (the tournament is full, for one), it shows its message and the run stops.
+[/list]
+Settings menu → Tournaments → "Clan lists when inviting from a clan" and "Sort by level and invite in a batch", and Clans → "Clan lists on the Clans page".
+[img]https://pdxlife.github.io/warlight-muli-script/media/guide-invite-from-clan.png[/img]
+[img]https://pdxlife.github.io/warlight-muli-script/media/guide-invite-batch.png[/img]
+[img]https://pdxlife.github.io/warlight-muli-script/media/guide-clan-lists.png[/img]
+
+[hr]
+[b]Quickmatch templates[/b]
+[list]
+[*][b]Search in Quickmatch Voting[/b]: war.app lists over 200 templates, 25 a page, with no search. A [b]Search templates[/b] box at the right of "All templates:" finds every template whose name has all the words you type, in any order ("ffa commerce" finds "Four Castles FFA Commerce"), with its rank, votes and page. Click one to go to its page, where its row is outlined in gold. Settings menu → Ladders & community → "Search templates in Quickmatch Voting".
+[*][b]Search, filter and sort the Templates screen[/b] (Quickmatch → Templates): a toolbar above the list searches by name, shows only templates you've checked or not, played or not, and 1v1, Teams or FFA, and sorts by name, rating, win %, games played or game length. Ticking a template doesn't move the rows, and the script never ticks or unticks one for you. Settings menu → Ladders & community → "Search and filter Quickmatch templates".
+[/list]
+[img]https://pdxlife.github.io/warlight-muli-script/media/quickmatch-voting-search.png[/img]
+[img]https://pdxlife.github.io/warlight-muli-script/media/quickmatch-templates-filter.png[/img]
+
+[hr]
+[b]Daily puzzles from custom.wl-stats.com[/b]
+custom.wl-stats.com now has daily puzzles on war.app's history (Trivia for now, more to come).
+[list]
+[*][b]Today's Puzzles on the dashboard[/b], under Quickmatch: each puzzle with your result for today ("5/5", "not played yet") and how everyone did ("1 of 5 perfect today"), a link to play, and when the next set starts. Your result shows once you've played signed in with war.app there. Settings menu → Dashboard → "Today's puzzles from custom.wl-stats.com".
+[*][b]Puzzles on profiles[/b]: each game the player has played ("1 perfect day · average 5.0 · streak 1"), their place on its leaderboard, and, if they've played more than one, their points and place across all games. Settings menu → Profile → "custom.wl-stats.com puzzle results".
+[/list]
+[img]https://pdxlife.github.io/warlight-muli-script/media/guide-puzzles-dashboard.png[/img]
+[img]https://pdxlife.github.io/warlight-muli-script/media/guide-puzzles-profile.png[/img]
+
+[hr]
+[b]Mail[/b]
+Two ideas from JK_3's scripts, thanks!
+[list]
+[*][b]See who's in each thread[/b]: your mail list shows only who started a thread and who answered last. Now each thread has a line with the other players in it, "with Alice, Carol" (a big thread lists 10 and counts the rest; hover for them all). Settings menu → Other → "Players in each mail thread".
+[*][b]Filter by player finds everyone in a thread[/b], not just who started it or posted last. To do that the script opens each of your threads once, and it asks before it does. The setting is now "Mail: Search Everyone in a Thread and Its First 15 Words".
+[*][b]Common Mail[/b] on profiles: under Private Notes, a link to war.app's own search of the mail you share with that player, a page war.app has but doesn't link to. Settings menu → Profile → "Common Mail link".
+[/list]
+[img]https://pdxlife.github.io/warlight-muli-script/media/mail-players.png[/img]
+
+[hr]
+[b]Also new[/b]
+[list]
+[*][b]The dashboard is ready about 2 seconds sooner[/b]: it no longer downloads the whole page a second time when it opens. Refresh, R and the background check still fetch fresh games.
+[*][b]Cup tournaments[/b] in Search your past tournaments read "Cup, 12 players in 4 groups" instead of a wrong elimination size, and the Kind menu has Cup.
+[*]On a tournament's Players tab, [b]Most Losses[/b] and [b]Most Wins[/b] order players with the same count by their other record, instead of by name.
+[/list]
+
+[hr]
+[b]Fixed and removed[/b]
+[list]
+[*]After war.app 6.09: the place buttons under game notes, Copy a teammate's picks and the Clan War boxes work again.
+[*][b]"React With a Button Instead of Clicking a Post" is gone[/b]: war.app 6.09 gave forum posts and mail their own React button and stopped opening React on a click, which is what this setting did. Alt-click to react in chat stays.
+[*]Clan Wars history and Community events on small clans' pages can be scrolled to again; they were cut off at the bottom of the window.
+[/list]
+
+[hr]
+Let me know if something is broken - here or on Discord: https://discord.gg/sc99xHNuE.
+The full list of changes: https://github.com/pdxLife/warlight-muli-script/blob/main/CHANGELOG.md
