@@ -16,11 +16,15 @@ function mailPage(rows, from, total) {
 }
 
 const FUNCTIONS = ["mailThreadPlayers", "parseMailRange", "filterMailThreads", "loadAllMailThreads", "setupMailSearch", "mailThreadSubject", "mailThreadDay",
-    "mailWords", "readMailFilters", "mailPreviewText", "storedMailPreviews", "loadMailPreviews", "readSettingValue", "buildMailSearch"];
+    "mailWords", "readMailFilters", "mailPreviewText", "storedMailPreviews", "readSettingValue", "buildMailSearch", "mailThreadPosts", "mailThreadPage",
+    "storedMailJson", "storedMailPlayers", "saveMailPlayers", "mailThreadsToRead", "readMailThreads", "showMailThreadPlayers", "setupMailThreadPlayers", "htmlEscape"];
 
-// Mirrors a thread page on war.app: the opening message first, then the replies and the reply box.
-function threadPage(text) {
-    return `<table id="PostTbl_0" class="region"><tr><th>Subject: 2026-10-18 00:00:10</th></tr><tr><td><div id="PostForDisplay_0">${text}</div></td></tr></table>`
+// Mirrors a thread page on war.app: the players who can read it, the opening message, then the replies and the reply box.
+function threadPage(text, players = []) {
+    const links = players.map((name, i) => `<a href="/Profile?p=10${i}00&amp;u=${name}_1"> ${name}</a>`).join(" , ");
+    return `<a href="/Discussion/MyMail">&lt;&lt; Back to My Mail</a> | <a href="/Discussion/AddPlayers?ID=1">Add Players</a>`
+        + `<h1>Mail Thread</h1> Only these players are able to read or reply to this thread: ${links} <br>`
+        + `<table id="PostTbl_0" class="region"><tr><th>Subject: 2026-10-18 00:00:10</th></tr><tr><td><div id="PostForDisplay_0">${text}</div></td></tr></table>`
         + `<table id="PostTbl_15"><tr><td><div id="PostForDisplay_15">A reply that is not searched</div></td></tr></table>`;
 }
 
@@ -40,7 +44,10 @@ function fakeSettings(values = {}) {
     };
 }
 
-function setup(html, pages = {}, storage = memoryStorage(), settings = fakeSettings({ mailPreviewAsked: true })) {
+// Reading threads is off, so the player filter only sees who started each thread and who posted last.
+const readingOff = () => fakeSettings({ mailPreviewAsked: true, mailPreviewSearch: false });
+
+function setup(html, pages = {}, storage = memoryStorage(), settings = fakeSettings({ mailPreviewAsked: true }), extra = {}) {
     const { dom, $ } = createDom(html, "https://war.app/Discussion/MyMail");
     const requests = [];
     $.ajax = (options) => {
@@ -59,9 +66,14 @@ function setup(html, pages = {}, storage = memoryStorage(), settings = fakeSetti
         localStorage: storage,
         Database: settings,
         MAIL_PREVIEWS_KEY: "tidyUpYourDashboard.mailPreviews",
-        MAIL_PREVIEW_WORDS: 15
+        MAIL_PREVIEW_WORDS: 15,
+        MAIL_PLAYERS_KEY: "tidyUpYourDashboard.mailPlayers",
+        MutationObserver: dom.window.MutationObserver,
+        ...extra
     });
-    ctx.setupMailSearch();
+    if (!extra.noSearch) {
+        ctx.setupMailSearch();
+    }
     const search = (text) => {
         $("#MailSearchInput").val(text).trigger("input");
         timers.splice(0).forEach((fn) => fn());
@@ -90,7 +102,7 @@ test("filters threads by either player, ignoring case", () => {
         threadRow(1, "Hello", "Alice", "Bob"),
         threadRow(2, "Clan war", "Carol", "alice"),
         threadRow(3, "Bob's game", "Dave", "Dave")
-    ], 1, 3));
+    ], 1, 3), {}, memoryStorage(), readingOff());
     search("ALI");
     assert.deepEqual(shownIds(), ["1", "2"]);
     assert.equal($("#MailSearchCount").text(), "2 of 3 threads");
@@ -106,7 +118,7 @@ test("loads the other pages once, so the search covers all mail", () => {
     const { requests, search, shownIds } = setup(mailPage([threadRow(1, "a", "Alice", "Me"), threadRow(2, "b", "Bob", "Me")], 1, 5), {
         "/Discussion/MyMail?Offset=2": mailPage([threadRow(3, "c", "Alice", "Me"), threadRow(4, "d", "Carol", "Me")], 3, 5),
         "/Discussion/MyMail?Offset=4": mailPage([threadRow(5, "e", "Me", "Alice")], 5, 5)
-    });
+    }, memoryStorage(), readingOff());
     search("alice");
     assert.deepEqual(requests, ["/Discussion/MyMail?Offset=2", "/Discussion/MyMail?Offset=4"]);
     assert.deepEqual(shownIds(), ["1", "3", "5"]);
@@ -118,14 +130,14 @@ test("loads the other pages once, so the search covers all mail", () => {
 test("from a later page, earlier threads are loaded without duplicates", () => {
     const { requests, search, shownIds } = setup(mailPage([threadRow(3, "c", "Alice", "Me")], 3, 3), {
         "/Discussion/MyMail?Offset=0": mailPage([threadRow(1, "a", "Alice", "Me"), threadRow(2, "b", "Bob", "Me")], 1, 3)
-    });
+    }, memoryStorage(), readingOff());
     search("alice");
     assert.deepEqual(requests, ["/Discussion/MyMail?Offset=0"]);
     assert.deepEqual(shownIds(), ["3", "1"]);
 });
 
 test("still filters the threads it has when a page fails to load", () => {
-    const { $, search, shownIds } = setup(mailPage([threadRow(1, "a", "Alice", "Me"), threadRow(2, "b", "Bob", "Me")], 1, 4));
+    const { $, search, shownIds } = setup(mailPage([threadRow(1, "a", "Alice", "Me"), threadRow(2, "b", "Bob", "Me")], 1, 4), {}, memoryStorage(), readingOff());
     search("bob");
     assert.deepEqual(shownIds(), ["2"]);
     assert.equal($("#MailSearchCount").text(), "1 of 2 threads");
@@ -149,9 +161,9 @@ test("filters by words in the subject, all of them, in any order", () => {
     set("#MailWordsInput", "squads clan");
     assert.deepEqual(shownIds(), ["2"]);
     assert.equal($("#MailSearchCount").text(), "1 of 3 threads");
+    assert.deepEqual(requests, [], "the subject mode reads no mail");
     set("#MailSearchInput", "harmony");
     assert.deepEqual(shownIds(), [], "player and words both apply");
-    assert.deepEqual(requests, [], "the subject mode reads no mail");
 });
 
 test("filters by the last post's date, from and to both included and either one optional", () => {
@@ -246,4 +258,91 @@ test("Turn off hides the words-in-mail option, saves it as off and deletes the s
 
     const later = setup(mailPage([threadRow(1, "a", "A", "Me")], 1, 1), {}, memoryStorage(), settings);
     assert.equal(later.$("#MailWordsMode option[value=preview]").length, 0, "stays off on the next visit");
+});
+
+const PLAYERS_KEY = "tidyUpYourDashboard.mailPlayers";
+
+test("reads everyone in a thread from its page", () => {
+    const { ctx } = setup(mailPage([threadRow(1, "a", "A", "Me")], 1, 1));
+    const page = ctx.mailThreadPage(threadPage("Hi all", ["KKND", "okaya", "Carol"]));
+    assert.deepEqual(Array.from(page.players), ["KKND", "okaya", "Carol"]);
+    assert.equal(page.preview, "Hi all");
+    assert.equal(ctx.mailThreadPage("<p>Not found</p>").preview, null);
+});
+
+test("Filter by player finds everyone in a thread once the threads are read, and reads each only once", () => {
+    const pages = {
+        "/Discussion/?ID=1": threadPage("Clan war plans", ["Me", "Alice", "Carol", "Dave"]),
+        "/Discussion/?ID=2": threadPage("Hello", ["Me", "Bob"])
+    };
+    const storage = memoryStorage();
+    const first = setup(mailPage([threadRow(1, "War", "Alice", "Dave"), threadRow(2, "Hi", "Bob", "Bob")], 1, 2), pages, storage);
+    first.search("carol");
+    assert.deepEqual(first.requests.sort(), ["/Discussion/?ID=1", "/Discussion/?ID=2"]);
+    assert.deepEqual(first.shownIds(), ["1"], "Carol neither started thread 1 nor posted last in it");
+    assert.deepEqual(JSON.parse(storage.items[PLAYERS_KEY])["1"], { posts: "2", names: ["Me", "Alice", "Carol", "Dave"] });
+
+    const again = setup(mailPage([threadRow(1, "War", "Alice", "Dave"), threadRow(2, "Hi", "Bob", "Bob")], 1, 2), pages, storage);
+    again.search("carol");
+    assert.deepEqual(again.requests, [], "both threads were already read");
+    assert.deepEqual(again.shownIds(), ["1"]);
+});
+
+test("a thread is read again once it has new posts, since players may have been added", () => {
+    const storage = memoryStorage({ [PLAYERS_KEY]: JSON.stringify({ 1: { posts: "2", names: ["Me", "Alice"] } }) });
+    const previews = { "tidyUpYourDashboard.mailPreviews": JSON.stringify({ 1: "Clan war plans" }) };
+    Object.assign(storage.items, previews);
+    const row = threadRow(1, "War", "Alice", "Alice").replace("<td nowrap=\"nowrap\">2</td>", "<td nowrap=\"nowrap\">5</td>");
+    const { requests, search, shownIds } = setup(mailPage([row], 1, 1), { "/Discussion/?ID=1": threadPage("Clan war plans", ["Me", "Alice", "Erin"]) }, storage);
+    search("erin");
+    assert.deepEqual(requests, ["/Discussion/?ID=1"]);
+    assert.deepEqual(shownIds(), ["1"]);
+    assert.equal(JSON.parse(storage.items[PLAYERS_KEY])["1"].posts, "5");
+});
+
+test("the first time Filter by player would read mail, it asks first and filters on what it already knows", () => {
+    const { $, search, shownIds, requests } = setup(mailPage([threadRow(1, "a", "Alice", "Me"), threadRow(2, "b", "Bob", "Me")], 1, 2),
+        { "/Discussion/?ID=1": threadPage("hi", ["Me", "Alice"]), "/Discussion/?ID=2": threadPage("hi", ["Me", "Bob", "Alice"]) }, memoryStorage(), fakeSettings());
+    search("alice");
+    assert.match($("#MailPreviewNotice").text(), /To search everyone in a thread and its first 15 words, the script opens each of your 2 mail threads once/);
+    assert.deepEqual(requests, []);
+    assert.deepEqual(shownIds(), ["1"]);
+    $("#MailPreviewContinue").trigger("click");
+    assert.deepEqual(shownIds(), ["1", "2"]);
+});
+
+test("each thread shows who else is in it, reading only the threads on the page once", () => {
+    const pages = {
+        "/Discussion/?ID=1": threadPage("Clan war plans", ["KKND", "Alice", "Carol"]),
+        "/Discussion/?ID=2": threadPage("Hello", ["KKND", "Bob"])
+    };
+    const storage = memoryStorage();
+    const extra = { noSearch: true, WlPlayer: { Name: "KKND" }, window: { WlPlayer: { Name: "KKND" } } };
+    const html = mailPage([threadRow(1, "War", "Alice", "Carol"), threadRow(2, "Hi", "KKND", "Bob")], 1, 2);
+    const { ctx, $, requests } = setup(html, pages, storage, fakeSettings(), extra);
+    ctx.setupMailThreadPlayers();
+    assert.deepEqual(requests.sort(), ["/Discussion/?ID=1", "/Discussion/?ID=2"]);
+    assert.equal($("tr[data-threadid=1] .tuydMailWith").text(), "with Alice, Carol", "you are left out");
+    assert.equal($("tr[data-threadid=2] .tuydMailWith").text(), "with Bob");
+    assert.deepEqual(Array.from(ctx.mailThreadPlayers($("tr[data-threadid=1]")[0])), ["Alice", "Carol"], "the line isn't read as a starter or last poster");
+
+    const again = setup(html, pages, storage, fakeSettings(), extra);
+    again.ctx.setupMailThreadPlayers();
+    assert.deepEqual(again.requests, []);
+    assert.equal(again.$("tr[data-threadid=2] .tuydMailWith").text(), "with Bob");
+});
+
+test("a big thread lists 10 players and counts the rest, and threads added by the search get their line too", async () => {
+    const names = Array.from({ length: 14 }, (_, i) => "P" + i);
+    const storage = memoryStorage({ [PLAYERS_KEY]: JSON.stringify({ 1: { posts: "2", names }, 2: { posts: "2", names: ["Bob"] } }) });
+    const { ctx, $ } = setup(mailPage([threadRow(1, "Clan", "P0", "P1")], 1, 2), {}, storage, fakeSettings(),
+        { noSearch: true, window: { WlPlayer: { Name: "Me" } }, WlPlayer: { Name: "Me" } });
+    ctx.setupMailThreadPlayers();
+    const line = $("tr[data-threadid=1] .tuydMailWith");
+    assert.equal(line.text(), "with P0, P1, P2, P3, P4, P5, P6, P7, P8, P9 and 4 more");
+    assert.equal(line.attr("title"), names.join(", "));
+    $("table.region tbody").append(threadRow(2, "Hi", "Bob", "Bob"));
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal($("tr[data-threadid=2] .tuydMailWith").text(), "with Bob");
+    assert.equal($("tr[data-threadid=1] .tuydMailWith").length, 1, "drawn again, not twice");
 });

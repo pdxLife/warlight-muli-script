@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.80.0
+
+- **See who's in each mail thread.** Your mail list shows only who started a thread and who answered last; now each thread also has a line with the other players in it, "with Alice, Carol" (a big thread lists 10 and counts the rest; hover for them all). The script opens the threads on the page once to read the names, keeps them in this browser, and opens a thread again only when it has new posts. Settings menu → Other → "Players in each mail thread" (on). Idea from JK_3's Mail recievers script.
+- **Filter by player finds everyone in a thread.** It matched only the player who started a thread or posted last. Once the script has read your threads, the same reading the first-15-words search does, it finds every thread the player is in. The first time, it asks before reading, as the words search does; the setting is now called "Mail: Search Everyone in a Thread and Its First 15 Words".
+- **A Common Mail link on profiles.** Under Private Notes on another player's profile, it opens war.app's own search of the mail you share with them, a page war.app has but doesn't link to. Settings menu → Profile → "Common Mail link" (on). Idea from JK_3's Common Mail Search button.
+
 ## 3.79.3
 
 - **No Role-play list.** custom.wl-stats.com renamed its Role-play tag to Inactive, so the script drops its Role-play button, which would no longer show. The Competitive, Diplo and Social buttons now appear on the Invite from Clan screen and the Clans page, since some clans have those tags.

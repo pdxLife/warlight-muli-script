@@ -1,6 +1,6 @@
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.79.3';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.80.0';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -26,6 +26,7 @@ var SCRIPT_URL = "https://raw.githubusercontent.com/pdxLife/warlight-muli-script
 var UPDATE_CHECK_KEY = "tidyUpYourDashboard.updateCheck";
 var MAIL_PREVIEWS_KEY = "tidyUpYourDashboard.mailPreviews";
 var MAIL_PREVIEW_WORDS = 15;
+var MAIL_PLAYERS_KEY = "tidyUpYourDashboard.mailPlayers";
 var IDLE_VOLUME_KEY = "tidyUpYourDashboard.idleVolume";
 var PLAYER_SEARCH_KEY = "tidyUpYourDashboard.playerSearch";
 var IDLE_LOG_KEY = "tidyUpYourDashboard.idleLog";
