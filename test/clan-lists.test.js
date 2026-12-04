@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { source, createDom, load, domGlobals } = require("./harness");
+const { source, createDom, load, domGlobals, flush } = require("./harness");
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const NOW = Date.parse("2026-12-01T18:00:00Z");
@@ -175,6 +175,55 @@ function inviteFromClanScene(clans) {
         <div id="ujs_Viewport" style="width: 500px; height: 400px;"><div id="ujs_Content"><div id="ujs_ClansContainer">${rows}</div></div></div></div></div></div>`,
     "https://war.app/MultiPlayer/Tournament?ID=66890");
 }
+
+test("the clan activity starts loading on the Forward Invites screen, while war.app still fetches its clans", () => {
+    const { dom, $ } = createDom(`<div id="ujs_TournamentForwardInvitesScene"><div id="ujs_Center"><div id="ujs_AddClanBtn">
+        <a class="btn ujsInner ujsBtnInner" id="ujs_AddClanBtn_btn" href="#">Invite from a Clan</a></div></div></div>`,
+    "https://war.app/MultiPlayer/Tournaments/Forward?ID=66906");
+    let fetches = 0;
+    const ctx = load(["setupInviteClanLists", "ujsElement", "shownUjsElement", "inviteRowPart", "warappArt", "addCSS", "addTournamentButtonStyles",
+        "clanLists", "clanEntryFor", "clanRowInfo", "clanListOrder", "clanActivityTitle"], {
+        ...domGlobals(dom, $), setTimeout, log: () => {}, CLAN_ACTIVITY_SOURCES: SOURCES,
+        fetchClanLookup: () => {
+            fetches += 1;
+            return $.Deferred().promise();
+        }
+    });
+    ctx.setupInviteClanLists();
+    assert.equal(fetches, 1);
+    assert.equal($(".tuydClanBar").length, 0);
+});
+
+test("the clan activity is kept for a day, shared by every tab", async () => {
+    const { dom, $ } = createDom("", "https://war.app/Clans/List");
+    const url = "https://custom.wl-stats.com/api/v1/clans";
+    const requests = [];
+    $.ajax = (options) => {
+        requests.push(options.url);
+        return $.Deferred().resolve(clansData([mythBusters], new Date().toISOString())).promise();
+    };
+    const day = Function("return " + /var CLAN_ACTIVITY_CACHE_MS = ([^;]+);/.exec(source)[1])();
+    assert.equal(day, 24 * 60 * 60 * 1000);
+    const ctx = load(["fetchClanLookup", "fetchWlStats", "clanActivityLookup"], {
+        ...domGlobals(dom, $), ...LOOKUP_GLOBALS, localStorage: dom.window.localStorage, log: () => {},
+        CUSTOM_SITE: "https://custom.wl-stats.com", WL_STATS_CACHE_MS: 60 * 60 * 1000, CLAN_ACTIVITY_CACHE_MS: day
+    });
+    let found;
+    ctx.fetchClanLookup().done((lookup) => { found = lookup; });
+    await flush();
+    assert.ok(found && found.byId[662], "the answer is read");
+    const key = "tidyUpYourDashboard.wlStats:" + url;
+    assert.equal(dom.window.sessionStorage.getItem(key), null, "not kept in this tab alone");
+    const entry = JSON.parse(dom.window.localStorage.getItem(key));
+    dom.window.localStorage.setItem(key, JSON.stringify({ ...entry, at: Date.now() - 23 * 60 * 60 * 1000 }));
+    ctx.fetchClanLookup();
+    await flush();
+    assert.equal(requests.length, 1, "a 23-hour-old answer is used");
+    dom.window.localStorage.setItem(key, JSON.stringify({ ...entry, at: Date.now() - day - 1 }));
+    ctx.fetchClanLookup();
+    await flush();
+    assert.equal(requests.length, 2, "a day-old answer is fetched again");
+});
 
 test("the Invite from Clan screen draws its lists when the clan activity is already cached", async () => {
     const { dom, $ } = inviteFromClanScene([["Quiet", 1], ["Myth Busters", 662]]);

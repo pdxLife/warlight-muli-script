@@ -1,8 +1,8 @@
 // Resolves with null for a player or tournament wl-stats doesn't know (404), so nothing is shown for it.
-function fetchWlStats(url, maxAgeMs) {
+function fetchWlStats(url, maxAgeMs, storage) {
     var key = "tidyUpYourDashboard.wlStats:" + url;
     try {
-        var cached = JSON.parse(sessionStorage.getItem(key));
+        var cached = JSON.parse((storage || sessionStorage).getItem(key));
         if (cached && Date.now() - cached.at < (maxAgeMs || WL_STATS_CACHE_MS)) {
             return $.Deferred().resolve(cached.data).promise();
         }
@@ -10,7 +10,7 @@ function fetchWlStats(url, maxAgeMs) {
     }
     var remember = function (data) {
         try {
-            sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data: data }));
+            (storage || sessionStorage).setItem(key, JSON.stringify({ at: Date.now(), data: data }));
         } catch (e) {
         }
         return data;
