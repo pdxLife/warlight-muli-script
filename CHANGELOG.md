@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.79.3
+
+- **No Role-play list.** custom.wl-stats.com renamed its Role-play tag to Inactive, so the script drops its Role-play button, which would no longer show. The Competitive, Diplo and Social buttons now appear on the Invite from Clan screen and the Clans page, since some clans have those tags.
+
 ## 3.79.2
 
 - **Long clan names on the Invite from Clan screen no longer run under their "N active" count.** A name like Harmony Real Time Ninjas now fades out just before the count; hover it for the whole name.

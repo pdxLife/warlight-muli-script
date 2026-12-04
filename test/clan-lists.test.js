@@ -4,7 +4,7 @@ const { createDom, load, domGlobals } = require("./harness");
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const NOW = Date.parse("2026-12-01T18:00:00Z");
-const LOOKUP_GLOBALS = { CLAN_ACTIVITY_MAX_AGE_MS: 3 * 24 * 3600 * 1000, CLAN_LIST_TAGS: ["Competitive", "Diplo", "Role-play", "Social"] };
+const LOOKUP_GLOBALS = { CLAN_ACTIVITY_MAX_AGE_MS: 3 * 24 * 3600 * 1000, CLAN_LIST_TAGS: ["Competitive", "Diplo", "Social"] };
 
 function clansData(clans, updated = "2026-12-01T17:09:40Z") {
     return { activity_window_days: 30, activity_updated_at: updated, clans };
@@ -14,7 +14,7 @@ const mythBusters = { name: "Myth Busters", id: 662, tags: ["Clan Wars", "Compet
 const harmonyMoon = { name: "Harmony Moon", id: 1037, activity: { active_members: 0, last_played_at: null } };
 const phoenixA = { name: "Phoenix", id: 10, activity: { active_members: 3 } };
 const phoenixB = { name: "Phoenix", id: 11, activity: { active_members: 0 } };
-const camp = { name: "Camp Chaos", id: 5678, tags: ["Role-play", "Pirates"], activity: { active_members: 2 } };
+const camp = { name: "Camp Chaos", id: 5678, tags: ["Social", "Inactive"], activity: { active_members: 2 } };
 
 // A row of war.app's Tournament Invite From Clan screen, as its client code (6.09) builds it.
 function clanRowHtml(n, name, id) {
@@ -43,7 +43,7 @@ test("the lookup keys clans by ID, and by name only where no other clan has that
 
 test("only tags some clan has get a list, in a fixed order, and tags the script doesn't know are left out", () => {
     const ctx = load(["clanActivityLookup"], LOOKUP_GLOBALS);
-    assert.deepEqual(plain(ctx.clanActivityLookup(clansData([camp, mythBusters]), NOW).tags), ["Competitive", "Role-play"]);
+    assert.deepEqual(plain(ctx.clanActivityLookup(clansData([camp, mythBusters]), NOW).tags), ["Competitive", "Social"], "Inactive isn't a list");
     assert.deepEqual(plain(ctx.clanActivityLookup(clansData([harmonyMoon]), NOW).tags), [], "no tags yet: no tag lists");
 });
 
@@ -138,13 +138,13 @@ test("the Clans page tags active clans, puts them first, and switches between li
         return $(this).text() + ($(this).hasClass("btn-primary") ? "*" : "");
     }).get();
     assert.deepEqual(names(), ["Myth Busters · 15 active", "Camp Chaos · 2 active", "Diplo Club · 1 active", "Quiet"]);
-    assert.deepEqual(buttons(), ["Active*", "Clan Wars", "Competitive", "Diplo", "Role-play"]);
+    assert.deepEqual(buttons(), ["Active*", "Clan Wars", "Competitive", "Diplo", "Social"]);
     assert.match($(".tuydClanListActive").first().attr("title"), /^15 members played outside Clan Wars/);
     $(".tuydClanListBtn[data-list='clanwars']")[0].click();
     assert.deepEqual(names(), ["Quiet", "Myth Busters · 15 active", "Diplo Club · 1 active", "Camp Chaos · 2 active"]);
     $(".tuydClanListBtn[data-list='Diplo']")[0].click();
     assert.deepEqual(names().slice(0, 2), ["Diplo Club · 1 active", "Quiet"]);
-    assert.deepEqual(buttons(), ["Active", "Clan Wars", "Competitive", "Diplo*", "Role-play"]);
+    assert.deepEqual(buttons(), ["Active", "Clan Wars", "Competitive", "Diplo*", "Social"]);
 });
 
 test("the Clans page says so when the clan activity can't be loaded", () => {
