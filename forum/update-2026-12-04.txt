@@ -1,6 +1,8 @@
 [b]Update: inviting a clan, template search, daily puzzles and mail[/b]
 
-The script went from 3.71.2 to 3.80.0 since the last update. If you installed it, you already have it: Tampermonkey updates by itself (the version is in the bottom-right corner of war.app). How to use each feature is in the guide: https://pdxlife.github.io/warlight-muli-script/guide.html
+The script went from 3.71.2 to 3.80.0 since the last update. If you installed it, you already have it: Tampermonkey updates by itself (the version is in the bottom-right corner of war.app).
+
+Guide with screenshots: https://pdxlife.github.io/warlight-muli-script/guide.html
 
 [hr]
 [b]Inviting a clan to a tournament[/b]
@@ -49,14 +51,6 @@ Two ideas from JK_3's scripts, thanks!
 [*][b]The dashboard is ready about 2 seconds sooner[/b]: it no longer downloads the whole page a second time when it opens. Refresh, R and the background check still fetch fresh games.
 [*][b]Cup tournaments[/b] in Search your past tournaments read "Cup, 12 players in 4 groups" instead of a wrong elimination size, and the Kind menu has Cup.
 [*]On a tournament's Players tab, [b]Most Losses[/b] and [b]Most Wins[/b] order players with the same count by their other record, instead of by name.
-[/list]
-
-[hr]
-[b]Fixed and removed[/b]
-[list]
-[*]After war.app 6.09: the place buttons under game notes, Copy a teammate's picks and the Clan War boxes work again.
-[*][b]"React With a Button Instead of Clicking a Post" is gone[/b]: war.app 6.09 gave forum posts and mail their own React button and stopped opening React on a click, which is what this setting did. Alt-click to react in chat stays.
-[*]Clan Wars history and Community events on small clans' pages can be scrolled to again; they were cut off at the bottom of the window.
 [/list]
 
 [hr]
