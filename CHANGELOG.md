@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.82.0
+
+- **A Pick combinations button while you pick.** Under war.app's Distributing box, it opens [Pick combinations](https://pdxlife.github.io/wl-tools/picks/) in a new tab with your picks so far, the game's size and your number of starts filled in, so you can see every set of picks you can end up with and what it tells you. Open the game's Settings window (Game → Game Settings → Show Full Settings) once, and the move order, template and territory limit go too, into the page's Read the settings of a game box. The script reads only what war.app shows on screen, not its game data, so war.app's updates shouldn't break it. Settings menu → Games → "Pick combinations button while picking" (on).
+
 ## 3.81.0
 
 - **An MTL badge on My Games.** Multi-Template Ladder games ("MTL|A vs B") now get a purple "MTL" badge in their top-right corner, like the Seasonal Ladder and AWP World Tour games. It opens your MTL page on custom.wl-stats.com.
