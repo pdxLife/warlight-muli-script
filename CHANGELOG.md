@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.83.0
+
+- **Pick combinations after picks are handed out.** From turn 1 on, in a game with manual distribution, the Pick combinations button sits left of war.app's Orders panel. It opens the page with your pick list as you committed it, your number of starts and the picks you got already ticked, so its What you got card shows what that result tells you about your place in the pick order. Starts that weren't on your list count as random. Your picks and starts aren't on screen any more by then, so the script reads them from war.app's game data. If your game is past its first turns, war.app downloads its history first ("Downloading history..."), as its Statistics window does. A war.app update can stop this part until the script catches up. Same switch: Settings menu → Games → "Pick combinations button while picking".
+
 ## 3.82.0
 
 - **A Pick combinations button while you pick.** Under war.app's Distributing box, it opens [Pick combinations](https://pdxlife.github.io/wl-tools/picks/) in a new tab with your picks so far, the game's size and your number of starts filled in, so you can see every set of picks you can end up with and what it tells you. Open the game's Settings window (Game → Game Settings → Show Full Settings) once, and the move order, template and territory limit go too, into the page's Read the settings of a game box. The script reads only what war.app shows on screen, not its game data, so war.app's updates shouldn't break it. Settings menu → Games → "Pick combinations button while picking" (on).
