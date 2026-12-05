@@ -5,7 +5,7 @@ const { createDom, load, domGlobals } = require("./harness");
 const PICK_TOOL_URL = "https://pdxlife.github.io/wl-tools/picks/";
 const FUNCTIONS = ["pickCombinationsPicks", "pickCombinationsGame", "pickCombinationsStarts", "pickCombinationsSettings", "pickCombinationsUrl",
     "ujsClassName", "ujsMember", "ujsTurn", "ujsLiveGame", "pickCombinationsAfter", "pickCombinationsStartingTerritories", "pickCombinationsLoadHistory",
-    "pickCombinationsGot"];
+    "pickCombinationsGot", "pickCombinationsRemember", "pickCombinationsRemembered", "pickCombinationsRequestPicks"];
 
 // Mirrors war.app's Orders list while picking: one ujs_OrdersListItem per pick, its number label hidden.
 const orderItem = (n, number, label) => `<div id="ujs_OrdersListItem${n ? "_" + n : ""}" class="ujsGameObject ujsPCH">`
@@ -123,16 +123,17 @@ function dictionary(entries) {
 // Mirrors the parts of war.app's UJS_Hooks this reads, with its class names and its minified names as of
 // war.app 6.09: the game (Wa its state, 5 while picking; Qc the turns played, -1 before distribution), the
 // settings (ug: automatic distribution), you (eb()), your committed picks (vd.jL), the map's territory names
-// (Map.Ja) and the HistoryManager's standings (tq), where 0 is the start of turn 1.
-function fakeHooks({ state = 3, turns = 4, automatic = false, self = 7, picks = [12, 4, 30], standings = [[0, { 4: 7, 9: 7, 12: 7, 30: 8 }]] } = {}) {
+// (Map.Ja) and the HistoryManager's standings (tq), where 0 is the start of turn 1. War.app fills jL only while
+// picking; after that its HistoryState asks the server for them, as its View picks does.
+function fakeHooks({ state = 3, turns = 4, automatic = false, self = 7, picks = [12, 4, 30], standings = [[0, { 4: 7, 9: 7, 12: 7, 30: 8 }]], historyState = null } = {}) {
     const names = { 4: "Ontario", 9: "Quebec", 12: "Alaska", 30: "Peru" };
     const history = ujsObject("warlight.unity.viewmodels.live.HistoryManager", {
         tq: dictionary(standings.map(([key, owners]) => [key, { Ja: dictionary(Object.entries(owners).map(([id, owner]) => [Number(id), { W: Number(id), zb: owner }])) }]))
     });
-    const live = ujsObject("warlight.unity.viewmodels.live.LiveVM", { Tj: history });
+    const live = ujsObject("warlight.unity.viewmodels.live.LiveVM", { Tj: history, oi: historyState });
     const turn = ujsObject("warlight.unity.live.livestates.buildingturn.BuildingTurnStateImplementation", { ta: live });
     const links = ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", {
-        kb: () => ({ Wa: state, Qc: turns }),
+        kb: () => ({ W: 45819137, Wa: state, Qc: turns }),
         uc: () => (self === null ? null : { eb: () => self }),
         Fa: { ug: automatic },
         vd: { jL: picks },
@@ -148,20 +149,31 @@ test("after a manual distribution, your committed picks come from war.app's game
     const hooks = fakeHooks();
     const after = ctx.pickCombinationsAfter(hooks);
     assert.equal(after.self, 7);
+    assert.equal(after.gameId, "45819137");
     assert.deepStrictEqual(plain(after.picks), [12, 4, 30]);
     assert.deepStrictEqual(plain(after.names), ["Alaska", "Ontario", "Peru"]);
+    assert.equal(after.nameOf(9), "Quebec");
+    assert.equal(after.nameOf(77), "#77", "a territory the map doesn't name");
     assert.equal(after.history, hooks.Rd.ta.Tj);
     assert.deepStrictEqual(plain(ctx.pickCombinationsAfter(fakeHooks({ turns: 0 })).picks), [12, 4, 30], "turn 1");
     assert.deepStrictEqual(plain(ctx.pickCombinationsAfter(fakeHooks({ state: 4 })).picks), [12, 4, 30], "a finished game");
 });
 
-test("no picks to send while picking, after an automatic distribution, for spectators, or when war.app's data is renamed", () => {
+test("past picking war.app no longer sends your picks; the game still counts, without them", () => {
+    const { ctx } = setup("");
+    for (const picks of [null, []]) {
+        const after = ctx.pickCombinationsAfter(fakeHooks({ picks }));
+        assert.equal(after.picks, null);
+        assert.equal(after.names, null);
+        assert.equal(after.self, 7);
+    }
+});
+
+test("nothing after picking while picking, after an automatic distribution, for spectators, or when war.app's data is renamed", () => {
     const { ctx } = setup("");
     assert.equal(ctx.pickCombinationsAfter(fakeHooks({ state: 5, turns: -1 })), null, "picking");
     assert.equal(ctx.pickCombinationsAfter(fakeHooks({ automatic: true })), null, "automatic distribution");
     assert.equal(ctx.pickCombinationsAfter(fakeHooks({ self: null })), null, "spectating");
-    assert.equal(ctx.pickCombinationsAfter(fakeHooks({ picks: null })), null, "no picks");
-    assert.equal(ctx.pickCombinationsAfter(fakeHooks({ picks: [] })), null, "no picks");
     const renamed = fakeHooks();
     delete renamed.xa.uc;
     assert.equal(ctx.pickCombinationsAfter(renamed), null);
@@ -196,4 +208,81 @@ test("war.app's history is downloaded the way its Statistics window does, and a 
     ctx.pickCombinationsLoadHistory({ fD: () => { throw new Error("boom"); } }, done);
     assert.deepEqual(calls, ["done", "done"]);
     assert.equal(logged.length, 1);
+});
+
+test("your picks are remembered per game while you pick, the latest 100 games", () => {
+    const { ctx } = setup("");
+    const first = ctx.pickCombinationsRemember(null, "45838507", ["Mirfield", "Horbury"], 1000);
+    assert.deepEqual(Array.from(ctx.pickCombinationsRemembered(first, "45838507")), ["Mirfield", "Horbury"]);
+    assert.equal(ctx.pickCombinationsRemember(first, "45838507", ["Mirfield", "Horbury"], 2000), null, "unchanged: nothing to write");
+    const changed = ctx.pickCombinationsRemember(first, "45838507", ["Mirfield", "Horbury", "Morley"], 2000);
+    assert.deepEqual(Array.from(ctx.pickCombinationsRemembered(changed, "45838507")), ["Mirfield", "Horbury", "Morley"]);
+    const cleared = ctx.pickCombinationsRemember(changed, "45838507", [], 3000);
+    assert.equal(ctx.pickCombinationsRemembered(cleared, "45838507"), null, "picks taken back: forgotten");
+    assert.equal(ctx.pickCombinationsRemember(null, "1", [], 1000), null);
+    let stored = null;
+    for (let id = 1; id <= 101; id++) {
+        stored = ctx.pickCombinationsRemember(stored, String(id), ["A" + id], id);
+    }
+    assert.equal(ctx.pickCombinationsRemembered(stored, "1"), null, "the oldest game goes");
+    assert.deepEqual(Array.from(ctx.pickCombinationsRemembered(stored, "101")), ["A101"]);
+    assert.equal(Object.keys(JSON.parse(stored)).length, 100);
+    assert.equal(ctx.pickCombinationsRemembered("not json", "1"), null);
+    assert.equal(ctx.pickCombinationsRemembered(null, "1"), null);
+    assert.deepEqual(Array.from(ctx.pickCombinationsRemembered(ctx.pickCombinationsRemember("not json", "2", ["B"], 1), "2")), ["B"]);
+});
+
+// War.app's HistoryState: its View picks method shows "Getting territory picks...", asks the server and keeps the
+// answer in a dictionary by player (tMa as of war.app 6.09); your own picks may also be kept on the class (Peb).
+function historyState({ answer = [189, 99, 74], cachedOnClass = null, cachedOnState = null, method = true } = {}) {
+    const calls = [];
+    const own = { keys: [], values: {}, Aa(key) { return this.values[key]; }, Hb(key, value) { this.keys.push(key); this.values[key] = value; } };
+    const onClass = { keys: [], values: {}, Aa(key) { return this.values[key]; } };
+    if (cachedOnClass) {
+        onClass.keys.push(cachedOnClass[0]);
+        onClass.values[cachedOnClass[0]] = cachedOnClass[1];
+    }
+    if (cachedOnState) {
+        own.Hb(cachedOnState[0], cachedOnState[1]);
+    }
+    const dictionaryClass = { aa: "system.collections.generic.Dictionary" };
+    Object.setPrototypeOf(own, { va: dictionaryClass });
+    Object.setPrototypeOf(onClass, { va: dictionaryClass });
+    const HistoryState = { aa: "warlight.unity.viewmodels.live.livestates.HistoryState", Peb: onClass };
+    const proto = { va: HistoryState };
+    if (method) {
+        proto.ROb = function (player) {
+            calls.push(player);
+            const status = "Getting territory picks...";
+            setTimeout(() => answer && this.tMa.Hb(player, answer), 5);
+            return status;
+        };
+    }
+    const state = Object.assign(Object.create(proto), { tMa: own, g4a: { keys: [] } });
+    return { state, calls };
+}
+
+const requestPicks = (ctx, state, waitMs = 200) => new Promise((resolve) => ctx.pickCombinationsRequestPicks(state, 7, "45819137", (picks) => resolve(picks && Array.from(picks)), waitMs));
+
+test("past picking, your picks are asked of war.app the way its View picks does", async () => {
+    const { ctx } = setup("");
+    ctx.setTimeout = setTimeout;
+    const asked = historyState();
+    assert.deepEqual(await requestPicks(ctx, asked.state), [189, 99, 74]);
+    assert.deepEqual(asked.calls, [7]);
+    const kept = historyState({ cachedOnState: [7, [5, 6]] });
+    assert.deepEqual(await requestPicks(ctx, kept.state), [5, 6], "already asked in this tab");
+    assert.deepEqual(kept.calls, []);
+    const seen = historyState({ cachedOnClass: ["45819137_7", [8, 9]] });
+    assert.deepEqual(await requestPicks(ctx, seen.state), [8, 9], "kept from picking, so war.app wouldn't ask and would draw them instead");
+    assert.deepEqual(seen.calls, []);
+});
+
+test("no picks when war.app has none for you, takes too long, or its View picks can't be found", async () => {
+    const { ctx } = setup("");
+    ctx.setTimeout = setTimeout;
+    ctx.log = () => {};
+    assert.equal(await requestPicks(ctx, historyState({ answer: null }).state, 50), null, "you didn't pick: war.app says so itself");
+    assert.equal(await requestPicks(ctx, historyState({ method: false }).state), null, "renamed beyond recognition");
+    assert.equal(await requestPicks(ctx, null), null, "no HistoryState");
 });
