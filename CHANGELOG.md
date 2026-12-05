@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.83.2
+
+- **The Pick combinations button sits next to the clocks after picking.** Once picks are handed out, it's in the game's title bar, left of the clocks (the time left for the turn and your banked time), sized to fit the bar, instead of over the map left of the Orders panel. In a window too narrow for it there, it goes back to its old spot left of the Orders panel.
+
 ## 3.83.1
 
 - **The Pick combinations button shows after picking.** 3.83.0 read your pick list from war.app's game data, but war.app sends it only while you pick, so from turn 1 on the button never appeared. The script now remembers your picks while you pick, as it reads them from the Orders list, in this browser for your latest 100 games (about 300 bytes each). For a game you picked elsewhere or earlier, it asks war.app for them the way History → View picks does, so you may see war.app's "Getting territory picks..." for a moment. If you didn't pick in a game, war.app says so and the page opens with no picks.

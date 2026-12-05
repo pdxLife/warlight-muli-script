@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.83.1
+// @version 3.83.2
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.83.1';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.83.2';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -14200,7 +14200,17 @@ function pickCombinationsGot(picks, owned) {
     });
 }
 
-// A button under war.app's Distributing box while you pick, and left of the Orders panel once picks are handed out.
+// Past picking, the button's spot in the game's title bar, left of the clocks; null where it would run into the name or the settings icons.
+function pickCombinationsBarSpot(clocks, before, width, height) {
+    if (!clocks || clocks.width <= 0 || clocks.height <= 0) {
+        return null;
+    }
+    var left = Math.round(clocks.left - 12 - width);
+    return left < before + 12 ? null : { left: left, top: Math.round(clocks.top + (clocks.height - height) / 2) };
+}
+
+// A button under war.app's Distributing box while you pick. Once picks are handed out it sits in the title bar left of the clocks,
+// or left of the Orders panel when the window is too narrow for that.
 // The game's settings go along once you've opened its Settings window in this tab; they're kept per game, since the
 // window is gone once closed.
 function setupPickCombinations() {
@@ -14211,7 +14221,15 @@ function setupPickCombinations() {
             pointer-events: auto;
             transition: none;
         }
+        #tuydPickCombinations.tuydPickCombinationsBar {
+            padding: 0 8px;
+            font-size: 13px;
+            line-height: 22px;
+        }
     `);
+    var shownRect = function (element) {
+        return element && shownUjsElement(element) ? element.getBoundingClientRect() : null;
+    };
     var update = function () {
         var dialog = ujsElement("SettingsDialog");
         var settings = dialog && shownUjsElement(dialog) ? pickCombinationsSettings(dialog) : null;
@@ -14230,9 +14248,7 @@ function setupPickCombinations() {
         if (picking) {
             rememberPicks();
         }
-        var panel = !picking && pickCombinationsAfter(window.UJS_Hooks) ? ujsElement("OrdersList", "_pch") : null;
-        var orders = panel && shownUjsElement(panel) ? panel.getBoundingClientRect() : null;
-        if (picking ? picking.width <= 0 : !orders || orders.width <= 0 || orders.height <= 0) {
+        if (picking ? picking.width <= 0 : !pickCombinationsAfter(window.UJS_Hooks)) {
             button.remove();
             return;
         }
@@ -14248,7 +14264,21 @@ function setupPickCombinations() {
             ? "Open your picks in Pick combinations (pdxlife.github.io/wl-tools), which shows what you can end up with and what it tells you. "
             : "Open your picks and the ones you got in Pick combinations (pdxlife.github.io/wl-tools), which shows what that tells you about the pick order. ")
             + (stored ? "This game's settings go too." : "Open Game → Game Settings → Show Full Settings first to send the move order too.") + " (Muli's Userscript)");
-        button.css(picking ? { left: Math.round(picking.left), top: Math.round(picking.bottom + 6) } : teamPicksSpot(orders, button.outerWidth()));
+        button.toggleClass("tuydPickCombinationsBar", !picking);
+        var spot = picking ? { left: Math.round(picking.left), top: Math.round(picking.bottom + 6) } : pickCombinationsBarSpot(shownRect(ujsElement("ClockContainer", "_img")),
+            Math.max.apply(null, [ujsElement("GameNameLabel", "_tmp"), ujsElement("SettingsIconsContainer", "_img")].map(function (element) {
+                var rect = shownRect(element);
+                return rect ? rect.right : 0;
+            })), button.outerWidth(), button.outerHeight());
+        if (!spot) {
+            button.removeClass("tuydPickCombinationsBar");
+            spot = teamPicksSpot(shownRect(ujsElement("OrdersList", "_pch")), button.outerWidth());
+        }
+        if (!spot) {
+            button.remove();
+            return;
+        }
+        button.css(spot);
     };
     var rememberPicks = function () {
         var match = /[?&]GameID=(\d+)/i.exec(location.href);

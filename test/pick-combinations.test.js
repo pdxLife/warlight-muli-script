@@ -5,7 +5,7 @@ const { createDom, load, domGlobals } = require("./harness");
 const PICK_TOOL_URL = "https://pdxlife.github.io/wl-tools/picks/";
 const FUNCTIONS = ["pickCombinationsPicks", "pickCombinationsGame", "pickCombinationsStarts", "pickCombinationsSettings", "pickCombinationsUrl",
     "ujsClassName", "ujsMember", "ujsTurn", "ujsLiveGame", "pickCombinationsAfter", "pickCombinationsStartingTerritories", "pickCombinationsLoadHistory",
-    "pickCombinationsGot", "pickCombinationsRemember", "pickCombinationsRemembered", "pickCombinationsRequestPicks"];
+    "pickCombinationsGot", "pickCombinationsRemember", "pickCombinationsRemembered", "pickCombinationsRequestPicks", "pickCombinationsBarSpot"];
 
 // Mirrors war.app's Orders list while picking: one ujs_OrdersListItem per pick, its number label hidden.
 const orderItem = (n, number, label) => `<div id="ujs_OrdersListItem${n ? "_" + n : ""}" class="ujsGameObject ujsPCH">`
@@ -115,6 +115,15 @@ test("the picks you got are their positions in your pick list; starts not on it 
 });
 
 const ujsObject = (className, fields) => Object.assign(Object.create({ va: { aa: className } }), fields);
+
+test("past picking, the button sits in the game's title bar left of its clocks, only where it clears the name and settings icons", () => {
+    const { ctx } = setup("");
+    const clocks = { left: 913, top: 74, width: 106, height: 26 };
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.pickCombinationsBarSpot(clocks, 521, 128, 24))), { left: 773, top: 75 });
+    assert.equal(ctx.pickCombinationsBarSpot(clocks, 780, 128, 24), null);
+    assert.equal(ctx.pickCombinationsBarSpot({ left: 0, top: 0, width: 0, height: 0 }, 0, 128, 24), null);
+    assert.equal(ctx.pickCombinationsBarSpot(null, 521, 128, 24), null);
+});
 
 function dictionary(entries) {
     return { keys: entries.map(([key]) => key), Aa: (key) => (entries.find(([id]) => id === key) || [])[1] };
