@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.83.1
+
+- **The Pick combinations button shows after picking.** 3.83.0 read your pick list from war.app's game data, but war.app sends it only while you pick, so from turn 1 on the button never appeared. The script now remembers your picks while you pick, as it reads them from the Orders list, in this browser for your latest 100 games (about 300 bytes each). For a game you picked elsewhere or earlier, it asks war.app for them the way History → View picks does, so you may see war.app's "Getting territory picks..." for a moment. If you didn't pick in a game, war.app says so and the page opens with no picks.
+
 ## 3.83.0
 
 - **Pick combinations after picks are handed out.** From turn 1 on, in a game with manual distribution, the Pick combinations button sits left of war.app's Orders panel. It opens the page with your pick list as you committed it, your number of starts and the picks you got already ticked, so its What you got card shows what that result tells you about your place in the pick order. Starts that weren't on your list count as random. Your picks and starts aren't on screen any more by then, so the script reads them from war.app's game data. If your game is past its first turns, war.app downloads its history first ("Downloading history..."), as its Statistics window does. A war.app update can stop this part until the script catches up. Same switch: Settings menu → Games → "Pick combinations button while picking".

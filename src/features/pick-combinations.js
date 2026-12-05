@@ -1,6 +1,7 @@
 // While you pick, everything here is read from the text war.app shows (the Orders list, the Players panel, the
 // picking hint and the Settings window), not from its game data, whose names change with each war.app update.
-// After distribution your picks are no longer on screen, so they come from its game data (pickCombinationsAfter()).
+// After distribution your picks are no longer on screen: they're the ones remembered while you picked, or else
+// war.app's own answer to its View picks (pickCombinationsRequestPicks()), and the rest comes from its game data.
 
 // During picking every order is a pick, labelled with the territory's name, in pick order.
 function pickCombinationsPicks(contents) {
@@ -96,13 +97,16 @@ function pickCombinationsUrl(read) {
     return PICK_TOOL_URL + (parts.length ? "#" + parts.join("&") : "");
 }
 
-// After a manual distribution: your committed picks in their order (LatestGameInfo's jL, territory ids), their names,
-// and the game's HistoryManager, which holds the standings. Only the class names are stable; the other names are
-// minified and change with war.app updates, and this is null then, as it is for spectators.
+// After a manual distribution: you, the game, your committed picks in their order (LatestGameInfo's jL, territory
+// ids) with their names, the game's HistoryManager, which holds the standings, and its HistoryState, which can ask
+// for your picks. War.app fills jL only while picking, so picks and names are null after that. Only the class names
+// are stable; the other names are minified and change with war.app updates, and this is null then, as it is for
+// spectators.
 function pickCombinationsAfter(hooks) {
     try {
+        var live = ujsLiveGame(hooks);
         var links = ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks");
-        var history = ujsMember(ujsLiveGame(hooks), "warlight.unity.viewmodels.live.HistoryManager");
+        var history = ujsMember(live, "warlight.unity.viewmodels.live.HistoryManager");
         if (!links || !history || typeof links.kb !== "function" || typeof links.uc !== "function") {
             return null;
         }
@@ -111,21 +115,124 @@ function pickCombinationsAfter(hooks) {
         var picks = links.vd && links.vd.jL;
         var territories = links.Map && links.Map.Ja;
         if (!game || game.Wa === 5 || !(game.Qc >= 0) || !links.Fa || links.Fa.ug !== false || !us || typeof us.eb !== "function"
-            || !Array.isArray(picks) || !picks.length || !territories || typeof territories.Aa !== "function") {
+            || !territories || typeof territories.Aa !== "function") {
             return null;
         }
+        var nameOf = function (id) {
+            var territory = territories.Aa(id);
+            return territory && typeof territory.Va === "string" && territory.Va.trim() ? territory.Va.trim() : "#" + id;
+        };
+        var known = Array.isArray(picks) && picks.length > 0;
         return {
             self: us.eb(),
-            picks: picks.slice(),
-            names: picks.map(function (id) {
-                var territory = territories.Aa(id);
-                return territory && typeof territory.Va === "string" && territory.Va.trim() ? territory.Va.trim() : "#" + id;
-            }),
-            history: history
+            gameId: String(game.W),
+            picks: known ? picks.slice() : null,
+            names: known ? picks.map(nameOf) : null,
+            nameOf: nameOf,
+            history: history,
+            state: ujsMember(live, "warlight.unity.viewmodels.live.livestates.HistoryState")
         };
     } catch (e) {
         return null;
     }
+}
+
+// Your pick list per game while you pick, the latest 100 games, as JSON; null when there's nothing new to keep.
+function pickCombinationsRemember(stored, gameId, picks, now) {
+    var games = {};
+    try {
+        games = JSON.parse(stored) || {};
+    } catch (e) {
+        games = {};
+    }
+    var kept = games[gameId];
+    if (kept ? JSON.stringify(kept.p) === JSON.stringify(picks) : !picks.length) {
+        return null;
+    }
+    if (picks.length) {
+        games[gameId] = { p: picks, t: now };
+    } else {
+        delete games[gameId];
+    }
+    var ids = Object.keys(games).sort(function (a, b) {
+        return games[b].t - games[a].t;
+    });
+    ids.slice(100).forEach(function (id) {
+        delete games[id];
+    });
+    return JSON.stringify(games);
+}
+
+function pickCombinationsRemembered(stored, gameId) {
+    try {
+        var kept = (JSON.parse(stored) || {})[gameId];
+        return kept && Array.isArray(kept.p) && kept.p.length ? kept.p : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+// War.app's View picks: its HistoryState's method that shows "Getting territory picks...", found by that text since
+// its name is minified, asks the server and keeps the answer in one of the state's dictionaries, by player. If your
+// picks are already kept, from this tab's View picks or from picking (on the class, by "game_player"), they're read
+// from there instead: the method would draw them rather than ask. done(territory ids) or done(null).
+function pickCombinationsRequestPicks(state, self, gameId, done, waitMs) {
+    var keptIn = function (owner, key) {
+        for (var name in owner) {
+            var value;
+            try {
+                value = owner[name];
+            } catch (e) {
+                continue;
+            }
+            if (value && ujsClassName(value) === "system.collections.generic.Dictionary" && Array.isArray(value.keys)
+                && value.keys.indexOf(key) !== -1 && typeof value.Aa === "function" && Array.isArray(value.Aa(key))) {
+                return value.Aa(key).slice();
+            }
+        }
+        return null;
+    };
+    var proto = state && typeof state === "object" ? Object.getPrototypeOf(state) : null;
+    var kept = function () {
+        return keptIn(state, self) || (proto && proto.va ? keptIn(proto.va, gameId + "_" + self) : null);
+    };
+    var found = proto && kept();
+    if (found) {
+        done(found);
+        return;
+    }
+    var ask = null;
+    for (var name in proto || {}) {
+        try {
+            if (typeof proto[name] === "function" && String(proto[name]).indexOf("Getting territory picks") !== -1) {
+                ask = name;
+                break;
+            }
+        } catch (e) {
+            continue;
+        }
+    }
+    if (!ask) {
+        done(null);
+        return;
+    }
+    try {
+        state[ask](self);
+    } catch (e) {
+        log("Couldn't ask war.app for your picks for Pick combinations: " + e);
+        done(null);
+        return;
+    }
+    var until = Date.now() + (waitMs || 10000);
+    var check = function () {
+        var picks = kept();
+        if (picks || Date.now() >= until) {
+            done(picks);
+            return;
+        }
+        setTimeout(check, 200);
+    };
+    check();
 }
 
 // The territories you held at the start of turn 1: standing 0 among the HistoryManager's standings (tq), by owner
@@ -201,6 +308,9 @@ function setupPickCombinations() {
         var button = $("#tuydPickCombinations");
         var picking = box && shownUjsElement(box) && hint && shownUjsElement(hint) && pickCombinationsStarts($(hint).text()) !== null
             ? box.getBoundingClientRect() : null;
+        if (picking) {
+            rememberPicks();
+        }
         var panel = !picking && pickCombinationsAfter(window.UJS_Hooks) ? ujsElement("OrdersList", "_pch") : null;
         var orders = panel && shownUjsElement(panel) ? panel.getBoundingClientRect() : null;
         if (picking ? picking.width <= 0 : !orders || orders.width <= 0 || orders.height <= 0) {
@@ -221,6 +331,27 @@ function setupPickCombinations() {
             + (stored ? "This game's settings go too." : "Open Game → Game Settings → Show Full Settings first to send the move order too.") + " (Muli's Userscript)");
         button.css(picking ? { left: Math.round(picking.left), top: Math.round(picking.bottom + 6) } : teamPicksSpot(orders, button.outerWidth()));
     };
+    var rememberPicks = function () {
+        var match = /[?&]GameID=(\d+)/i.exec(location.href);
+        if (!match) {
+            return;
+        }
+        try {
+            var next = pickCombinationsRemember(localStorage.getItem(PICK_LISTS_KEY), match[1], pickCombinationsPicks(ujsElement("OrdersListItemContents")), Date.now());
+            if (next !== null) {
+                localStorage.setItem(PICK_LISTS_KEY, next);
+            }
+        } catch (e) {
+            log("Couldn't remember your picks for Pick combinations: " + e);
+        }
+    };
+    var rememberedPicks = function (gameId) {
+        try {
+            return pickCombinationsRemembered(localStorage.getItem(PICK_LISTS_KEY), gameId);
+        } catch (e) {
+            return null;
+        }
+    };
     var storedSettings = function () {
         var match = /[?&]GameID=(\d+)/i.exec(location.href);
         try {
@@ -239,25 +370,34 @@ function setupPickCombinations() {
             window.open(pickCombinationsUrl(read), "_blank", "noopener");
             return;
         }
-        read.picks = after.names;
-        var urlWith = function (owned) {
-            read.starts = owned ? owned.length : null;
-            read.got = owned ? pickCombinationsGot(after.picks, owned) : null;
-            return pickCombinationsUrl(read);
-        };
-        var owned = pickCombinationsStartingTerritories(after.history, after.self);
-        if (owned) {
-            window.open(urlWith(owned), "_blank", "noopener");
-            return;
-        }
-        // The history downloads after the click, and browsers only allow a new tab during it.
+        // Your picks or the history may have to be fetched first, and browsers only allow a new tab during the click.
         var tab = window.open("", "_blank");
-        pickCombinationsLoadHistory(after.history, function () {
-            var url = urlWith(pickCombinationsStartingTerritories(after.history, after.self));
+        var send = function (names, owned) {
+            read.picks = names || [];
+            read.starts = owned ? owned.length : null;
+            read.got = names && owned ? pickCombinationsGot(names, owned.map(after.nameOf)) : null;
             if (tab && !tab.closed) {
                 tab.opener = null;
-                tab.location.replace(url);
+                tab.location.replace(pickCombinationsUrl(read));
             }
+        };
+        var withPicks = function (names) {
+            var owned = pickCombinationsStartingTerritories(after.history, after.self);
+            if (owned) {
+                send(names, owned);
+                return;
+            }
+            pickCombinationsLoadHistory(after.history, function () {
+                send(names, pickCombinationsStartingTerritories(after.history, after.self));
+            });
+        };
+        var remembered = after.names || rememberedPicks(after.gameId);
+        if (remembered) {
+            withPicks(remembered);
+            return;
+        }
+        pickCombinationsRequestPicks(after.state, after.self, after.gameId, function (ids) {
+            withPicks(ids ? ids.map(after.nameOf) : null);
         });
     };
     setInterval(update, 1000);
