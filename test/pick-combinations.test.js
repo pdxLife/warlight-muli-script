@@ -3,7 +3,9 @@ const assert = require("node:assert/strict");
 const { createDom, load, domGlobals } = require("./harness");
 
 const PICK_TOOL_URL = "https://pdxlife.github.io/wl-tools/picks/";
-const FUNCTIONS = ["pickCombinationsPicks", "pickCombinationsGame", "pickCombinationsStarts", "pickCombinationsSettings", "pickCombinationsUrl"];
+const FUNCTIONS = ["pickCombinationsPicks", "pickCombinationsGame", "pickCombinationsStarts", "pickCombinationsSettings", "pickCombinationsUrl",
+    "ujsClassName", "ujsMember", "ujsTurn", "ujsLiveGame", "pickCombinationsAfter", "pickCombinationsStartingTerritories", "pickCombinationsLoadHistory",
+    "pickCombinationsGot"];
 
 // Mirrors war.app's Orders list while picking: one ujs_OrdersListItem per pick, its number label hidden.
 const orderItem = (n, number, label) => `<div id="ujs_OrdersListItem${n ? "_" + n : ""}" class="ujsGameObject ujsPCH">`
@@ -90,4 +92,108 @@ test("the link carries the picks, game, starts and settings after #", () => {
     assert.equal(hash.get("settings"), "Move order:\nCycle");
     const bare = ctx.pickCombinationsUrl({ picks: [], game: null, starts: null, settings: null });
     assert.equal(bare, PICK_TOOL_URL);
+});
+
+test("the link carries the picks you got after the picks, joined with -, and no got when there are none", () => {
+    const { ctx } = setup("");
+    const hash = (read) => new URLSearchParams(ctx.pickCombinationsUrl(read).split("#")[1]);
+    const read = { picks: ["Leeds", "York", "Hull", "Selby", "Ripon", "Goole", "Wakefield"], game: "1v1", starts: 4, settings: null };
+    assert.equal(hash({ ...read, got: [1, 3, 4, 7] }).get("got"), "1-3-4-7");
+    assert.ok(ctx.pickCombinationsUrl({ ...read, got: [1, 3] }).includes("&got=1-3"));
+    assert.equal(hash({ ...read, got: [] }).has("got"), false, "none of your picks: the page has nothing to show");
+    assert.equal(hash(read).has("got"), false, "before distribution");
+});
+
+test("the picks you got are their positions in your pick list; starts not on it are left out", () => {
+    const { ctx } = setup("");
+    const got = (picks, owned) => Array.from(ctx.pickCombinationsGot(picks, owned));
+    assert.deepEqual(got([90, 100, 91, 53, 116, 106], [90, 91, 100]), [1, 2, 3]);
+    assert.deepEqual(got([5, 6, 7, 8, 9, 10, 11], [11, 99, 5, 8, 7]), [1, 3, 4, 7], "99 wasn't on the list: a random start");
+    assert.deepEqual(got([5, 6, 7], [40, 41]), [], "only random starts");
+    const long = Array.from({ length: 18 }, (_, i) => i + 1);
+    assert.deepEqual(got(long, [2, 16, 17, 18]), [2, 16], "the picks page reads positions up to 16");
+});
+
+const ujsObject = (className, fields) => Object.assign(Object.create({ va: { aa: className } }), fields);
+
+function dictionary(entries) {
+    return { keys: entries.map(([key]) => key), Aa: (key) => (entries.find(([id]) => id === key) || [])[1] };
+}
+
+// Mirrors the parts of war.app's UJS_Hooks this reads, with its class names and its minified names as of
+// war.app 6.09: the game (Wa its state, 5 while picking; Qc the turns played, -1 before distribution), the
+// settings (ug: automatic distribution), you (eb()), your committed picks (vd.jL), the map's territory names
+// (Map.Ja) and the HistoryManager's standings (tq), where 0 is the start of turn 1.
+function fakeHooks({ state = 3, turns = 4, automatic = false, self = 7, picks = [12, 4, 30], standings = [[0, { 4: 7, 9: 7, 12: 7, 30: 8 }]] } = {}) {
+    const names = { 4: "Ontario", 9: "Quebec", 12: "Alaska", 30: "Peru" };
+    const history = ujsObject("warlight.unity.viewmodels.live.HistoryManager", {
+        tq: dictionary(standings.map(([key, owners]) => [key, { Ja: dictionary(Object.entries(owners).map(([id, owner]) => [Number(id), { W: Number(id), zb: owner }])) }]))
+    });
+    const live = ujsObject("warlight.unity.viewmodels.live.LiveVM", { Tj: history });
+    const turn = ujsObject("warlight.unity.live.livestates.buildingturn.BuildingTurnStateImplementation", { ta: live });
+    const links = ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", {
+        kb: () => ({ Wa: state, Qc: turns }),
+        uc: () => (self === null ? null : { eb: () => self }),
+        Fa: { ug: automatic },
+        vd: { jL: picks },
+        Map: { Ja: dictionary(Object.entries(names).map(([id, name]) => [Number(id), { Va: name }])) }
+    });
+    return { xa: links, Rd: turn };
+}
+
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+test("after a manual distribution, your committed picks come from war.app's game data, in order, with their names", () => {
+    const { ctx } = setup("");
+    const hooks = fakeHooks();
+    const after = ctx.pickCombinationsAfter(hooks);
+    assert.equal(after.self, 7);
+    assert.deepStrictEqual(plain(after.picks), [12, 4, 30]);
+    assert.deepStrictEqual(plain(after.names), ["Alaska", "Ontario", "Peru"]);
+    assert.equal(after.history, hooks.Rd.ta.Tj);
+    assert.deepStrictEqual(plain(ctx.pickCombinationsAfter(fakeHooks({ turns: 0 })).picks), [12, 4, 30], "turn 1");
+    assert.deepStrictEqual(plain(ctx.pickCombinationsAfter(fakeHooks({ state: 4 })).picks), [12, 4, 30], "a finished game");
+});
+
+test("no picks to send while picking, after an automatic distribution, for spectators, or when war.app's data is renamed", () => {
+    const { ctx } = setup("");
+    assert.equal(ctx.pickCombinationsAfter(fakeHooks({ state: 5, turns: -1 })), null, "picking");
+    assert.equal(ctx.pickCombinationsAfter(fakeHooks({ automatic: true })), null, "automatic distribution");
+    assert.equal(ctx.pickCombinationsAfter(fakeHooks({ self: null })), null, "spectating");
+    assert.equal(ctx.pickCombinationsAfter(fakeHooks({ picks: null })), null, "no picks");
+    assert.equal(ctx.pickCombinationsAfter(fakeHooks({ picks: [] })), null, "no picks");
+    const renamed = fakeHooks();
+    delete renamed.xa.uc;
+    assert.equal(ctx.pickCombinationsAfter(renamed), null);
+    const throwing = fakeHooks();
+    throwing.xa.kb = () => { throw new TypeError("x is undefined"); };
+    assert.equal(ctx.pickCombinationsAfter(throwing), null);
+    assert.equal(ctx.pickCombinationsAfter(undefined), null, "outside a game");
+});
+
+test("the territories you started with are yours in the standing at the start of turn 1", () => {
+    const { ctx } = setup("");
+    const after = ctx.pickCombinationsAfter(fakeHooks({ standings: [[-1, { 4: -2, 9: -2 }], [0, { 4: 7, 9: 7, 12: 8, 30: 7 }], [3, { 4: 8 }]] }));
+    assert.deepStrictEqual(plain(ctx.pickCombinationsStartingTerritories(after.history, after.self)), [4, 9, 30]);
+    const later = ctx.pickCombinationsAfter(fakeHooks({ standings: [[3, { 4: 7 }], [4, { 4: 7 }]] }));
+    assert.equal(ctx.pickCombinationsStartingTerritories(later.history, later.self), null, "not loaded yet");
+    assert.equal(ctx.pickCombinationsStartingTerritories({}, 7), null, "renamed");
+});
+
+test("war.app's history is downloaded the way its Statistics window does, and a renamed loader just goes on", () => {
+    const logged = [];
+    const { ctx } = setup("");
+    ctx.log = (message) => logged.push(message);
+    const calls = [];
+    const done = () => calls.push("done");
+    ctx.pickCombinationsLoadHistory({ fD: (wait, failed, loaded) => { calls.push(wait); loaded(); } }, done);
+    assert.deepEqual(calls, [true, "done"]);
+    calls.length = 0;
+    ctx.pickCombinationsLoadHistory({ fD: (wait, failed) => failed() }, done);
+    assert.deepEqual(calls, ["done"], "a failed download");
+    calls.length = 0;
+    ctx.pickCombinationsLoadHistory({}, done);
+    ctx.pickCombinationsLoadHistory({ fD: () => { throw new Error("boom"); } }, done);
+    assert.deepEqual(calls, ["done", "done"]);
+    assert.equal(logged.length, 1);
 });

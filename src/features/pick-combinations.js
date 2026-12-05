@@ -1,5 +1,6 @@
-// Everything here is read from the text war.app shows (the Orders list, the Players panel, the picking hint and
-// the Settings window), not from its game data, whose names change with each war.app update.
+// While you pick, everything here is read from the text war.app shows (the Orders list, the Players panel, the
+// picking hint and the Settings window), not from its game data, whose names change with each war.app update.
+// After distribution your picks are no longer on screen, so they come from its game data (pickCombinationsAfter()).
 
 // During picking every order is a pick, labelled with the territory's name, in pick order.
 function pickCombinationsPicks(contents) {
@@ -86,14 +87,96 @@ function pickCombinationsUrl(read) {
             return name.replace(/\|/g, "");
         }).join("|")));
     }
+    if (read.got && read.got.length) {
+        parts.push("got=" + read.got.join("-"));
+    }
     if (read.settings) {
         parts.push("settings=" + encodeURIComponent(read.settings));
     }
     return PICK_TOOL_URL + (parts.length ? "#" + parts.join("&") : "");
 }
 
-// A button under war.app's Distributing box while you pick. The game's settings go along once you've opened its
-// Settings window in this tab; they're kept per game, since the window is gone once closed.
+// After a manual distribution: your committed picks in their order (LatestGameInfo's jL, territory ids), their names,
+// and the game's HistoryManager, which holds the standings. Only the class names are stable; the other names are
+// minified and change with war.app updates, and this is null then, as it is for spectators.
+function pickCombinationsAfter(hooks) {
+    try {
+        var links = ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks");
+        var history = ujsMember(ujsLiveGame(hooks), "warlight.unity.viewmodels.live.HistoryManager");
+        if (!links || !history || typeof links.kb !== "function" || typeof links.uc !== "function") {
+            return null;
+        }
+        var game = links.kb();
+        var us = links.uc();
+        var picks = links.vd && links.vd.jL;
+        var territories = links.Map && links.Map.Ja;
+        if (!game || game.Wa === 5 || !(game.Qc >= 0) || !links.Fa || links.Fa.ug !== false || !us || typeof us.eb !== "function"
+            || !Array.isArray(picks) || !picks.length || !territories || typeof territories.Aa !== "function") {
+            return null;
+        }
+        return {
+            self: us.eb(),
+            picks: picks.slice(),
+            names: picks.map(function (id) {
+                var territory = territories.Aa(id);
+                return territory && typeof territory.Va === "string" && territory.Va.trim() ? territory.Va.trim() : "#" + id;
+            }),
+            history: history
+        };
+    } catch (e) {
+        return null;
+    }
+}
+
+// The territories you held at the start of turn 1: standing 0 among the HistoryManager's standings (tq), by owner
+// (zb). null while war.app hasn't got that standing.
+function pickCombinationsStartingTerritories(history, self) {
+    try {
+        var standings = history && history.tq;
+        if (!standings || !Array.isArray(standings.keys) || standings.keys.indexOf(0) === -1 || typeof standings.Aa !== "function") {
+            return null;
+        }
+        var territories = standings.Aa(0) && standings.Aa(0).Ja;
+        if (!territories || !Array.isArray(territories.keys) || typeof territories.Aa !== "function") {
+            return null;
+        }
+        return territories.keys.filter(function (id) {
+            var territory = territories.Aa(id);
+            return !!territory && territory.zb === self;
+        });
+    } catch (e) {
+        return null;
+    }
+}
+
+// Past the first turns war.app keeps only the latest standings until it downloads the game's history, which it does
+// for its Statistics window the same way: fD(show a wait dialog, on failure, when done).
+function pickCombinationsLoadHistory(history, done) {
+    if (typeof history.fD !== "function") {
+        done();
+        return;
+    }
+    try {
+        history.fD(true, done, done);
+    } catch (e) {
+        log("Couldn't load the game's history for Pick combinations: " + e);
+        done();
+    }
+}
+
+// The positions in your pick list of the territories you started with, as the picks page reads them (1 to 16).
+// Starts that weren't on the list were random: the page counts them as your starts minus these.
+function pickCombinationsGot(picks, owned) {
+    return picks.map(function (id, index) {
+        return owned.indexOf(id) !== -1 ? index + 1 : 0;
+    }).filter(function (position) {
+        return position >= 1 && position <= 16;
+    });
+}
+
+// A button under war.app's Distributing box while you pick, and left of the Orders panel once picks are handed out.
+// The game's settings go along once you've opened its Settings window in this tab; they're kept per game, since the
+// window is gone once closed.
 function setupPickCombinations() {
     addCSS(`
         #tuydPickCombinations {
@@ -116,8 +199,11 @@ function setupPickCombinations() {
         var box = ujsElement("PickingContainer", "_img");
         var hint = ujsElement("PicksBalloon");
         var button = $("#tuydPickCombinations");
-        var spot = box && shownUjsElement(box) && hint && shownUjsElement(hint) ? box.getBoundingClientRect() : null;
-        if (!spot || spot.width <= 0 || pickCombinationsStarts($(hint).text()) === null) {
+        var picking = box && shownUjsElement(box) && hint && shownUjsElement(hint) && pickCombinationsStarts($(hint).text()) !== null
+            ? box.getBoundingClientRect() : null;
+        var panel = !picking && pickCombinationsAfter(window.UJS_Hooks) ? ujsElement("OrdersList", "_pch") : null;
+        var orders = panel && shownUjsElement(panel) ? panel.getBoundingClientRect() : null;
+        if (picking ? picking.width <= 0 : !orders || orders.width <= 0 || orders.height <= 0) {
             button.remove();
             return;
         }
@@ -129,9 +215,11 @@ function setupPickCombinations() {
             button.on("click", open);
         }
         var stored = storedSettings();
-        button.attr("title", "Open your picks in Pick combinations (pdxlife.github.io/wl-tools), which shows what you can end up with and what it tells you. "
+        button.attr("title", (picking
+            ? "Open your picks in Pick combinations (pdxlife.github.io/wl-tools), which shows what you can end up with and what it tells you. "
+            : "Open your picks and the ones you got in Pick combinations (pdxlife.github.io/wl-tools), which shows what that tells you about the pick order. ")
             + (stored ? "This game's settings go too." : "Open Game → Game Settings → Show Full Settings first to send the move order too.") + " (Muli's Userscript)");
-        button.css({ left: Math.round(spot.left), top: Math.round(spot.bottom + 6) });
+        button.css(picking ? { left: Math.round(picking.left), top: Math.round(picking.bottom + 6) } : teamPicksSpot(orders, button.outerWidth()));
     };
     var storedSettings = function () {
         var match = /[?&]GameID=(\d+)/i.exec(location.href);
@@ -143,13 +231,34 @@ function setupPickCombinations() {
     };
     var open = function (event) {
         event.preventDefault();
-        var url = pickCombinationsUrl({
-            picks: pickCombinationsPicks(ujsElement("OrdersListItemContents")),
-            game: pickCombinationsGame(ujsElement("PlayersSummary")),
-            starts: pickCombinationsStarts($(ujsElement("PicksBalloon")).text()),
-            settings: storedSettings()
+        var read = { game: pickCombinationsGame(ujsElement("PlayersSummary")), settings: storedSettings() };
+        var after = pickCombinationsAfter(window.UJS_Hooks);
+        if (!after) {
+            read.picks = pickCombinationsPicks(ujsElement("OrdersListItemContents"));
+            read.starts = pickCombinationsStarts($(ujsElement("PicksBalloon")).text());
+            window.open(pickCombinationsUrl(read), "_blank", "noopener");
+            return;
+        }
+        read.picks = after.names;
+        var urlWith = function (owned) {
+            read.starts = owned ? owned.length : null;
+            read.got = owned ? pickCombinationsGot(after.picks, owned) : null;
+            return pickCombinationsUrl(read);
+        };
+        var owned = pickCombinationsStartingTerritories(after.history, after.self);
+        if (owned) {
+            window.open(urlWith(owned), "_blank", "noopener");
+            return;
+        }
+        // The history downloads after the click, and browsers only allow a new tab during it.
+        var tab = window.open("", "_blank");
+        pickCombinationsLoadHistory(after.history, function () {
+            var url = urlWith(pickCombinationsStartingTerritories(after.history, after.self));
+            if (tab && !tab.closed) {
+                tab.opener = null;
+                tab.location.replace(url);
+            }
         });
-        window.open(url, "_blank", "noopener");
     };
     setInterval(update, 1000);
 }
