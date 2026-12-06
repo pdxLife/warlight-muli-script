@@ -281,17 +281,17 @@ function pickCombinationsGot(picks, owned) {
     });
 }
 
-// Past picking, the button's spot in the game's title bar, left of the clocks; null where it would run into the name or the settings icons.
-function pickCombinationsBarSpot(clocks, before, width, height) {
-    if (!clocks || clocks.width <= 0 || clocks.height <= 0) {
+// Past picking, the button's spot in the game's title bar, ending at end; null where it would run into what's before it.
+function pickCombinationsBarSpot(bar, end, before, width, height) {
+    if (!bar || bar.width <= 0 || bar.height <= 0) {
         return null;
     }
-    var left = Math.round(clocks.left - 12 - width);
-    return left < before + 12 ? null : { left: left, top: Math.round(clocks.top + (clocks.height - height) / 2) };
+    var left = Math.round(end - width);
+    return left < before + 12 ? null : { left: left, top: Math.round(bar.top + (bar.height - height) / 2) };
 }
 
 // A button under war.app's Distributing box while you pick. Once picks are handed out it sits in the title bar left of the clocks,
-// or left of the Orders panel when the window is too narrow for that.
+// or at the bar's end once the game is over and they're gone, and left of the Orders panel when the window is too narrow for that.
 // The game's settings go along once you've opened its Settings window in this tab; they're kept per game, since the
 // window is gone once closed.
 function setupPickCombinations() {
@@ -346,11 +346,7 @@ function setupPickCombinations() {
             : "Open your picks and the ones you got in Pick combinations (pdxlife.github.io/wl-tools), which shows what that tells you about the pick order. ")
             + (stored ? "This game's settings go too." : "Open Game → Game Settings → Show Full Settings first to send the move order too.") + " (Muli's Userscript)");
         button.toggleClass("tuydPickCombinationsBar", !picking);
-        var spot = picking ? { left: Math.round(picking.left), top: Math.round(picking.bottom + 6) } : pickCombinationsBarSpot(shownRect(ujsElement("ClockContainer", "_img")),
-            Math.max.apply(null, [ujsElement("GameNameLabel", "_tmp"), ujsElement("SettingsIconsContainer", "_img")].map(function (element) {
-                var rect = shownRect(element);
-                return rect ? rect.right : 0;
-            })), button.outerWidth(), button.outerHeight());
+        var spot = picking ? { left: Math.round(picking.left), top: Math.round(picking.bottom + 6) } : barSpot(button);
         if (!spot) {
             button.removeClass("tuydPickCombinationsBar");
             spot = teamPicksSpot(shownRect(ujsElement("OrdersList", "_pch")), button.outerWidth());
@@ -360,6 +356,17 @@ function setupPickCombinations() {
             return;
         }
         button.css(spot);
+    };
+    var barSpot = function (button) {
+        var title = gameTitleBarRects();
+        if (!title) {
+            return null;
+        }
+        var clocks = shownRect(ujsElement("ClockContainer", "_img"));
+        var notes = $("#tuydGameNotesBtn").filter(":visible")[0];
+        var notesRect = notes ? notes.getBoundingClientRect() : null;
+        var before = notesRect && notesRect.top < title.bar.bottom && notesRect.bottom > title.bar.top ? Math.max(title.after.right, notesRect.right) : title.after.right;
+        return pickCombinationsBarSpot(title.bar, clocks && clocks.width > 0 ? clocks.left - 12 : title.bar.right - 8, before, button.outerWidth(), button.outerHeight());
     };
     var rememberPicks = function () {
         var match = /[?&]GameID=(\d+)/i.exec(location.href);

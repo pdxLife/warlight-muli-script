@@ -116,13 +116,15 @@ test("the picks you got are their positions in your pick list; starts not on it 
 
 const ujsObject = (className, fields) => Object.assign(Object.create({ va: { aa: className } }), fields);
 
-test("past picking, the button sits in the game's title bar left of its clocks, only where it clears the name and settings icons", () => {
+test("past picking, the button sits in the game's title bar, ending where it's told, only where it clears what's before it", () => {
     const { ctx } = setup("");
-    const clocks = { left: 913, top: 74, width: 106, height: 26 };
-    assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.pickCombinationsBarSpot(clocks, 521, 128, 24))), { left: 773, top: 75 });
-    assert.equal(ctx.pickCombinationsBarSpot(clocks, 780, 128, 24), null);
-    assert.equal(ctx.pickCombinationsBarSpot({ left: 0, top: 0, width: 0, height: 0 }, 0, 128, 24), null);
-    assert.equal(ctx.pickCombinationsBarSpot(null, 521, 128, 24), null);
+    const bar = { left: 0, top: 72, right: 1024, bottom: 102, width: 1024, height: 30 };
+    const spot = (...args) => JSON.parse(JSON.stringify(ctx.pickCombinationsBarSpot(...args)));
+    assert.deepStrictEqual(spot(bar, 901, 521, 128, 24), { left: 773, top: 75 });
+    assert.deepStrictEqual(spot(bar, 1016, 595, 128, 24), { left: 888, top: 75 });
+    assert.equal(ctx.pickCombinationsBarSpot(bar, 901, 780, 128, 24), null);
+    assert.equal(ctx.pickCombinationsBarSpot({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }, 0, 0, 128, 24), null);
+    assert.equal(ctx.pickCombinationsBarSpot(null, 901, 521, 128, 24), null);
 });
 
 function dictionary(entries) {
