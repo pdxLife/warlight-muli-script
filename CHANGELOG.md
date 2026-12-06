@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.83.3
+
+- **The Pick combinations button stays in the title bar once a game is over.** A finished game has no clocks, so 3.83.2 moved the button back over the map, left of the Orders panel. It now sits at the right end of the title bar instead, and keeps clear of the Notes button there too.
+
 ## 3.83.2
 
 - **The Pick combinations button sits next to the clocks after picking.** Once picks are handed out, it's in the game's title bar, left of the clocks (the time left for the turn and your banked time), sized to fit the bar, instead of over the map left of the Orders panel. In a window too narrow for it there, it goes back to its old spot left of the Orders panel.
