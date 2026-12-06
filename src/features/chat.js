@@ -846,6 +846,7 @@ function setupDashboardChatLink() {
         group.append(link.addClass(refresh.attr("class") || "btn btn-primary"), refresh.detach());
         // Right edge on the Filter button's, or a little inside the table's on the other tabs.
         // The tab not shown is moved out of the left column but still counts as visible.
+        // The button row's column stops short of the games box in wide windows, so the group can also move right.
         var align = function () {
             var column = $(".leftColumn");
             var filter = column.find("#MyGamesFilterBtn").filter(":visible")[0];
@@ -855,7 +856,7 @@ function setupDashboardChatLink() {
                 return;
             }
             group.css("margin-right", 0);
-            group.css("margin-right", Math.max(0, group[0].getBoundingClientRect().right - target));
+            group.css("margin-right", group[0].getBoundingClientRect().right - target);
         };
         align();
         $(window).on("resize", align);

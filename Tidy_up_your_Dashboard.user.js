@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.83.3
+// @version 3.83.4
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.83.3';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.83.4';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -2672,6 +2672,7 @@ function setupDashboardChatLink() {
         group.append(link.addClass(refresh.attr("class") || "btn btn-primary"), refresh.detach());
         // Right edge on the Filter button's, or a little inside the table's on the other tabs.
         // The tab not shown is moved out of the left column but still counts as visible.
+        // The button row's column stops short of the games box in wide windows, so the group can also move right.
         var align = function () {
             var column = $(".leftColumn");
             var filter = column.find("#MyGamesFilterBtn").filter(":visible")[0];
@@ -2681,7 +2682,7 @@ function setupDashboardChatLink() {
                 return;
             }
             group.css("margin-right", 0);
-            group.css("margin-right", Math.max(0, group[0].getBoundingClientRect().right - target));
+            group.css("margin-right", group[0].getBoundingClientRect().right - target);
         };
         align();
         $(window).on("resize", align);
