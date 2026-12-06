@@ -483,3 +483,16 @@ function setupJoinedOpenGames() {
         }).observe(table[0], { childList: true, subtree: true });
     });
 }
+
+function hideInviteCodeLink() {
+    $("a[href*='GameInviteCode=']").each(function () {
+        var next = this.nextSibling;
+        var previous = this.previousSibling;
+        if (next && next.nodeType === 3 && /^\s*\|/.test(next.nodeValue)) {
+            next.nodeValue = next.nodeValue.replace(/^\s*\|\s*/, " ");
+        } else if (previous && previous.nodeType === 3 && /\|\s*$/.test(previous.nodeValue)) {
+            previous.nodeValue = previous.nodeValue.replace(/\s*\|\s*$/, " ");
+        }
+        $(this).remove();
+    });
+}

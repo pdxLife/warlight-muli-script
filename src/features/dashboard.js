@@ -169,7 +169,7 @@ function setupFixedWindowStyles() {
 
 function setupFixedWindowWithScrollableGames() {
     var gameButtons = `
-        <div style="margin: 5px;" id="switchGameRadio" class="btn-group"> <label for="ShowMyGames" class="active btn btn-primary" role="button"><input type="radio" id="ShowMyGames" name="switchGames" checked="checked" class="ui-helper-hidden-accessible">My Games</label> 
+        <div style="margin: 5px 5px 5px 0;" id="switchGameRadio" class="btn-group"> <label for="ShowMyGames" class="active btn btn-primary" role="button"><input type="radio" id="ShowMyGames" name="switchGames" checked="checked" class="ui-helper-hidden-accessible">My Games</label> 
             <label for="ShowOpenGames" class="btn btn-primary" role="button">
                 <input type="radio" id="ShowOpenGames" name="switchGames" class="ui-helper-hidden-accessible">Open Games
             </label>
@@ -191,7 +191,8 @@ function setupleftColumn(gameButtons) {
     var leftColumn = $(".row.p-3 .pb-4");
     leftColumn.find("> br").remove();
     leftColumn.addClass("leftColumn");
-    var gameButtonRow = $('<div class="row"><div class="col-12"></div>');
+    // px-3 matches the padding war.app gives the games row (p-3), so the tabs start where the games box does.
+    var gameButtonRow = $('<div class="row px-3"><div class="col-12"></div>');
     gameButtonRow.css("padding-top", "25px");
     mainContainer.prepend(gameButtonRow);
     var gameButtonCol = $('<div class="gameButtonCol col-xl-8"></div>');

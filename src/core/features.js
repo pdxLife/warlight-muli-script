@@ -88,6 +88,7 @@ function mainFeatures() {
         { name: "Clan War countdown on the dashboard", section: "Dashboard", match: pageIsDashboard, run: setupClanWarCountdown },
         { name: CUSTOM_PUZZLES_FEATURE, section: "Dashboard", match: pageIsDashboard, run: setupCustomPuzzlesTable },
         { name: "Open Games filter", section: "Dashboard", match: function () { return pageIsDashboard() || pageIsOpenGamesPage(); }, run: setupOpenGamesFilter },
+        { name: "Hide \"Have a code?\" on Open Games", section: "Dashboard", match: function () { return pageIsDashboard() || pageIsOpenGamesPage(); }, run: hideInviteCodeLink },
         { name: "Mark Open Games you joined", section: "Dashboard", match: function () { return pageIsDashboard() || pageIsOpenGamesPage(); }, run: setupJoinedOpenGames },
         { name: "Refresh Open Games every few minutes", section: "Dashboard", match: pageIsDashboard, run: setupOpenGamesAutoRefresh },
         { name: "Filters on Past Games", section: "Games", match: pageIsPastGames, run: setupPastGamesFilter },

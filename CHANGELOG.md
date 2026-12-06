@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.84.0
+
+- **The My Games / Open Games / Past Games tabs line up with the games box.** With the scrollable dashboard, the tabs started about 11px left of the box under them, because their row lacked the padding war.app gives the games row. They now start at the box's left edge, and the row's right end matches the box too, so Chat and Refresh line up even before 3.83.4's fix.
+- **No more "Have a code?" on Open Games.** The header now reads View All | Filter. To bring the link back, turn off Settings menu → Dashboard → Hide "Have a code?" on Open Games.
+
 ## 3.83.4
 
 - **Chat and Refresh line up with the games box in wide windows.** With the scrollable dashboard, their row is at most 900px wide, a little narrower than the games box below it, so in a wide window Refresh ended about 9px short of the Filter button and of Open Games' Multi-Day / Real-Time / Both buttons. They now reach the same right edge.

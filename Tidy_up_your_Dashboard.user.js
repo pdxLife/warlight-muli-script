@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.83.4
+// @version 3.84.0
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.83.4';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.84.0';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -756,6 +756,7 @@ function mainFeatures() {
         { name: "Clan War countdown on the dashboard", section: "Dashboard", match: pageIsDashboard, run: setupClanWarCountdown },
         { name: CUSTOM_PUZZLES_FEATURE, section: "Dashboard", match: pageIsDashboard, run: setupCustomPuzzlesTable },
         { name: "Open Games filter", section: "Dashboard", match: function () { return pageIsDashboard() || pageIsOpenGamesPage(); }, run: setupOpenGamesFilter },
+        { name: "Hide \"Have a code?\" on Open Games", section: "Dashboard", match: function () { return pageIsDashboard() || pageIsOpenGamesPage(); }, run: hideInviteCodeLink },
         { name: "Mark Open Games you joined", section: "Dashboard", match: function () { return pageIsDashboard() || pageIsOpenGamesPage(); }, run: setupJoinedOpenGames },
         { name: "Refresh Open Games every few minutes", section: "Dashboard", match: pageIsDashboard, run: setupOpenGamesAutoRefresh },
         { name: "Filters on Past Games", section: "Games", match: pageIsPastGames, run: setupPastGamesFilter },
@@ -6851,7 +6852,7 @@ function setupFixedWindowStyles() {
 
 function setupFixedWindowWithScrollableGames() {
     var gameButtons = `
-        <div style="margin: 5px;" id="switchGameRadio" class="btn-group"> <label for="ShowMyGames" class="active btn btn-primary" role="button"><input type="radio" id="ShowMyGames" name="switchGames" checked="checked" class="ui-helper-hidden-accessible">My Games</label> 
+        <div style="margin: 5px 5px 5px 0;" id="switchGameRadio" class="btn-group"> <label for="ShowMyGames" class="active btn btn-primary" role="button"><input type="radio" id="ShowMyGames" name="switchGames" checked="checked" class="ui-helper-hidden-accessible">My Games</label> 
             <label for="ShowOpenGames" class="btn btn-primary" role="button">
                 <input type="radio" id="ShowOpenGames" name="switchGames" class="ui-helper-hidden-accessible">Open Games
             </label>
@@ -6873,7 +6874,8 @@ function setupleftColumn(gameButtons) {
     var leftColumn = $(".row.p-3 .pb-4");
     leftColumn.find("> br").remove();
     leftColumn.addClass("leftColumn");
-    var gameButtonRow = $('<div class="row"><div class="col-12"></div>');
+    // px-3 matches the padding war.app gives the games row (p-3), so the tabs start where the games box does.
+    var gameButtonRow = $('<div class="row px-3"><div class="col-12"></div>');
     gameButtonRow.css("padding-top", "25px");
     mainContainer.prepend(gameButtonRow);
     var gameButtonCol = $('<div class="gameButtonCol col-xl-8"></div>');
@@ -11898,6 +11900,19 @@ function setupJoinedOpenGames() {
         new MutationObserver(function () {
             markJoinedOpenGames(player.Name);
         }).observe(table[0], { childList: true, subtree: true });
+    });
+}
+
+function hideInviteCodeLink() {
+    $("a[href*='GameInviteCode=']").each(function () {
+        var next = this.nextSibling;
+        var previous = this.previousSibling;
+        if (next && next.nodeType === 3 && /^\s*\|/.test(next.nodeValue)) {
+            next.nodeValue = next.nodeValue.replace(/^\s*\|\s*/, " ");
+        } else if (previous && previous.nodeType === 3 && /\|\s*$/.test(previous.nodeValue)) {
+            previous.nodeValue = previous.nodeValue.replace(/\s*\|\s*$/, " ");
+        }
+        $(this).remove();
     });
 }
 // An Open Tournaments card as war.app draws it: "Name by creator", "64-player double elimination tournament. (17 spaces
