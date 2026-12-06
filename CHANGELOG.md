@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.83.4
+
+- **Chat and Refresh line up with the games box in wide windows.** With the scrollable dashboard, their row is at most 900px wide, a little narrower than the games box below it, so in a wide window Refresh ended about 9px short of the Filter button and of Open Games' Multi-Day / Real-Time / Both buttons. They now reach the same right edge.
+
 ## 3.83.3
 
 - **The Pick combinations button stays in the title bar once a game is over.** A finished game has no clocks, so 3.83.2 moved the button back over the map, left of the Orders panel. It now sits at the right end of the title bar instead, and keeps clear of the Notes button there too.
