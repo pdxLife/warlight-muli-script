@@ -14,7 +14,7 @@ war.app's code is minified, and each update renames most fields and methods. Whe
 |---|---|---|
 | Game notes: the place buttons (🔗) highlight a territory or bonus | `game-notes.js`, `highlightPlace()`, `canHighlightPlaces()` | `Iv`, `Qu`, `Yb.bJ`, `tTa`, territory centre `Eh`. One rename hides every place button. |
 | Team picks: "Copy *name*'s picks" while picking in a team game | `team-picks.js` | `p1`, `yv`, `oh`, `oc`, `Oa`, `qb`, `TeammateOrders.Bra`, `ac` |
-| Pick combinations after picking (button in the title bar, ticks what you got) | `pick-combinations.js`, `pickCombinationsAfter()` | `kb()`, `uc()`, `eb()`, `vd.jL`, `Fa.ug`, `Map.Ja`, `Aa`, `Va`, game `W` / `Wa` / `Qc`, history `tq` / `fD`, owner `zb` |
+| Pick combinations after picking (button in the title bar, ticks what you got) | `pick-combinations.js`, `pickCombinationsAfter()` | `kb()`, `uc()`, `eb()`, `vd.jL`, `Fa.ug`, `Map.Ja`, `Aa`, `Va`, game `W` / `Wa` / `Qc`, history `tq` / `fD`, owner `zb`; move order: GameSettings' `Mi` (0 random) |
 | Lobby pace and profiles, Quickmatch templates | `lobby.js`, `quickmatch.js` via `ujsGameData()` | Found by its `Map` field, so usually fine; check anyway. |
 
 To find a new name, download `ujs.js` and search near a string that survives minification:

@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.84.2
+
+- **Pick combinations gets the move order right in random-order games.** The picks page starts on cyclic, and the button only told it otherwise if you had opened the game's full settings first, so a game with a random move order opened as cyclic. The button now reads the move order from the game itself and always sends it.
+
 ## 3.84.1
 
 - **Send works again in the dashboard's game chat.** War.app's game chat box is now an editable box rather than a plain text field, so the panel's text never reached it: Send did nothing and the message stayed in the panel. The panel now writes into war.app's box the way war.app reads it, new lines included.
