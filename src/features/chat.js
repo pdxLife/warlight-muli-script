@@ -673,6 +673,35 @@ function insertMention(value, caret, query, name) {
     return { value: value.slice(0, query.start) + text + value.slice(caret), caret: query.start + text.length };
 }
 
+// The text around the caret in a chat box: a text field's value, or in war.app's editable chat box the
+// text node the caret is in (a name never runs across a line break or a territory link).
+function chatBoxCaret(box) {
+    if (/^(?:TEXTAREA|INPUT)$/.test(box.tagName)) {
+        return { node: null, value: box.value, caret: box.selectionStart };
+    }
+    var selection = box.ownerDocument.getSelection();
+    var node = selection && selection.rangeCount && selection.isCollapsed ? selection.anchorNode : null;
+    if (!node || node.nodeType !== 3 || !box.contains(node)) {
+        return null;
+    }
+    return { node: node, value: node.nodeValue, caret: selection.anchorOffset };
+}
+
+function setChatBoxCaret(box, at, value, caret) {
+    if (!at.node) {
+        box.value = value;
+        box.setSelectionRange(caret, caret);
+        return;
+    }
+    at.node.nodeValue = value;
+    var range = box.ownerDocument.createRange();
+    range.setStart(at.node, caret);
+    range.collapse(true);
+    var selection = box.ownerDocument.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+}
+
 // Suggests player names after "@" in war.app's chat boxes; Enter, Tab and the arrows pick a name
 // while the list is open, so a half-typed message isn't sent.
 function setupChatMentionSuggest(isChatBox, namesFor) {
@@ -707,12 +736,19 @@ function setupChatMentionSuggest(isChatBox, namesFor) {
     };
     var pick = function (name) {
         var box = state.box;
-        var next = insertMention(box.value, box.selectionStart, state.query, name);
-        box.value = next.value;
-        box.setSelectionRange(next.caret, next.caret);
-        box.dispatchEvent(new Event("input", { bubbles: true }));
-        close();
+        var at = chatBoxCaret(box);
+        if (!at) {
+            close();
+            return;
+        }
+        var next = insertMention(at.value, at.caret, state.query, name);
+        // An editable box drops a plain space at the end of a line, so the space after the name is a fixed one.
+        var value = at.node ? next.value.slice(0, next.caret - 1) + "\u00a0" + next.value.slice(next.caret) : next.value;
+        // Focusing an editable box can move its caret, so focus comes before the caret is set.
         box.focus();
+        setChatBoxCaret(box, at, value, next.caret);
+        box.dispatchEvent(new box.ownerDocument.defaultView.Event("input", { bubbles: true }));
+        close();
     };
     var render = function () {
         var list = $("#tuydMentionList");
@@ -726,7 +762,8 @@ function setupChatMentionSuggest(isChatBox, namesFor) {
         list.css({ left: rect.left + 8, top: Math.max(4, rect.top - list.outerHeight() - 4) });
     };
     var update = function (box) {
-        var query = mentionQuery(box.value, box.selectionStart);
+        var at = chatBoxCaret(box);
+        var query = at ? mentionQuery(at.value, at.caret) : null;
         var names = query ? mentionCandidates(namesFor(box), query.text, "") : [];
         if (!names.length) {
             close();

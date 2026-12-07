@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.84.0
+// @version 3.84.1
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.84.0';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.84.1';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -2500,6 +2500,35 @@ function insertMention(value, caret, query, name) {
     return { value: value.slice(0, query.start) + text + value.slice(caret), caret: query.start + text.length };
 }
 
+// The text around the caret in a chat box: a text field's value, or in war.app's editable chat box the
+// text node the caret is in (a name never runs across a line break or a territory link).
+function chatBoxCaret(box) {
+    if (/^(?:TEXTAREA|INPUT)$/.test(box.tagName)) {
+        return { node: null, value: box.value, caret: box.selectionStart };
+    }
+    var selection = box.ownerDocument.getSelection();
+    var node = selection && selection.rangeCount && selection.isCollapsed ? selection.anchorNode : null;
+    if (!node || node.nodeType !== 3 || !box.contains(node)) {
+        return null;
+    }
+    return { node: node, value: node.nodeValue, caret: selection.anchorOffset };
+}
+
+function setChatBoxCaret(box, at, value, caret) {
+    if (!at.node) {
+        box.value = value;
+        box.setSelectionRange(caret, caret);
+        return;
+    }
+    at.node.nodeValue = value;
+    var range = box.ownerDocument.createRange();
+    range.setStart(at.node, caret);
+    range.collapse(true);
+    var selection = box.ownerDocument.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+}
+
 // Suggests player names after "@" in war.app's chat boxes; Enter, Tab and the arrows pick a name
 // while the list is open, so a half-typed message isn't sent.
 function setupChatMentionSuggest(isChatBox, namesFor) {
@@ -2534,12 +2563,19 @@ function setupChatMentionSuggest(isChatBox, namesFor) {
     };
     var pick = function (name) {
         var box = state.box;
-        var next = insertMention(box.value, box.selectionStart, state.query, name);
-        box.value = next.value;
-        box.setSelectionRange(next.caret, next.caret);
-        box.dispatchEvent(new Event("input", { bubbles: true }));
-        close();
+        var at = chatBoxCaret(box);
+        if (!at) {
+            close();
+            return;
+        }
+        var next = insertMention(at.value, at.caret, state.query, name);
+        // An editable box drops a plain space at the end of a line, so the space after the name is a fixed one.
+        var value = at.node ? next.value.slice(0, next.caret - 1) + "\u00a0" + next.value.slice(next.caret) : next.value;
+        // Focusing an editable box can move its caret, so focus comes before the caret is set.
         box.focus();
+        setChatBoxCaret(box, at, value, next.caret);
+        box.dispatchEvent(new box.ownerDocument.defaultView.Event("input", { bubbles: true }));
+        close();
     };
     var render = function () {
         var list = $("#tuydMentionList");
@@ -2553,7 +2589,8 @@ function setupChatMentionSuggest(isChatBox, namesFor) {
         list.css({ left: rect.left + 8, top: Math.max(4, rect.top - list.outerHeight() - 4) });
     };
     var update = function (box) {
-        var query = mentionQuery(box.value, box.selectionStart);
+        var at = chatBoxCaret(box);
+        var query = at ? mentionQuery(at.value, at.caret) : null;
         var names = query ? mentionCandidates(namesFor(box), query.text, "") : [];
         if (!names.length) {
             close();
@@ -6274,6 +6311,28 @@ function renderGameChatMessages(messages, muted, limit, hasOlder) {
     }).join("");
 }
 
+// war.app's game chat box is an editable div it reads node by node, text and <br> for a new line;
+// a plain text box before that.
+function setChatBoxText(box, text) {
+    if (/^(?:TEXTAREA|INPUT)$/.test(box.tagName)) {
+        box.value = text;
+        return;
+    }
+    while (box.firstChild) {
+        box.removeChild(box.firstChild);
+    }
+    text.split("\n").forEach(function (line, i) {
+        if (i) {
+            box.appendChild(box.ownerDocument.createElement("br"));
+        }
+        box.appendChild(box.ownerDocument.createTextNode(line));
+    });
+}
+
+function chatBoxText(box) {
+    return /^(?:TEXTAREA|INPUT)$/.test(box.tagName) ? box.value : box.textContent;
+}
+
 // A game's chat on the dashboard: the game loads in a hidden frame, its chat is opened there, and the
 // panel shows that chat and writes through the game's own chat box and Send button. war.app sends a
 // game's chat only over the game's own connection, so there's nothing lighter to load.
@@ -6591,7 +6650,7 @@ function setupDashboardGameChat() {
             status("Couldn't find the game's chat box. Open the game to write.");
             return;
         }
-        input.value = text;
+        setChatBoxText(input, text);
         input.dispatchEvent(new frame.contentWindow.Event("input", { bubbles: true }));
         query("#ujs_SendChatButton" + suffix + "_btn").trigger("click");
         box.prop("disabled", true);
@@ -6601,7 +6660,7 @@ function setupDashboardGameChat() {
                 clearInterval(check);
                 return;
             }
-            if (!input.value) {
+            if (!chatBoxText(input).trim()) {
                 clearInterval(check);
                 box.val("").prop("disabled", false).focus();
                 status("");
