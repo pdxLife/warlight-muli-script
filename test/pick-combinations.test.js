@@ -5,13 +5,16 @@ const { createDom, load, domGlobals } = require("./harness");
 const PICK_TOOL_URL = "https://pdxlife.github.io/wl-tools/picks/";
 const FUNCTIONS = ["pickCombinationsPicks", "pickCombinationsGame", "pickCombinationsStarts", "pickCombinationsSettings", "pickCombinationsUrl",
     "ujsClassName", "ujsMember", "ujsTurn", "ujsLiveGame", "pickCombinationsAfter", "pickCombinationsStartingTerritories", "pickCombinationsLoadHistory",
-    "pickCombinationsGot", "pickCombinationsRemember", "pickCombinationsRemembered", "pickCombinationsRequestPicks", "pickCombinationsBarSpot"];
+    "pickCombinationsGot", "pickCombinationsRemember", "pickCombinationsRemembered", "pickCombinationsRequestPicks", "pickCombinationsBarSpot",
+    "pickCombinationsMoveOrder"];
 
 // Mirrors war.app's Orders list while picking: one ujs_OrdersListItem per pick, its number label hidden.
 const orderItem = (n, number, label) => `<div id="ujs_OrdersListItem${n ? "_" + n : ""}" class="ujsGameObject ujsPCH">`
     + `<a id="ujs_OrdersListItem${n ? "_" + n : ""}_pch" class="btn ujsInner"></a>`
     + `<div id="ujs_NumberLabel${n ? "_" + n : ""}" class="ujsGameObject ujsText"><div id="ujs_NumberLabel${n ? "_" + n : ""}_tmp" class="ujsInner ujsTextInner">${number}</div></div>`
     + `<div id="ujs_Label_${n + 2}" class="ujsGameObject ujsText"><div id="ujs_Label_${n + 2}_tmp" class="ujsInner ujsTextInner">${label}</div></div></div>`;
+const ujsObject = (className, fields) => Object.assign(Object.create({ va: { aa: className } }), fields);
+
 const orders = (items) => `<div id="ujs_OrdersListItemContents">${items.join("")}</div>`;
 
 // Mirrors war.app's Players panel: one ujs_PlayersSummaryTeam per team, all players in one when there are no teams.
@@ -94,6 +97,25 @@ test("the link carries the picks, game, starts and settings after #", () => {
     assert.equal(bare, PICK_TOOL_URL);
 });
 
+test("a random move order goes in the link as m=r, since the picks page starts on cyclic", () => {
+    const { ctx } = setup("");
+    const hash = (read) => new URLSearchParams(ctx.pickCombinationsUrl({ picks: ["Leeds"], game: "1v1", starts: 3, settings: null, ...read }).split("#")[1]);
+    assert.equal(hash({ moveOrder: "random" }).get("m"), "r");
+    assert.equal(hash({ moveOrder: "cyclic" }).has("m"), false);
+    assert.equal(hash({}).has("m"), false);
+});
+
+test("the move order comes from war.app's game settings: 0 random, 1 cycle, 2 no-luck cycle", () => {
+    const { ctx } = setup("");
+    const hooks = (order) => ({ xa: ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", { Fa: ujsObject("warlight.shared.GameSettings", { Mi: order }) }) });
+    assert.equal(ctx.pickCombinationsMoveOrder(hooks(0)), "random");
+    assert.equal(ctx.pickCombinationsMoveOrder(hooks(1)), "cyclic");
+    assert.equal(ctx.pickCombinationsMoveOrder(hooks(2)), "cyclic");
+    assert.equal(ctx.pickCombinationsMoveOrder(hooks(undefined)), null, "renamed by a war.app update");
+    assert.equal(ctx.pickCombinationsMoveOrder({}), null);
+    assert.equal(ctx.pickCombinationsMoveOrder(undefined), null);
+});
+
 test("the link carries the picks you got after the picks, joined with -, and no got when there are none", () => {
     const { ctx } = setup("");
     const hash = (read) => new URLSearchParams(ctx.pickCombinationsUrl(read).split("#")[1]);
@@ -113,8 +135,6 @@ test("the picks you got are their positions in your pick list; starts not on it 
     const long = Array.from({ length: 18 }, (_, i) => i + 1);
     assert.deepEqual(got(long, [2, 16, 17, 18]), [2, 16], "the picks page reads positions up to 16");
 });
-
-const ujsObject = (className, fields) => Object.assign(Object.create({ va: { aa: className } }), fields);
 
 test("past picking, the button sits in the game's title bar, ending where it's told, only where it clears what's before it", () => {
     const { ctx } = setup("");

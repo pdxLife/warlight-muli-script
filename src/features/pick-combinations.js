@@ -88,6 +88,9 @@ function pickCombinationsUrl(read) {
             return name.replace(/\|/g, "");
         }).join("|")));
     }
+    if (read.moveOrder === "random") {
+        parts.push("m=r");
+    }
     if (read.got && read.got.length) {
         parts.push("got=" + read.got.join("-"));
     }
@@ -95,6 +98,17 @@ function pickCombinationsUrl(read) {
         parts.push("settings=" + encodeURIComponent(read.settings));
     }
     return PICK_TOOL_URL + (parts.length ? "#" + parts.join("&") : "");
+}
+
+// GameSettings' MoveOrder (Mi, a minified name): 0 random, 1 cycle, 2 no-luck cycle.
+function pickCombinationsMoveOrder(hooks) {
+    try {
+        var settings = ujsMember(ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks"), "warlight.shared.GameSettings");
+        var order = settings ? settings.Mi : null;
+        return order === 0 ? "random" : order === 1 || order === 2 ? "cyclic" : null;
+    } catch (e) {
+        return null;
+    }
 }
 
 // After a manual distribution: you, the game, your committed picks in their order (LatestGameInfo's jL, territory
@@ -344,7 +358,7 @@ function setupPickCombinations() {
         button.attr("title", (picking
             ? "Open your picks in Pick combinations (pdxlife.github.io/wl-tools), which shows what you can end up with and what it tells you. "
             : "Open your picks and the ones you got in Pick combinations (pdxlife.github.io/wl-tools), which shows what that tells you about the pick order. ")
-            + (stored ? "This game's settings go too." : "Open Game → Game Settings → Show Full Settings first to send the move order too.") + " (Muli's Userscript)");
+            + (stored ? "This game's settings go too." : pickCombinationsMoveOrder(window.UJS_Hooks) ? "The move order goes too." : "Open Game → Game Settings → Show Full Settings first to send the move order too.") + " (Muli's Userscript)");
         button.toggleClass("tuydPickCombinationsBar", !picking);
         var spot = picking ? { left: Math.round(picking.left), top: Math.round(picking.bottom + 6) } : barSpot(button);
         if (!spot) {
@@ -399,7 +413,7 @@ function setupPickCombinations() {
     };
     var open = function (event) {
         event.preventDefault();
-        var read = { game: pickCombinationsGame(ujsElement("PlayersSummary")), settings: storedSettings() };
+        var read = { game: pickCombinationsGame(ujsElement("PlayersSummary")), settings: storedSettings(), moveOrder: pickCombinationsMoveOrder(window.UJS_Hooks) };
         var after = pickCombinationsAfter(window.UJS_Hooks);
         if (!after) {
             read.picks = pickCombinationsPicks(ujsElement("OrdersListItemContents"));
