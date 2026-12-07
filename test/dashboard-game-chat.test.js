@@ -137,3 +137,21 @@ test("the script's hidden copy of a game plays no sounds", async () => {
     intervals[0]();
     assert.equal(muted, 2, "and kept muted, in case war.app turns it back on");
 });
+
+// war.app's game chat box is now an editable div that it reads node by node: text, and <br> for a new line.
+test("a message goes into war.app's chat box the way war.app reads it back, and an emptied box means it was sent", () => {
+    const { dom, $ } = createDom(`<div id="ujs_SendChatInput_input" class="ujsInner ujsInputField ujsLinkInput" contenteditable="true"></div><textarea id="old"></textarea>`);
+    const ctx = load(["setChatBoxText", "chatBoxText"], domGlobals(dom, $));
+    const box = dom.window.document.getElementById("ujs_SendChatInput_input");
+    ctx.setChatBoxText(box, "I am Manchester United & Ajax fan\n<b>gg</b>");
+    assert.equal(box.childNodes.length, 3);
+    assert.equal(box.childNodes[1].nodeName, "BR");
+    assert.equal(box.querySelector("b"), null, "the text stays text");
+    assert.equal(ctx.chatBoxText(box), "I am Manchester United & Ajax fan<b>gg</b>");
+    box.innerHTML = "<br>";
+    assert.equal(ctx.chatBoxText(box), "");
+    const old = dom.window.document.getElementById("old");
+    ctx.setChatBoxText(old, "hi");
+    assert.equal(old.value, "hi");
+    assert.equal(ctx.chatBoxText(old), "hi");
+});

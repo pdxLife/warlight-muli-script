@@ -86,6 +86,28 @@ function renderGameChatMessages(messages, muted, limit, hasOlder) {
     }).join("");
 }
 
+// war.app's game chat box is an editable div it reads node by node, text and <br> for a new line;
+// a plain text box before that.
+function setChatBoxText(box, text) {
+    if (/^(?:TEXTAREA|INPUT)$/.test(box.tagName)) {
+        box.value = text;
+        return;
+    }
+    while (box.firstChild) {
+        box.removeChild(box.firstChild);
+    }
+    text.split("\n").forEach(function (line, i) {
+        if (i) {
+            box.appendChild(box.ownerDocument.createElement("br"));
+        }
+        box.appendChild(box.ownerDocument.createTextNode(line));
+    });
+}
+
+function chatBoxText(box) {
+    return /^(?:TEXTAREA|INPUT)$/.test(box.tagName) ? box.value : box.textContent;
+}
+
 // A game's chat on the dashboard: the game loads in a hidden frame, its chat is opened there, and the
 // panel shows that chat and writes through the game's own chat box and Send button. war.app sends a
 // game's chat only over the game's own connection, so there's nothing lighter to load.
@@ -403,7 +425,7 @@ function setupDashboardGameChat() {
             status("Couldn't find the game's chat box. Open the game to write.");
             return;
         }
-        input.value = text;
+        setChatBoxText(input, text);
         input.dispatchEvent(new frame.contentWindow.Event("input", { bubbles: true }));
         query("#ujs_SendChatButton" + suffix + "_btn").trigger("click");
         box.prop("disabled", true);
@@ -413,7 +435,7 @@ function setupDashboardGameChat() {
                 clearInterval(check);
                 return;
             }
-            if (!input.value) {
+            if (!chatBoxText(input).trim()) {
                 clearInterval(check);
                 box.val("").prop("disabled", false).focus();
                 status("");

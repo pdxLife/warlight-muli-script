@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.84.1
+
+- **Send works again in the dashboard's game chat.** War.app's game chat box is now an editable box rather than a plain text field, so the panel's text never reached it: Send did nothing and the message stayed in the panel. The panel now writes into war.app's box the way war.app reads it, new lines included.
+- **The @ name list works again in game chat.** It read the text and caret of a plain text field, so in war.app's new chat box typing @ showed nothing. It now reads them from the editable box, and the picked name goes in where you're typing.
+
 ## 3.84.0
 
 - **The My Games / Open Games / Past Games tabs line up with the games box.** With the scrollable dashboard, the tabs started about 11px left of the box under them, because their row lacked the padding war.app gives the games row. They now start at the box's left edge, and the row's right end matches the box too, so Chat and Refresh line up even before 3.83.4's fix.

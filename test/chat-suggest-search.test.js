@@ -25,7 +25,7 @@ test("puts the picked name in place of what was typed", () => {
 
 function setupSuggest(names) {
     const { dom, $ } = createDom(`<textarea id="ujs_SendChatText_3_input"></textarea><textarea id="other"></textarea>`, "https://war.app/MultiPlayer?ChatRoom=1");
-    const ctx = load(["mentionQuery", "mentionCandidates", "insertMention", "setupChatMentionSuggest"], {
+    const ctx = load(["mentionQuery", "mentionCandidates", "insertMention", "chatBoxCaret", "setChatBoxCaret", "setupChatMentionSuggest"], {
         ...domGlobals(dom, $),
         Event: dom.window.Event,
         addCSS: () => { },
@@ -59,6 +59,45 @@ test("typing @ shows names; Tab or Enter picks one, and that Enter doesn't reach
     type("plain text");
     assert.equal(key("Enter").defaultPrevented, false, "without the list, Enter is war.app's");
     assert.equal(reached, 1);
+});
+
+// war.app's game chat box is now an editable div: text nodes, the caret in the page's selection.
+test("in war.app's editable chat box, @ shows names and the pick goes in at the caret", () => {
+    const { dom, $ } = createDom(`<div id="ujs_SendChatInput_input" contenteditable="true"></div>`, "https://war.app/MultiPlayer?GameID=1");
+    const ctx = load(["mentionQuery", "mentionCandidates", "insertMention", "chatBoxCaret", "setChatBoxCaret", "setupChatMentionSuggest"], {
+        ...domGlobals(dom, $),
+        Event: dom.window.Event,
+        addCSS: () => { },
+        setTimeout: () => 1
+    });
+    ctx.setupChatMentionSuggest((el) => !!el && /^ujs_SendChatInput(?:_\d+)?_input$/.test(el.id), () => ["Kitty Hawk", "Arsene Wenger"]);
+    const doc = dom.window.document;
+    const box = doc.getElementById("ujs_SendChatInput_input");
+    const type = (before, after = "") => {
+        box.textContent = "";
+        const node = doc.createTextNode(before + after);
+        box.appendChild(doc.createElement("br"));
+        box.insertBefore(node, box.firstChild);
+        const range = doc.createRange();
+        range.setStart(node, before.length);
+        range.collapse(true);
+        doc.getSelection().removeAllRanges();
+        doc.getSelection().addRange(range);
+        box.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    };
+    let inputs = 0;
+    box.addEventListener("input", () => inputs++);
+    type("hi @ar", " and more");
+    assert.deepEqual(Array.from($("#tuydMentionList div").map((i, e) => $(e).text()).get()), ["Arsene Wenger"]);
+    inputs = 0;
+    box.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    assert.equal(box.textContent, "hi @Arsene Wenger\u00a0 and more");
+    assert.equal(box.childNodes[1].nodeName, "BR", "the rest of the box is left alone");
+    const sel = doc.getSelection();
+    assert.equal(sel.anchorNode === box.firstChild, true, "the caret is right after the name");
+    assert.equal(sel.anchorOffset, "hi @Arsene Wenger\u00a0".length);
+    assert.equal(inputs, 1, "war.app hears about the change");
+    assert.equal($("#tuydMentionList").length, 0);
 });
 
 test("Escape closes the list, and other boxes get no suggestions", () => {
