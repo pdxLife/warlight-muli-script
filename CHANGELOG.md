@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.85.0
+
+- **A Map button for your picks.** In games with manual distribution, a **Map** button now sits right of Pick combinations, while you pick and afterwards. It opens the [map planner](https://pdxlife.github.io/wl-tools/map/) with the game's map already loaded. The territories you can pick, the wastelands with their armies, the armies on the other neutrals and your pick list are all marked, so you can number picks, add notes and draw arrows on a clean map. Once picks are handed out, it still shows the territories you could pick, and asks war.app for your pick list as Pick combinations does. A map the planner doesn't have yet opens with a note saying so. Settings menu → Games → "Map button for your picks" (on unless you turn it off).
+
 ## 3.84.2
 
 - **Pick combinations gets the move order right in random-order games.** The picks page starts on cyclic, and the button only told it otherwise if you had opened the game's full settings first, so a game with a random move order opened as cyclic. The button now reads the move order from the game itself and always sends it.
