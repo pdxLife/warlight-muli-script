@@ -101,8 +101,17 @@ function pickMapHistoryStanding(history) {
     return key === null ? null : standings.Aa(key);
 }
 
+// The map page keeps each game's plan (notes, arrows, pick order) for a week by this ID.
+function pickMapGameId(href) {
+    var match = /[?&]GameID=(\d+)/i.exec(href || "");
+    return match ? match[1] : null;
+}
+
 function pickMapUrl(read) {
     var parts = ["m=" + read.map];
+    if (/^\d+$/.test(read.gameId || "")) {
+        parts.push("gid=" + read.gameId);
+    }
     var standing = read.standing;
     if (read.game) {
         parts.push("g=" + read.game);
@@ -134,7 +143,7 @@ function setupPickMap() {
     var open = function (event) {
         event.preventDefault();
         var hooks = window.UJS_Hooks;
-        var read = { map: pickMapId(hooks), game: pickCombinationsGame(ujsElement("PlayersSummary")) };
+        var read = { map: pickMapId(hooks), gameId: pickMapGameId(location.href), game: pickCombinationsGame(ujsElement("PlayersSummary")) };
         if (!read.map) {
             return;
         }

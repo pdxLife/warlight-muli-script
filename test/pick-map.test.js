@@ -4,7 +4,7 @@ const { load } = require("./harness");
 
 const PICK_MAP_URL = "https://pdxlife.github.io/wl-tools/map/";
 const FUNCTIONS = ["ujsClassName", "ujsMember", "ujsDictionaryOf", "ujsOnlyValue", "pickMapId", "pickMapTerritoryIds", "pickMapIds",
-    "pickMapMostCommon", "pickMapStanding", "pickMapHistoryStanding", "pickMapUrl"];
+    "pickMapMostCommon", "pickMapStanding", "pickMapHistoryStanding", "pickMapUrl", "pickMapGameId"];
 const setup = () => load(FUNCTIONS, { PICK_MAP_URL });
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
@@ -80,12 +80,20 @@ test("past picking, the standing while picking is read from the history, else th
     assert.equal(ctx.pickMapHistoryStanding({}), null);
 });
 
-test("the link carries the map, the game, the standing and your picks after #, as the map page reads them", () => {
+test("the link carries the map, the game ID, the game, the standing and your picks after #, as the map page reads them", () => {
     const ctx = setup();
-    const read = { map: 7224, game: "1v1", starts: 3, picks: [], standing: ctx.pickMapStanding(picking()) };
-    assert.equal(ctx.pickMapUrl(read), PICK_MAP_URL + "#m=7224&g=1v1&s=3&na=2&wa=10&w=9-31-32-79-110-123-153&pk=3-21-27-28-29-34-35-42-50-59-76-78-81-82-83-93-100-103-119-152-155-156");
+    const read = { map: 7224, gameId: "45879467", game: "1v1", starts: 3, picks: [], standing: ctx.pickMapStanding(picking()) };
+    assert.equal(ctx.pickMapUrl(read), PICK_MAP_URL + "#m=7224&gid=45879467&g=1v1&s=3&na=2&wa=10&w=9-31-32-79-110-123-153&pk=3-21-27-28-29-34-35-42-50-59-76-78-81-82-83-93-100-103-119-152-155-156");
     const hash = new URLSearchParams(ctx.pickMapUrl({ ...read, picks: [59, 41, 13] }).split("#")[1]);
     assert.equal(hash.get("p"), "59-41-13");
-    assert.equal(ctx.pickMapUrl({ map: 7224, game: "2v2", starts: 4, picks: [59, 41], standing: null }), PICK_MAP_URL + "#m=7224&g=2v2&s=4&p=59-41", "no standing found");
-    assert.equal(ctx.pickMapUrl({ map: 15141, game: null, starts: null, picks: [], standing: null }), PICK_MAP_URL + "#m=15141");
+    assert.equal(ctx.pickMapUrl({ map: 7224, gameId: "45879467", game: "2v2", starts: 4, picks: [59, 41], standing: null }), PICK_MAP_URL + "#m=7224&gid=45879467&g=2v2&s=4&p=59-41", "no standing found");
+    assert.equal(ctx.pickMapUrl({ map: 15141, gameId: "45839347", game: null, starts: null, picks: [], standing: null }), PICK_MAP_URL + "#m=15141&gid=45839347");
+    assert.equal(ctx.pickMapUrl({ map: 15141, gameId: "45839347&x=1", picks: [], standing: null }), PICK_MAP_URL + "#m=15141", "only a number goes in as gid");
+});
+
+test("the game ID comes from the game's address", () => {
+    const ctx = setup();
+    assert.equal(ctx.pickMapGameId("https://war.app/MultiPlayer?GameID=45879467"), "45879467");
+    assert.equal(ctx.pickMapGameId("https://war.app/MultiPlayer?a=1&gameid=45839347#x"), "45839347");
+    assert.equal(ctx.pickMapGameId("https://war.app/MultiPlayer/"), null);
 });
