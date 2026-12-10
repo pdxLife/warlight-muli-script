@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.85.1
+
+- **The map planner keeps your plan for each game.** The Map button now also sends the game's ID. The planner keeps your notes, arrows and pick order for that game for 7 days, in your browser, so clicking Map again in the same game brings your plan back. The wastelands, territories to pick and armies still come fresh from the game.
+
 ## 3.85.0
 
 - **A Map button for your picks.** In games with manual distribution, a **Map** button now sits right of Pick combinations, while you pick and afterwards. It opens the [map planner](https://pdxlife.github.io/wl-tools/map/) with the game's map already loaded. The territories you can pick, the wastelands with their armies, the armies on the other neutrals and your pick list are all marked, so you can number picks, add notes and draw arrows on a clean map. Once picks are handed out, it still shows the territories you could pick, and asks war.app for your pick list as Pick combinations does. A map the planner doesn't have yet opens with a note saying so. Settings menu → Games → "Map button for your picks" (on unless you turn it off).
