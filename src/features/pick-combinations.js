@@ -304,84 +304,94 @@ function pickCombinationsBarSpot(bar, end, before, width, height) {
     return left < before + 12 ? null : { left: left, top: Math.round(bar.top + (bar.height - height) / 2) };
 }
 
-// A button under war.app's Distributing box while you pick. Once picks are handed out it sits in the title bar left of the clocks,
-// or at the bar's end once the game is over and they're gone, and left of the Orders panel when the window is too narrow for that.
-// The game's settings go along once you've opened its Settings window in this tab; they're kept per game, since the
-// window is gone once closed.
-function setupPickCombinations() {
+// The buttons for a game's picks (Pick combinations, Map) sit side by side: under war.app's Distributing box while you
+// pick. Once picks are handed out they sit in the title bar left of the clocks, or at the bar's end once the game is
+// over and they're gone, and left of the Orders panel when the window is too narrow for that. Each entry has an id,
+// an order, create() for its button and update(button, picking), run every second with an empty button while hidden.
+var pickButtons = [];
+
+function addPickButton(entry) {
+    pickButtons.push(entry);
+    pickButtons.sort(function (a, b) {
+        return a.order - b.order;
+    });
+    if (pickButtons.length > 1) {
+        return;
+    }
     addCSS(`
-        #tuydPickCombinations {
+        #tuydPickButtons {
             position: fixed;
             z-index: 50;
+            display: flex;
+            gap: 6px;
+            width: max-content;
             pointer-events: auto;
+        }
+        #tuydPickButtons .btn {
+            flex: none;
+            white-space: nowrap;
             transition: none;
         }
-        #tuydPickCombinations.tuydPickCombinationsBar {
+        #tuydPickButtons.tuydPickButtonsBar .btn {
             padding: 0 8px;
             font-size: 13px;
             line-height: 22px;
         }
     `);
+    setInterval(placePickButtons, 1000);
+}
+
+function placePickButtons() {
     var shownRect = function (element) {
         return element && shownUjsElement(element) ? element.getBoundingClientRect() : null;
     };
-    var update = function () {
-        var dialog = ujsElement("SettingsDialog");
-        var settings = dialog && shownUjsElement(dialog) ? pickCombinationsSettings(dialog) : null;
-        if (settings && settings.text) {
-            try {
-                sessionStorage.setItem("tuydPickSettings_" + settings.gameId, settings.text);
-            } catch (e) {
-                log("Couldn't keep the game's settings for Pick combinations: " + e);
-            }
-        }
-        var box = ujsElement("PickingContainer", "_img");
-        var hint = ujsElement("PicksBalloon");
-        var button = $("#tuydPickCombinations");
-        var picking = box && shownUjsElement(box) && hint && shownUjsElement(hint) && pickCombinationsStarts($(hint).text()) !== null
-            ? box.getBoundingClientRect() : null;
-        if (picking) {
-            rememberPicks();
-        }
-        if (picking ? picking.width <= 0 : !pickCombinationsAfter(window.UJS_Hooks)) {
-            button.remove();
-            return;
-        }
-        if (!button.length) {
-            button = $('<a href="#" id="tuydPickCombinations" class="btn btn-primary btn-sm">Pick combinations</a>').appendTo("body");
-            button.on("pointerdown mousedown touchstart", function (event) {
-                event.stopPropagation();
-            });
-            button.on("click", open);
-        }
-        var stored = storedSettings();
-        button.attr("title", (picking
-            ? "Open your picks in Pick combinations (pdxlife.github.io/wl-tools), which shows what you can end up with and what it tells you. "
-            : "Open your picks and the ones you got in Pick combinations (pdxlife.github.io/wl-tools), which shows what that tells you about the pick order. ")
-            + (stored ? "This game's settings go too." : pickCombinationsMoveOrder(window.UJS_Hooks) ? "The move order goes too." : "Open Game → Game Settings → Show Full Settings first to send the move order too.") + " (Muli's Userscript)");
-        button.toggleClass("tuydPickCombinationsBar", !picking);
-        var spot = picking ? { left: Math.round(picking.left), top: Math.round(picking.bottom + 6) } : barSpot(button);
-        if (!spot) {
-            button.removeClass("tuydPickCombinationsBar");
-            spot = teamPicksSpot(shownRect(ujsElement("OrdersList", "_pch")), button.outerWidth());
-        }
-        if (!spot) {
-            button.remove();
-            return;
-        }
-        button.css(spot);
-    };
-    var barSpot = function (button) {
+    var box = ujsElement("PickingContainer", "_img");
+    var hint = ujsElement("PicksBalloon");
+    var picking = box && shownUjsElement(box) && hint && shownUjsElement(hint) && pickCombinationsStarts($(hint).text()) !== null
+        ? box.getBoundingClientRect() : null;
+    var shown = picking ? picking.width > 0 : !!pickCombinationsAfter(window.UJS_Hooks);
+    var group = $("#tuydPickButtons");
+    if (!shown) {
+        group.remove();
+    } else if (!group.length) {
+        group = $('<div id="tuydPickButtons"></div>').appendTo("body");
+        group.on("pointerdown mousedown touchstart", function (event) {
+            event.stopPropagation();
+        });
+        pickButtons.forEach(function (entry) {
+            entry.create().appendTo(group);
+        });
+    }
+    pickButtons.forEach(function (entry) {
+        entry.update($("#" + entry.id), picking);
+    });
+    if (!shown) {
+        return;
+    }
+    group.toggleClass("tuydPickButtonsBar", !picking);
+    var spot = picking ? { left: Math.round(picking.left), top: Math.round(picking.bottom + 6) } : null;
+    if (!picking) {
         var title = gameTitleBarRects();
-        if (!title) {
-            return null;
-        }
         var clocks = shownRect(ujsElement("ClockContainer", "_img"));
         var notes = $("#tuydGameNotesBtn").filter(":visible")[0];
         var notesRect = notes ? notes.getBoundingClientRect() : null;
-        var before = notesRect && notesRect.top < title.bar.bottom && notesRect.bottom > title.bar.top ? Math.max(title.after.right, notesRect.right) : title.after.right;
-        return pickCombinationsBarSpot(title.bar, clocks && clocks.width > 0 ? clocks.left - 12 : title.bar.right - 8, before, button.outerWidth(), button.outerHeight());
-    };
+        var before = title && notesRect && notesRect.top < title.bar.bottom && notesRect.bottom > title.bar.top ? Math.max(title.after.right, notesRect.right) : title && title.after.right;
+        spot = title ? pickCombinationsBarSpot(title.bar, clocks && clocks.width > 0 ? clocks.left - 12 : title.bar.right - 8, before, group.outerWidth(), group.outerHeight()) : null;
+    }
+    if (!spot) {
+        group.removeClass("tuydPickButtonsBar");
+        spot = teamPicksSpot(shownRect(ujsElement("OrdersList", "_pch")), group.outerWidth());
+    }
+    if (!spot) {
+        group.remove();
+        return;
+    }
+    group.css(spot);
+}
+
+// The game's settings go along once you've opened its Settings window in this tab; they're kept per game, since the
+// window is gone once closed.
+function setupPickCombinations() {
     var rememberPicks = function () {
         var match = /[?&]GameID=(\d+)/i.exec(location.href);
         if (!match) {
@@ -451,5 +461,33 @@ function setupPickCombinations() {
             withPicks(ids ? ids.map(after.nameOf) : null);
         });
     };
-    setInterval(update, 1000);
+    addPickButton({
+        id: "tuydPickCombinations",
+        order: 1,
+        create: function () {
+            return $('<a href="#" id="tuydPickCombinations" class="btn btn-primary btn-sm">Pick combinations</a>').on("click", open);
+        },
+        update: function (button, picking) {
+            var dialog = ujsElement("SettingsDialog");
+            var settings = dialog && shownUjsElement(dialog) ? pickCombinationsSettings(dialog) : null;
+            if (settings && settings.text) {
+                try {
+                    sessionStorage.setItem("tuydPickSettings_" + settings.gameId, settings.text);
+                } catch (e) {
+                    log("Couldn't keep the game's settings for Pick combinations: " + e);
+                }
+            }
+            if (picking) {
+                rememberPicks();
+            }
+            if (!button.length) {
+                return;
+            }
+            var stored = storedSettings();
+            button.attr("title", (picking
+                ? "Open your picks in Pick combinations (pdxlife.github.io/wl-tools), which shows what you can end up with and what it tells you. "
+                : "Open your picks and the ones you got in Pick combinations (pdxlife.github.io/wl-tools), which shows what that tells you about the pick order. ")
+                + (stored ? "This game's settings go too." : pickCombinationsMoveOrder(window.UJS_Hooks) ? "The move order goes too." : "Open Game → Game Settings → Show Full Settings first to send the move order too.") + " (Muli's Userscript)");
+        }
+    });
 }

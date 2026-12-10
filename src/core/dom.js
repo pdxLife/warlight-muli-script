@@ -63,6 +63,35 @@ function ujsMember(owner, className) {
     return null;
 }
 
+// war.app's dictionaries list their keys in keys and give a value with Aa(key): the one in owner whose values are valueClass.
+function ujsDictionaryOf(owner, valueClass) {
+    if (!owner || typeof owner !== "object") {
+        return null;
+    }
+    for (var key in owner) {
+        var value;
+        try {
+            value = owner[key];
+            if (value && ujsClassName(value) === "system.collections.generic.Dictionary" && Array.isArray(value.keys) && value.keys.length
+                && typeof value.Aa === "function" && ujsClassName(value.Aa(value.keys[0])) === valueClass) {
+                return value;
+            }
+        } catch (e) {
+            continue;
+        }
+    }
+    return null;
+}
+
+// The value of an object's only field of a type (typeof), found by shape rather than by its minified name; null when
+// there's none or more than one.
+function ujsOnlyValue(value, type) {
+    var found = value && typeof value === "object" ? Object.keys(value).filter(function (key) {
+        return typeof value[key] === type;
+    }) : [];
+    return found.length === 1 ? value[found[0]] : null;
+}
+
 function shownUjsElement(element) {
     var body = element && element.ownerDocument ? element.ownerDocument.body : document.body;
     for (; element && element !== body; element = element.parentElement) {

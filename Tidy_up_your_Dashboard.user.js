@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.84.2
+// @version 3.85.0
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.84.2';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.85.0';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -28,6 +28,7 @@ var TURN_CHECK_INTERVAL = 5 * 60 * 1000;
 var AWP_SITE = "https://awp.wl-stats.com";
 var CUSTOM_SITE = "https://custom.wl-stats.com";
 var PICK_TOOL_URL = "https://pdxlife.github.io/wl-tools/picks/";
+var PICK_MAP_URL = "https://pdxlife.github.io/wl-tools/map/";
 var PICK_LISTS_KEY = "tidyUpYourDashboard.pickLists";
 var WL_STATS_CACHE_MS = 60 * 60 * 1000;
 var SERIES_CACHE_MS = 10 * 60 * 1000;
@@ -404,6 +405,35 @@ function ujsMember(owner, className) {
     return null;
 }
 
+// war.app's dictionaries list their keys in keys and give a value with Aa(key): the one in owner whose values are valueClass.
+function ujsDictionaryOf(owner, valueClass) {
+    if (!owner || typeof owner !== "object") {
+        return null;
+    }
+    for (var key in owner) {
+        var value;
+        try {
+            value = owner[key];
+            if (value && ujsClassName(value) === "system.collections.generic.Dictionary" && Array.isArray(value.keys) && value.keys.length
+                && typeof value.Aa === "function" && ujsClassName(value.Aa(value.keys[0])) === valueClass) {
+                return value;
+            }
+        } catch (e) {
+            continue;
+        }
+    }
+    return null;
+}
+
+// The value of an object's only field of a type (typeof), found by shape rather than by its minified name; null when
+// there's none or more than one.
+function ujsOnlyValue(value, type) {
+    var found = value && typeof value === "object" ? Object.keys(value).filter(function (key) {
+        return typeof value[key] === type;
+    }) : [];
+    return found.length === 1 ? value[found[0]] : null;
+}
+
 function shownUjsElement(element) {
     var body = element && element.ownerDocument ? element.ownerDocument.body : document.body;
     for (; element && element !== body; element = element.parentElement) {
@@ -768,6 +798,7 @@ function mainFeatures() {
         { name: "Notes in games", section: "Games", match: pageCanOpenGame, run: setupGameNotes },
         { name: "Copy a teammate's picks", section: "Games", match: pageCanOpenGame, run: setupTeamPicksCopy },
         { name: "Pick combinations button while picking", section: "Games", match: pageCanOpenGame, run: setupPickCombinations },
+        { name: "Map button for your picks", section: "Games", match: pageCanOpenGame, run: setupPickMap },
         { name: "Alt-click a chat message to react", match: pageCanOpenGame, run: function () { readSettingValue('chatAltClickReact', true, function (on) { if (on) { setupChatAltClickReact(); } }); } },
         { name: "commit confirmation", match: pageIsGame, run: function () { ifSettingIsEnabled('confirmCommit', setupCommitConfirm); } },
         { name: "Volume of the chat and turn sounds", section: "Games", match: function () { return !pageIsIdle(); }, run: setupGameSoundVolume },
@@ -14298,84 +14329,94 @@ function pickCombinationsBarSpot(bar, end, before, width, height) {
     return left < before + 12 ? null : { left: left, top: Math.round(bar.top + (bar.height - height) / 2) };
 }
 
-// A button under war.app's Distributing box while you pick. Once picks are handed out it sits in the title bar left of the clocks,
-// or at the bar's end once the game is over and they're gone, and left of the Orders panel when the window is too narrow for that.
-// The game's settings go along once you've opened its Settings window in this tab; they're kept per game, since the
-// window is gone once closed.
-function setupPickCombinations() {
+// The buttons for a game's picks (Pick combinations, Map) sit side by side: under war.app's Distributing box while you
+// pick. Once picks are handed out they sit in the title bar left of the clocks, or at the bar's end once the game is
+// over and they're gone, and left of the Orders panel when the window is too narrow for that. Each entry has an id,
+// an order, create() for its button and update(button, picking), run every second with an empty button while hidden.
+var pickButtons = [];
+
+function addPickButton(entry) {
+    pickButtons.push(entry);
+    pickButtons.sort(function (a, b) {
+        return a.order - b.order;
+    });
+    if (pickButtons.length > 1) {
+        return;
+    }
     addCSS(`
-        #tuydPickCombinations {
+        #tuydPickButtons {
             position: fixed;
             z-index: 50;
+            display: flex;
+            gap: 6px;
+            width: max-content;
             pointer-events: auto;
+        }
+        #tuydPickButtons .btn {
+            flex: none;
+            white-space: nowrap;
             transition: none;
         }
-        #tuydPickCombinations.tuydPickCombinationsBar {
+        #tuydPickButtons.tuydPickButtonsBar .btn {
             padding: 0 8px;
             font-size: 13px;
             line-height: 22px;
         }
     `);
+    setInterval(placePickButtons, 1000);
+}
+
+function placePickButtons() {
     var shownRect = function (element) {
         return element && shownUjsElement(element) ? element.getBoundingClientRect() : null;
     };
-    var update = function () {
-        var dialog = ujsElement("SettingsDialog");
-        var settings = dialog && shownUjsElement(dialog) ? pickCombinationsSettings(dialog) : null;
-        if (settings && settings.text) {
-            try {
-                sessionStorage.setItem("tuydPickSettings_" + settings.gameId, settings.text);
-            } catch (e) {
-                log("Couldn't keep the game's settings for Pick combinations: " + e);
-            }
-        }
-        var box = ujsElement("PickingContainer", "_img");
-        var hint = ujsElement("PicksBalloon");
-        var button = $("#tuydPickCombinations");
-        var picking = box && shownUjsElement(box) && hint && shownUjsElement(hint) && pickCombinationsStarts($(hint).text()) !== null
-            ? box.getBoundingClientRect() : null;
-        if (picking) {
-            rememberPicks();
-        }
-        if (picking ? picking.width <= 0 : !pickCombinationsAfter(window.UJS_Hooks)) {
-            button.remove();
-            return;
-        }
-        if (!button.length) {
-            button = $('<a href="#" id="tuydPickCombinations" class="btn btn-primary btn-sm">Pick combinations</a>').appendTo("body");
-            button.on("pointerdown mousedown touchstart", function (event) {
-                event.stopPropagation();
-            });
-            button.on("click", open);
-        }
-        var stored = storedSettings();
-        button.attr("title", (picking
-            ? "Open your picks in Pick combinations (pdxlife.github.io/wl-tools), which shows what you can end up with and what it tells you. "
-            : "Open your picks and the ones you got in Pick combinations (pdxlife.github.io/wl-tools), which shows what that tells you about the pick order. ")
-            + (stored ? "This game's settings go too." : pickCombinationsMoveOrder(window.UJS_Hooks) ? "The move order goes too." : "Open Game → Game Settings → Show Full Settings first to send the move order too.") + " (Muli's Userscript)");
-        button.toggleClass("tuydPickCombinationsBar", !picking);
-        var spot = picking ? { left: Math.round(picking.left), top: Math.round(picking.bottom + 6) } : barSpot(button);
-        if (!spot) {
-            button.removeClass("tuydPickCombinationsBar");
-            spot = teamPicksSpot(shownRect(ujsElement("OrdersList", "_pch")), button.outerWidth());
-        }
-        if (!spot) {
-            button.remove();
-            return;
-        }
-        button.css(spot);
-    };
-    var barSpot = function (button) {
+    var box = ujsElement("PickingContainer", "_img");
+    var hint = ujsElement("PicksBalloon");
+    var picking = box && shownUjsElement(box) && hint && shownUjsElement(hint) && pickCombinationsStarts($(hint).text()) !== null
+        ? box.getBoundingClientRect() : null;
+    var shown = picking ? picking.width > 0 : !!pickCombinationsAfter(window.UJS_Hooks);
+    var group = $("#tuydPickButtons");
+    if (!shown) {
+        group.remove();
+    } else if (!group.length) {
+        group = $('<div id="tuydPickButtons"></div>').appendTo("body");
+        group.on("pointerdown mousedown touchstart", function (event) {
+            event.stopPropagation();
+        });
+        pickButtons.forEach(function (entry) {
+            entry.create().appendTo(group);
+        });
+    }
+    pickButtons.forEach(function (entry) {
+        entry.update($("#" + entry.id), picking);
+    });
+    if (!shown) {
+        return;
+    }
+    group.toggleClass("tuydPickButtonsBar", !picking);
+    var spot = picking ? { left: Math.round(picking.left), top: Math.round(picking.bottom + 6) } : null;
+    if (!picking) {
         var title = gameTitleBarRects();
-        if (!title) {
-            return null;
-        }
         var clocks = shownRect(ujsElement("ClockContainer", "_img"));
         var notes = $("#tuydGameNotesBtn").filter(":visible")[0];
         var notesRect = notes ? notes.getBoundingClientRect() : null;
-        var before = notesRect && notesRect.top < title.bar.bottom && notesRect.bottom > title.bar.top ? Math.max(title.after.right, notesRect.right) : title.after.right;
-        return pickCombinationsBarSpot(title.bar, clocks && clocks.width > 0 ? clocks.left - 12 : title.bar.right - 8, before, button.outerWidth(), button.outerHeight());
-    };
+        var before = title && notesRect && notesRect.top < title.bar.bottom && notesRect.bottom > title.bar.top ? Math.max(title.after.right, notesRect.right) : title && title.after.right;
+        spot = title ? pickCombinationsBarSpot(title.bar, clocks && clocks.width > 0 ? clocks.left - 12 : title.bar.right - 8, before, group.outerWidth(), group.outerHeight()) : null;
+    }
+    if (!spot) {
+        group.removeClass("tuydPickButtonsBar");
+        spot = teamPicksSpot(shownRect(ujsElement("OrdersList", "_pch")), group.outerWidth());
+    }
+    if (!spot) {
+        group.remove();
+        return;
+    }
+    group.css(spot);
+}
+
+// The game's settings go along once you've opened its Settings window in this tab; they're kept per game, since the
+// window is gone once closed.
+function setupPickCombinations() {
     var rememberPicks = function () {
         var match = /[?&]GameID=(\d+)/i.exec(location.href);
         if (!match) {
@@ -14445,7 +14486,242 @@ function setupPickCombinations() {
             withPicks(ids ? ids.map(after.nameOf) : null);
         });
     };
-    setInterval(update, 1000);
+    addPickButton({
+        id: "tuydPickCombinations",
+        order: 1,
+        create: function () {
+            return $('<a href="#" id="tuydPickCombinations" class="btn btn-primary btn-sm">Pick combinations</a>').on("click", open);
+        },
+        update: function (button, picking) {
+            var dialog = ujsElement("SettingsDialog");
+            var settings = dialog && shownUjsElement(dialog) ? pickCombinationsSettings(dialog) : null;
+            if (settings && settings.text) {
+                try {
+                    sessionStorage.setItem("tuydPickSettings_" + settings.gameId, settings.text);
+                } catch (e) {
+                    log("Couldn't keep the game's settings for Pick combinations: " + e);
+                }
+            }
+            if (picking) {
+                rememberPicks();
+            }
+            if (!button.length) {
+                return;
+            }
+            var stored = storedSettings();
+            button.attr("title", (picking
+                ? "Open your picks in Pick combinations (pdxlife.github.io/wl-tools), which shows what you can end up with and what it tells you. "
+                : "Open your picks and the ones you got in Pick combinations (pdxlife.github.io/wl-tools), which shows what that tells you about the pick order. ")
+                + (stored ? "This game's settings go too." : pickCombinationsMoveOrder(window.UJS_Hooks) ? "The move order goes too." : "Open Game → Game Settings → Show Full Settings first to send the move order too.") + " (Muli's Userscript)");
+        }
+    });
+}
+// The Map button opens the wl-tools map page with the game's map, its wastelands, the territories you could pick and
+// your pick list on it. Everything is found in war.app's game data by class name; the only minified names are the
+// IDs (W), a territory's owner (zb) and the history's standings (tq), which Pick combinations reads too.
+
+// The map's ID (war.app/Map/<id>) is its MapFamily's; MapDetails' own W is the drawing's storage folder.
+function pickMapId(hooks) {
+    var family = ujsMember(ujsMember(ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks"), "warlight.shared.MapDetails"), "warlight.shared.MapFamily");
+    var id = family ? family.W : null;
+    return typeof id === "number" && id > 0 && id % 1 === 0 ? id : null;
+}
+
+// Territory IDs by name (a territory's only string field). A name two territories share gives null.
+function pickMapTerritoryIds(hooks) {
+    var territories = ujsDictionaryOf(ujsMember(ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks"), "warlight.shared.MapDetails"), "warlight.shared.TerritoryDetails");
+    var byName = {};
+    (territories ? territories.keys : []).forEach(function (id) {
+        var name = ujsOnlyValue(territories.Aa(id), "string");
+        if (typeof name === "string" && name.trim()) {
+            name = name.trim();
+            byName[name] = Object.prototype.hasOwnProperty.call(byName, name) ? null : id;
+        }
+    });
+    return byName;
+}
+
+// Your pick list as IDs, up to the first name that isn't one territory's.
+function pickMapIds(names, byName) {
+    var ids = [];
+    for (var i = 0; i < names.length; i++) {
+        var id = Object.prototype.hasOwnProperty.call(byName, names[i]) ? byName[names[i]] : null;
+        if (typeof id !== "number") {
+            break;
+        }
+        ids.push(id);
+    }
+    return ids;
+}
+
+function pickMapMostCommon(values) {
+    var counts = {};
+    var best = null;
+    values.forEach(function (value) {
+        counts[value] = (counts[value] || 0) + 1;
+        if (best === null || counts[value] > counts[best] || (counts[value] === counts[best] && value < best)) {
+            best = value;
+        }
+    });
+    return best;
+}
+
+// From a GameStanding: the territories you can pick (owner -2), the armies most neutral territories (owner 0) have,
+// and the wastelands, the neutrals with other armies, at their most common size. Wastelands the size of the other
+// neutrals can't be told apart, so none are sent then.
+function pickMapStanding(standing) {
+    var rows = ujsDictionaryOf(standing, "warlight.shared.TerritoryStanding");
+    if (!rows) {
+        return null;
+    }
+    var pickable = [];
+    var neutrals = [];
+    rows.keys.forEach(function (id) {
+        var row = rows.Aa(id);
+        if (row && row.zb === -2) {
+            pickable.push(id);
+        } else if (row && row.zb === 0) {
+            var armies = ujsOnlyValue(ujsMember(row, "warlight.shared.Armies"), "number");
+            if (armies !== null) {
+                neutrals.push({ id: id, armies: armies });
+            }
+        }
+    });
+    var neutral = pickMapMostCommon(neutrals.map(function (row) {
+        return row.armies;
+    }));
+    var wastelands = neutrals.filter(function (row) {
+        return row.armies !== neutral;
+    });
+    var byId = function (a, b) {
+        return a - b;
+    };
+    return {
+        pickable: pickable.sort(byId),
+        neutral: neutral,
+        wastelands: wastelands.map(function (row) {
+            return row.id;
+        }).sort(byId),
+        wasteArmies: pickMapMostCommon(wastelands.map(function (row) {
+            return row.armies;
+        }))
+    };
+}
+
+// Past picking: the standing while picking (-1 among the HistoryManager's standings), or else the one at the start of
+// turn 1 (0), which has the wastelands but no longer the territories you could pick.
+function pickMapHistoryStanding(history) {
+    var standings = history && history.tq;
+    if (!standings || !Array.isArray(standings.keys) || typeof standings.Aa !== "function") {
+        return null;
+    }
+    var key = standings.keys.indexOf(-1) !== -1 ? -1 : standings.keys.indexOf(0) !== -1 ? 0 : null;
+    return key === null ? null : standings.Aa(key);
+}
+
+function pickMapUrl(read) {
+    var parts = ["m=" + read.map];
+    var standing = read.standing;
+    if (read.game) {
+        parts.push("g=" + read.game);
+    }
+    if (read.starts) {
+        parts.push("s=" + read.starts);
+    }
+    if (standing && standing.neutral !== null) {
+        parts.push("na=" + standing.neutral);
+    }
+    if (standing && standing.wastelands.length) {
+        parts.push("wa=" + standing.wasteArmies);
+    }
+    if (read.picks && read.picks.length) {
+        parts.push("p=" + read.picks.join("-"));
+    }
+    if (standing && standing.wastelands.length) {
+        parts.push("w=" + standing.wastelands.join("-"));
+    }
+    if (standing && standing.pickable.length) {
+        parts.push("pk=" + standing.pickable.join("-"));
+    }
+    return PICK_MAP_URL + "#" + parts.join("&");
+}
+
+// Shown with Pick combinations, in the same games, right of it.
+function setupPickMap() {
+    var warned = false;
+    var open = function (event) {
+        event.preventDefault();
+        var hooks = window.UJS_Hooks;
+        var read = { map: pickMapId(hooks), game: pickCombinationsGame(ujsElement("PlayersSummary")) };
+        if (!read.map) {
+            return;
+        }
+        var byName = pickMapTerritoryIds(hooks);
+        var after = pickCombinationsAfter(hooks);
+        if (!after) {
+            read.starts = pickCombinationsStarts($(ujsElement("PicksBalloon")).text());
+            read.picks = pickMapIds(pickCombinationsPicks(ujsElement("OrdersListItemContents")), byName);
+            read.standing = pickMapStanding(ujsMember(ujsMember(ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks"),
+                "warlight.shared.LatestGameInfo"), "warlight.shared.GameStanding"));
+            window.open(pickMapUrl(read), "_blank", "noopener");
+            return;
+        }
+        // Your picks or the history may have to be fetched first, and browsers only allow a new tab during the click.
+        var tab = window.open("", "_blank");
+        var send = function (ids) {
+            var owned = pickCombinationsStartingTerritories(after.history, after.self);
+            read.starts = owned ? owned.length : null;
+            read.picks = ids || [];
+            read.standing = pickMapStanding(pickMapHistoryStanding(after.history));
+            if (tab && !tab.closed) {
+                tab.opener = null;
+                tab.location.replace(pickMapUrl(read));
+            }
+        };
+        var withPicks = function (ids) {
+            var standings = after.history.tq;
+            if (standings && Array.isArray(standings.keys) && standings.keys.indexOf(-1) !== -1 && pickCombinationsStartingTerritories(after.history, after.self)) {
+                send(ids);
+                return;
+            }
+            pickCombinationsLoadHistory(after.history, function () {
+                send(ids);
+            });
+        };
+        if (after.picks) {
+            withPicks(after.picks);
+            return;
+        }
+        var remembered = null;
+        try {
+            remembered = pickCombinationsRemembered(localStorage.getItem(PICK_LISTS_KEY), after.gameId);
+        } catch (e) {
+            remembered = null;
+        }
+        if (remembered) {
+            withPicks(pickMapIds(remembered, byName));
+            return;
+        }
+        pickCombinationsRequestPicks(after.state, after.self, after.gameId, withPicks);
+    };
+    addPickButton({
+        id: "tuydPickMap",
+        order: 2,
+        create: function () {
+            return $('<a href="#" id="tuydPickMap" class="btn btn-primary btn-sm" title="Plan your picks on the map (Muli\'s Userscript)">Map</a>').on("click", open);
+        },
+        update: function (button) {
+            if (!button.length) {
+                return;
+            }
+            var known = pickMapId(window.UJS_Hooks) !== null;
+            button.toggle(known);
+            if (!known && !warned) {
+                warned = true;
+                log("Map button: couldn't find the map's ID in war.app's game data");
+            }
+        }
+    });
 }
 // war.app's Player Search draws each result as a row it positions itself, holding a profile link
 // and "L65 <clan icon> tornado #1 <member icon>".
