@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.85.2
+
+- **War.app's Tournaments box can be moved and hidden again.** War.app shows a Tournaments box in the dashboard's right column while you have a tournament invitation. The script had dropped it from Sort Right Column Tables in 3.14.3, when the box was gone, so it always stayed at the top. It's back in the list, after Quickmatch unless you move it, and you can move or hide it even while the box isn't showing. Settings menu → Dashboard → Sort Right Column Tables.
+- **The Discord link works again.** The old invite had expired. The settings menu's footer, the website and the README now point to https://discord.gg/HZW5gFnr2M.
+
 ## 3.85.1
 
 - **The map planner keeps your plan for each game.** The Map button now also sends the game's ID. The planner keeps your notes, arrows and pick order for that game for 7 days, in your browser, so clicking Map again in the same game brings your plan back. The wastelands, territories to pick and armies still come fresh from the game.
