@@ -339,7 +339,7 @@ function setupUserscriptMenu() {
                 ${inputs}
               </div>
               <div class="modal-footer">
-                <span class="mr-auto text-muted" style="font-size: 13px">Maintained by <a href="/Profile?p=2921525624" target="_blank" rel="noopener">KKND</a> · <a href="/Forum/897130-mulis-userscript-update" target="_blank" rel="noopener">Forum thread</a> · <a href="https://discord.gg/sc99xHNuE" target="_blank" rel="noopener">Discord</a></span>
+                <span class="mr-auto text-muted" style="font-size: 13px">Maintained by <a href="/Profile?p=2921525624" target="_blank" rel="noopener">KKND</a> · <a href="/Forum/897130-mulis-userscript-update" target="_blank" rel="noopener">Forum thread</a> · <a href="https://discord.gg/HZW5gFnr2M" target="_blank" rel="noopener">Discord</a></span>
                 <button type="button" class="btn btn-primary" data-dismiss="modal">Close</button>
                 <button type="button" class="btn btn-primary close-userscript" data-dismiss="modal">Close & Refresh</button>
               </div>
@@ -621,6 +621,9 @@ function getSortTables(callback) {
             order: 1
         })
     }
+    // war.app shows its Tournaments box only while you have an invitation, so it's listed even when it isn't there.
+    var tournaments = { id: "#MyTournamentsTable", name: "Tournaments", hidden: false, order: 1.5 };
+    defaultTables.push(tournaments);
     // The settings menu lists the tables before the puzzles box is drawn, so its switch decides.
     var puzzles = { id: "#CustomPuzzlesTable", name: "Today's Puzzles", hidden: false, order: 2 };
     var showPuzzles = disabledFeatures().indexOf(CUSTOM_PUZZLES_FEATURE) === -1;
@@ -629,10 +632,13 @@ function getSortTables(callback) {
     }
     Database.readIndex(Database.Table.Settings, Database.Row.Settings.Name, "tableSort", function (tableData) {
         if (tableData && tableData.value.length > 3) {
-            // war.app no longer has a tournaments table on the dashboard.
-            var tables = tableData.value.filter(function (table) {
-                return table.id !== "#MyTournamentsTable";
+            // Orders saved from 3.14.3 to 3.85.2 have no Tournaments box; older ones call it Open Tournaments.
+            var tables = tableData.value.map(function (table) {
+                return table.id === tournaments.id ? $.extend({}, table, { name: tournaments.name }) : table;
             });
+            if (!arrayHasObjWithId(tables, tournaments.id)) {
+                tables.push(tournaments);
+            }
             if ($("#ShopTable").length > 0 && !arrayHasObjWithId(tables, "#ShopTable")) {
                 tables.push({
                     id: "#ShopTable",

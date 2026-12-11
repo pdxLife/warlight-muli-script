@@ -2,13 +2,13 @@
 
 A feature-rich userscript for [War.app](https://war.app) (formerly Warzone) that enhances the UI, adds search/sort capabilities, and brings quality-of-life improvements across the site.
 
-> **Version:** 3.85.1  
+> **Version:** 3.85.2  
 > **Requires:** [Tampermonkey](https://www.tampermonkey.net/) or [Greasemonkey](https://www.greasespot.net/)  
 > **Supported sites:** `war.app` and its subdomains (warzone.com and warlight.net now redirect there)
 
 ## Credits
 
-Tidy Up Your Dashboard was created by [Muli](https://war.app/Profile?p=2211733141), its original creator, who first released it in April 2015 and maintained it for years. This version is maintained by [KKND](https://war.app/Profile?p=2921525624): it keeps the script working on today's war.app and adds to it. If something breaks, tell KKND (in the [forum thread](https://war.app/Forum/897130-mulis-userscript-update), on [Discord](https://discord.gg/sc99xHNuE), by war.app mail, or in a [GitHub issue](https://github.com/pdxLife/warlight-muli-script/issues)), not Muli. The original script and its history are in [Muli's forum thread](https://war.app/Forum/106092).
+Tidy Up Your Dashboard was created by [Muli](https://war.app/Profile?p=2211733141), its original creator, who first released it in April 2015 and maintained it for years. This version is maintained by [KKND](https://war.app/Profile?p=2921525624): it keeps the script working on today's war.app and adds to it. If something breaks, tell KKND (in the [forum thread](https://war.app/Forum/897130-mulis-userscript-update), on [Discord](https://discord.gg/HZW5gFnr2M), by war.app mail, or in a [GitHub issue](https://github.com/pdxLife/warlight-muli-script/issues)), not Muli. The original script and its history are in [Muli's forum thread](https://war.app/Forum/106092).
 
 ## Installation
 
@@ -41,7 +41,7 @@ The script is for war.app in a desktop browser; it's used in Firefox, Zen and Ch
 - **Today's Puzzles** — a box in the right column, under Quickmatch, with [custom.wl-stats.com](https://custom.wl-stats.com/games)'s daily puzzles on war.app's history (Trivia for now): your result for today once you've played signed in there, how everyone did, a link to play, and when the next set starts. Move or hide it like the other right-column boxes.
 - **Clan War countdown** — next to "My Games", the time to the next Clan War timeslot ("Clan War in 1 h 31 min"), "timeslot open for 6 min" while one is open, or "played today ✓". It uses the schedule saved on your last visit to the Clan War page, so it shows up after you've opened that page once, and goes away when the season ends.
 - **Forum thread hiding** — right-click any forum thread on the dashboard to hide it; hidden threads persist across sessions.
-- **Sortable right-column tables** — reorder and toggle visibility of Bookmarks, Map of the Week, Forum, Clan Forum, Blog, and other sidebar blocks.
+- **Sortable right-column tables** — reorder and toggle visibility of Bookmarks, Tournaments, Map of the Week, Forum, Clan Forum, Blog, and other sidebar blocks.
 
 ### Games
 
