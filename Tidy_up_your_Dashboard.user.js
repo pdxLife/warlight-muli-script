@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.85.2
+// @version 3.85.3
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.85.2';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.85.3';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -737,7 +737,6 @@ function pageFeatures() {
         { name: "Collapsible stat sections", section: "Profile", match: pageIsProfile, run: foldProfileStats },
         { name: "AWP World Tour stats", section: "Profile", match: pageIsProfile, run: setupAwpProfileStats },
         { name: "custom.wl-stats.com stats", section: "Profile", match: pageIsProfile, run: setupCustomProfileStats },
-        { name: "custom.wl-stats.com puzzle results", section: "Profile", match: pageIsProfile, run: setupCustomPuzzlesProfile },
         { name: "Common Mail link", section: "Profile", match: pageIsProfile, run: setupCommonMailLink },
         { name: "Clan Wars stats", section: "Profile", match: pageIsProfile, run: setupClanWarsProfileStats },
         { name: "MTL and Seasonal Ladder in the Ladders table", section: "Profile", match: pageIsProfile, run: setupLadderProfileRows },
@@ -767,6 +766,7 @@ function pageFeatures() {
 function mainFeatures() {
     return [
         { name: "Hidden thread formatting", section: "Forum", match: pageIsForumOverview, run: setupForumOverviewFilters },
+        { name: "custom.wl-stats.com puzzle results", match: pageIsProfile, run: setupCustomPuzzlesProfileIfEnabled },
         { name: "communitylevels.online banner", section: "Maps & levels", match: pageIsCommunityLevels, run: setupCommunityLevels },
         { name: "Hide-thread buttons", section: "Forum", match: function () { return pageIsForumOverview() || pageIsSubForum(); }, run: setupForumThreadHiding },
         { name: "private notes", match: function () { return pageIsProfile() && $("#BlockListLink").length > 0; }, run: function () { ifSettingIsEnabled('showPrivateNotesOnProfile', loadPrivateNotes); } },
@@ -6212,6 +6212,11 @@ function customPuzzleStatus(today) {
         return '<span' + (today.perfect ? ' class="text-success"' : "") + '>' + htmlEscape(today.summary) + '</span>';
     }
     return "";
+}
+
+// A setting rather than a feature switch, so that it can start off.
+function setupCustomPuzzlesProfileIfEnabled() {
+    ifSettingIsEnabled("customPuzzlesProfile", setupCustomPuzzlesProfile);
 }
 
 function setupCustomPuzzlesProfile() {
@@ -17250,6 +17255,13 @@ window.userscriptSettings = [
         selected: true,
         section: 'Profile',
         help: 'This option will show you your private notes which you made on a player directly on their profile page. You can find them on the left side under the profile picture.'
+    },
+    {
+        id: 'customPuzzlesProfile',
+        text: 'Show custom.wl-stats.com Puzzle Results on Profiles',
+        selected: false,
+        section: 'Profile',
+        help: 'Adds a Puzzles box to profiles with the player\'s results in custom.wl-stats.com\'s daily puzzles: a line per puzzle they\'ve played signed in there, with perfect days, average and streak.'
     },
     {
         id: 'hideOffTopic',

@@ -41,6 +41,13 @@ window.userscriptSettings = [
         help: 'This option will show you your private notes which you made on a player directly on their profile page. You can find them on the left side under the profile picture.'
     },
     {
+        id: 'customPuzzlesProfile',
+        text: 'Show custom.wl-stats.com Puzzle Results on Profiles',
+        selected: false,
+        section: 'Profile',
+        help: 'Adds a Puzzles box to profiles with the player\'s results in custom.wl-stats.com\'s daily puzzles: a line per puzzle they\'ve played signed in there, with perfect days, average and streak.'
+    },
+    {
         id: 'hideOffTopic',
         text: 'Automatically Hide Off-Topic Threads',
         selected: false,

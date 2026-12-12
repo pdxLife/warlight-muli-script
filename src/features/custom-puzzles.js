@@ -78,6 +78,11 @@ function customPuzzleStatus(today) {
     return "";
 }
 
+// A setting rather than a feature switch, so that it can start off.
+function setupCustomPuzzlesProfileIfEnabled() {
+    ifSettingIsEnabled("customPuzzlesProfile", setupCustomPuzzlesProfile);
+}
+
 function setupCustomPuzzlesProfile() {
     var match = location.href.match(/[?&]p=(\d+)/i);
     if (!match) {

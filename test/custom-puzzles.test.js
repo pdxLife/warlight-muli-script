@@ -209,3 +209,18 @@ test("Sort dashboard tables lists Today's Puzzles while its switch is on, even b
     assert.ok(!(await sortTables(saved, ["Today's puzzles from custom.wl-stats.com"])).includes("Today's Puzzles"));
     assert.ok(!(await sortTables(undefined, ["Today's puzzles from custom.wl-stats.com"])).includes("Today's Puzzles"));
 });
+
+test("profiles show puzzle results only with their setting, which starts off", () => {
+    const fs = require("node:fs");
+    const settings = fs.readFileSync(require("node:path").join(__dirname, "..", "src", "features", "settings-menu.js"), "utf8");
+    assert.match(settings, /id: 'customPuzzlesProfile',[^}]*selected: false,[^}]*section: 'Profile'/);
+    const asked = [];
+    let shown = 0;
+    const ctx = load(["setupCustomPuzzlesProfileIfEnabled"], {
+        ifSettingIsEnabled: (name, yes) => { asked.push(name); if (name === "on") { yes(); } },
+        setupCustomPuzzlesProfile: () => shown++
+    });
+    ctx.setupCustomPuzzlesProfileIfEnabled();
+    assert.deepEqual(asked, ["customPuzzlesProfile"]);
+    assert.equal(shown, 0);
+});

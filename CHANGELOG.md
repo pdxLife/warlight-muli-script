@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.85.3
+
+- **Puzzle results on profiles are off unless you turn them on.** The Puzzles box on profiles is now a setting that starts off: Settings menu → Profile → "Show custom.wl-stats.com Puzzle Results on Profiles". It's off for everyone after this update, including if you had it on. The Today's Puzzles box on the dashboard stays on.
+
 ## 3.85.2
 
 - **War.app's Tournaments box can be moved and hidden again.** War.app shows a Tournaments box in the dashboard's right column while you have a tournament invitation. The script had dropped it from Sort Right Column Tables in 3.14.3, when the box was gone, so it always stayed at the top. It's back in the list, after Quickmatch unless you move it, and you can move or hide it even while the box isn't showing. Settings menu → Dashboard → Sort Right Column Tables.
