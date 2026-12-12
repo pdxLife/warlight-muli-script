@@ -39,7 +39,6 @@ function pageFeatures() {
         { name: "Collapsible stat sections", section: "Profile", match: pageIsProfile, run: foldProfileStats },
         { name: "AWP World Tour stats", section: "Profile", match: pageIsProfile, run: setupAwpProfileStats },
         { name: "custom.wl-stats.com stats", section: "Profile", match: pageIsProfile, run: setupCustomProfileStats },
-        { name: "custom.wl-stats.com puzzle results", section: "Profile", match: pageIsProfile, run: setupCustomPuzzlesProfile },
         { name: "Common Mail link", section: "Profile", match: pageIsProfile, run: setupCommonMailLink },
         { name: "Clan Wars stats", section: "Profile", match: pageIsProfile, run: setupClanWarsProfileStats },
         { name: "MTL and Seasonal Ladder in the Ladders table", section: "Profile", match: pageIsProfile, run: setupLadderProfileRows },
@@ -69,6 +68,7 @@ function pageFeatures() {
 function mainFeatures() {
     return [
         { name: "Hidden thread formatting", section: "Forum", match: pageIsForumOverview, run: setupForumOverviewFilters },
+        { name: "custom.wl-stats.com puzzle results", match: pageIsProfile, run: setupCustomPuzzlesProfileIfEnabled },
         { name: "communitylevels.online banner", section: "Maps & levels", match: pageIsCommunityLevels, run: setupCommunityLevels },
         { name: "Hide-thread buttons", section: "Forum", match: function () { return pageIsForumOverview() || pageIsSubForum(); }, run: setupForumThreadHiding },
         { name: "private notes", match: function () { return pageIsProfile() && $("#BlockListLink").length > 0; }, run: function () { ifSettingIsEnabled('showPrivateNotesOnProfile', loadPrivateNotes); } },
