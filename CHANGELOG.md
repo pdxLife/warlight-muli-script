@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.86.1
+
+- **Click "+N more" on My Mail to see everyone in a thread.** Besides the hover, clicking "+N more" in the Players column now lists all the players right in the row, and clicking "less" shortens it again. It works without a mouse hover, and you can select and copy the names.
+
 ## 3.86.0
 
 - **My Mail has a Players column.** The other players in each thread are now in their own column between Subject and Posts, the thread's author included, instead of a grey "with …" line. A big thread lists up to 3, fewer when names are long so it stays on one line, and counts the rest ("+12 more"); hover over it to see them all. Deleted accounts are left out. War.app's "by …" line under each subject is gone, so each thread fits on one line and the empty space in the middle of the table is used. A long subject wraps to 2 lines at most and ends in "…"; hover over it to read it all. The "Players in each mail thread" switch under Other turns it off.

@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.86.0
+// @version 3.86.1
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.86.0';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.86.1';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -11489,8 +11489,12 @@ function showMailThreadPlayers(row, known, me) {
         shown.push(names[shown.length]);
     }
     var more = names.length - shown.length;
+    if (more > 0 && $(row).hasClass("tuydMailAllPlayers")) {
+        cell.html(htmlEscape(names.join(", ")) + ' <a href="#" class="tuydMailMore">less</a>');
+        return;
+    }
     cell.html(htmlEscape(shown.join(", ")) +
-        (more > 0 ? ' <span class="tuydMailMore" title="' + htmlEscape(names.join(", ")) + '">+' + more + " more</span>" : ""));
+        (more > 0 ? ' <a href="#" class="tuydMailMore" title="' + htmlEscape(names.join(", ")) + '">+' + more + " more</a>" : ""));
 }
 
 function setupMailThreadPlayers() {
@@ -11525,8 +11529,6 @@ function setupMailThreadPlayers() {
             color: #bbb;
         }
         .tuydMailMore {
-            color: #7aa7c7;
-            cursor: help;
             white-space: nowrap;
         }
     `);
@@ -11547,6 +11549,11 @@ function setupMailThreadPlayers() {
     $.when(window.playerDataReady).always(function () {
         me = window.WlPlayer && WlPlayer.Name || null;
         render();
+    });
+    tbody.on("click", ".tuydMailMore", function (event) {
+        event.preventDefault();
+        var row = $(this).closest("tr").toggleClass("tuydMailAllPlayers");
+        showMailThreadPlayers(row[0], storedMailPlayers()[row.attr("data-threadid")], me);
     });
     readMailThreads(mailThreadsToRead(rows, null, storedMailPlayers()), null, {}).always(render);
     // The mail search adds the other pages' threads to this table.
