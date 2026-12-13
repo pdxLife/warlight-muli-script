@@ -2,7 +2,7 @@
 
 A feature-rich userscript for [War.app](https://war.app) (formerly Warzone) that enhances the UI, adds search/sort capabilities, and brings quality-of-life improvements across the site.
 
-> **Version:** 3.85.3  
+> **Version:** 3.86.0  
 > **Requires:** [Tampermonkey](https://www.tampermonkey.net/) or [Greasemonkey](https://www.greasespot.net/)  
 > **Supported sites:** `war.app` and its subdomains (warzone.com and warlight.net now redirect there)
 
@@ -137,7 +137,7 @@ On war.app's chat rooms (Global, Clan and your groups), a small bar right of the
 
 ### Mail
 
-- **Who's in each thread** — under each thread's "by …" line, the other players in it ("with Alice, Carol"; a big thread lists 10 and counts the rest, and hovering shows them all). The script opens the threads on the page you're looking at the first time, keeps the names in this browser's storage on war.app, and opens a thread again only when it has new posts, since players can be added.
+- **Who's in each thread** — a Players column after Subject names everyone else in each thread, the one who started it too ("Alice, Carol"; a big thread lists up to 3, fewer when names are long, and counts the rest, "+12 more", and hovering shows them all; deleted accounts are left out). It takes the place of war.app's "by …" line, so each thread fits on one line; a long subject wraps to 2 lines at most, ending in "…", with the whole subject on hover. The script opens the threads on the page you're looking at the first time, keeps the names in this browser's storage on war.app, and opens a thread again only when it has new posts, since players can be added.
 - **Filter by player** — a search box on your mail page shows only the threads with a given player in them. The first search loads all pages of your mail, so it covers the whole mailbox. On its own it knows who started each thread and who answered last; to find everyone in each thread it opens every thread once, as the first-15-words search does, and both share the notice and the setting below.
 - **Filter by words** — threads with all the words you type, in the subject (the default) or in the first 15 words of each thread's opening message. Searching the first words opens every thread once (about half a minute for 400 threads) and keeps those words in this browser's storage on war.app, so later searches are instant. The first time, a notice asks before reading, with a **Turn off** button; the setting "Mail: Search Everyone in a Thread and Its First 15 Words" (Other) switches it back.
 - **Filter by date** — "Last post from … to …", either date optional. All the mail filters combine.

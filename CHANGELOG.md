@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.86.0
+
+- **My Mail has a Players column.** The other players in each thread are now in their own column between Subject and Posts, the thread's author included, instead of a grey "with …" line. A big thread lists up to 3, fewer when names are long so it stays on one line, and counts the rest ("+12 more"); hover over it to see them all. Deleted accounts are left out. War.app's "by …" line under each subject is gone, so each thread fits on one line and the empty space in the middle of the table is used. A long subject wraps to 2 lines at most and ends in "…"; hover over it to read it all. The "Players in each mail thread" switch under Other turns it off.
+
 ## 3.85.3
 
 - **Puzzle results on profiles are off unless you turn them on.** The Puzzles box on profiles is now a setting that starts off: Settings menu → Profile → "Show custom.wl-stats.com Puzzle Results on Profiles". It's off for everyone after this update, including if you had it on. The Today's Puzzles box on the dashboard stays on.

@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.85.3
+// @version 3.86.0
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.85.3';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.86.0';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -49,6 +49,8 @@ var SCRIPT_URL = "https://raw.githubusercontent.com/pdxLife/warlight-muli-script
 var UPDATE_CHECK_KEY = "tidyUpYourDashboard.updateCheck";
 var MAIL_PREVIEWS_KEY = "tidyUpYourDashboard.mailPreviews";
 var MAIL_PREVIEW_WORDS = 15;
+var MAIL_PLAYERS_SHOWN = 3;
+var MAIL_PLAYERS_CHARS = 24;
 var MAIL_PLAYERS_KEY = "tidyUpYourDashboard.mailPlayers";
 var IDLE_VOLUME_KEY = "tidyUpYourDashboard.idleVolume";
 var PLAYER_SEARCH_KEY = "tidyUpYourDashboard.playerSearch";
@@ -11132,7 +11134,7 @@ function readMailFilters() {
 }
 
 function mailThreadPosts(row) {
-    return $(row).children("td").eq(2).text().trim();
+    return $(row).children("td").not(".tuydMailPlayers").eq(2).text().trim();
 }
 
 // previews: thread id -> the first words of its opening message, for the "first 15 words" mode.
@@ -11468,17 +11470,27 @@ function buildMailSearch(table, previewOn, asked) {
     $("#MailSearch").on("input change", "input, select", update);
 }
 
+// Until a thread is read, its starter and last poster are the players known to be in it.
+// Names stop once they pass MAIL_PLAYERS_CHARS, so "+N more" stays on the same line; war.app calls a removed account "(deleted)".
 function showMailThreadPlayers(row, known, me) {
-    var cell = $(row).children("td").eq(1);
-    cell.children(".tuydMailWith").remove();
-    var names = known ? known.names.filter(function (name) {
-        return name !== me;
-    }) : [];
-    if (!names.length) {
-        return;
+    var cell = $(row).children("td.tuydMailPlayers");
+    if (!cell.length) {
+        var subject = $(row).children("td").eq(1).addClass("tuydMailSubject");
+        subject.children("a").first().attr("title", function () {
+            return $(this).text().trim();
+        });
+        cell = $('<td class="tuydMailPlayers"></td>').insertAfter($(row).children("td").eq(1));
     }
-    var shown = names.slice(0, 10).join(", ") + (names.length > 10 ? " and " + (names.length - 10) + " more" : "");
-    cell.append('<div class="tuydMailWith" title="' + htmlEscape(names.join(", ")) + '">with ' + htmlEscape(shown) + "</div>");
+    var names = (known ? known.names : mailThreadPlayers(row)).filter(function (name, i, all) {
+        return name !== me && name !== "(deleted)" && all.indexOf(name) === i;
+    });
+    var shown = names.slice(0, 1);
+    while (shown.length < Math.min(MAIL_PLAYERS_SHOWN, names.length) && shown.concat(names[shown.length]).join(", ").length <= MAIL_PLAYERS_CHARS) {
+        shown.push(names[shown.length]);
+    }
+    var more = names.length - shown.length;
+    cell.html(htmlEscape(shown.join(", ")) +
+        (more > 0 ? ' <span class="tuydMailMore" title="' + htmlEscape(names.join(", ")) + '">+' + more + " more</span>" : ""));
 }
 
 function setupMailThreadPlayers() {
@@ -11488,11 +11500,40 @@ function setupMailThreadPlayers() {
         return;
     }
     addCSS(`
-        .tuydMailWith {
-            color: #999;
-            font-size: 12px;
+        .tuydMailSubject > br, .tuydMailSubject > .text-muted {
+            display: none;
+        }
+        .tuydMailSubject > a {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow: hidden;
+        }
+        table.region > tbody > tr > td, table.region > tbody > tr > th {
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+        table.region tr[data-threadid] > td:last-child {
+            white-space: nowrap;
+        }
+        table.region th.tuydMailPlayers {
+            width: 30%;
+            text-align: left;
+        }
+        table.region td.tuydMailPlayers {
+            text-align: left;
+            color: #bbb;
+        }
+        .tuydMailMore {
+            color: #7aa7c7;
+            cursor: help;
+            white-space: nowrap;
         }
     `);
+    var header = tbody.find("> tr > th").eq(1);
+    if (!header.siblings(".tuydMailPlayers").length) {
+        header.after('<th class="tuydMailPlayers">Players</th>');
+    }
     var me;
     var render = function () {
         if (me === undefined) {
