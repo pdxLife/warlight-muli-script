@@ -390,8 +390,12 @@ function showMailThreadPlayers(row, known, me) {
         shown.push(names[shown.length]);
     }
     var more = names.length - shown.length;
+    if (more > 0 && $(row).hasClass("tuydMailAllPlayers")) {
+        cell.html(htmlEscape(names.join(", ")) + ' <a href="#" class="tuydMailMore">less</a>');
+        return;
+    }
     cell.html(htmlEscape(shown.join(", ")) +
-        (more > 0 ? ' <span class="tuydMailMore" title="' + htmlEscape(names.join(", ")) + '">+' + more + " more</span>" : ""));
+        (more > 0 ? ' <a href="#" class="tuydMailMore" title="' + htmlEscape(names.join(", ")) + '">+' + more + " more</a>" : ""));
 }
 
 function setupMailThreadPlayers() {
@@ -426,8 +430,6 @@ function setupMailThreadPlayers() {
             color: #bbb;
         }
         .tuydMailMore {
-            color: #7aa7c7;
-            cursor: help;
             white-space: nowrap;
         }
     `);
@@ -448,6 +450,11 @@ function setupMailThreadPlayers() {
     $.when(window.playerDataReady).always(function () {
         me = window.WlPlayer && WlPlayer.Name || null;
         render();
+    });
+    tbody.on("click", ".tuydMailMore", function (event) {
+        event.preventDefault();
+        var row = $(this).closest("tr").toggleClass("tuydMailAllPlayers");
+        showMailThreadPlayers(row[0], storedMailPlayers()[row.attr("data-threadid")], me);
     });
     readMailThreads(mailThreadsToRead(rows, null, storedMailPlayers()), null, {}).always(render);
     // The mail search adds the other pages' threads to this table.

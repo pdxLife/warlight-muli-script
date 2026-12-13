@@ -383,3 +383,21 @@ test("long names leave fewer than 3 shown so the cell stays on one line, and del
     assert.equal(playersCell($, 3).text(), "AVeryLongPlayerNameThatGoesOnAndOn +1 more", "one name is always shown");
     assert.equal(playersCell($, 4).text(), "");
 });
+
+test("clicking +N more lists everyone in the thread, and clicking less shortens it again, also after the column is redrawn", async () => {
+    const names = ["Me", "Bigchps147", "JustinR17", "Edge", "Tukuro"];
+    const storage = memoryStorage({ [PLAYERS_KEY]: JSON.stringify({ 1: { posts: "2", names }, 2: { posts: "2", names: ["Bob"] } }) });
+    const { ctx, $ } = setup(mailPage([threadRow(1, "Clan Wars", "Edge", "Edge")], 1, 2), {}, storage, fakeSettings(),
+        { noSearch: true, MAIL_PLAYERS_CHARS: 24, window: { WlPlayer: { Name: "Me" } }, WlPlayer: { Name: "Me" } });
+    ctx.setupMailThreadPlayers();
+    assert.equal(playersCell($, 1).text(), "Bigchps147, JustinR17 +2 more");
+    const click = $.Event("click");
+    playersCell($, 1).find(".tuydMailMore").trigger(click);
+    assert.ok(click.isDefaultPrevented(), "the link doesn't jump to the top of the page");
+    assert.equal(playersCell($, 1).text(), "Bigchps147, JustinR17, Edge, Tukuro less");
+    $("table.region tbody").append(threadRow(2, "Hi", "Bob", "Bob"));
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(playersCell($, 1).text(), "Bigchps147, JustinR17, Edge, Tukuro less", "stays open when the column is drawn again");
+    playersCell($, 1).find(".tuydMailMore").trigger("click");
+    assert.equal(playersCell($, 1).text(), "Bigchps147, JustinR17 +2 more");
+});
