@@ -35,7 +35,7 @@ function readMailFilters() {
 }
 
 function mailThreadPosts(row) {
-    return $(row).children("td").eq(2).text().trim();
+    return $(row).children("td").not(".tuydMailPlayers").eq(2).text().trim();
 }
 
 // previews: thread id -> the first words of its opening message, for the "first 15 words" mode.
@@ -371,17 +371,27 @@ function buildMailSearch(table, previewOn, asked) {
     $("#MailSearch").on("input change", "input, select", update);
 }
 
+// Until a thread is read, its starter and last poster are the players known to be in it.
+// Names stop once they pass MAIL_PLAYERS_CHARS, so "+N more" stays on the same line; war.app calls a removed account "(deleted)".
 function showMailThreadPlayers(row, known, me) {
-    var cell = $(row).children("td").eq(1);
-    cell.children(".tuydMailWith").remove();
-    var names = known ? known.names.filter(function (name) {
-        return name !== me;
-    }) : [];
-    if (!names.length) {
-        return;
+    var cell = $(row).children("td.tuydMailPlayers");
+    if (!cell.length) {
+        var subject = $(row).children("td").eq(1).addClass("tuydMailSubject");
+        subject.children("a").first().attr("title", function () {
+            return $(this).text().trim();
+        });
+        cell = $('<td class="tuydMailPlayers"></td>').insertAfter($(row).children("td").eq(1));
     }
-    var shown = names.slice(0, 10).join(", ") + (names.length > 10 ? " and " + (names.length - 10) + " more" : "");
-    cell.append('<div class="tuydMailWith" title="' + htmlEscape(names.join(", ")) + '">with ' + htmlEscape(shown) + "</div>");
+    var names = (known ? known.names : mailThreadPlayers(row)).filter(function (name, i, all) {
+        return name !== me && name !== "(deleted)" && all.indexOf(name) === i;
+    });
+    var shown = names.slice(0, 1);
+    while (shown.length < Math.min(MAIL_PLAYERS_SHOWN, names.length) && shown.concat(names[shown.length]).join(", ").length <= MAIL_PLAYERS_CHARS) {
+        shown.push(names[shown.length]);
+    }
+    var more = names.length - shown.length;
+    cell.html(htmlEscape(shown.join(", ")) +
+        (more > 0 ? ' <span class="tuydMailMore" title="' + htmlEscape(names.join(", ")) + '">+' + more + " more</span>" : ""));
 }
 
 function setupMailThreadPlayers() {
@@ -391,11 +401,40 @@ function setupMailThreadPlayers() {
         return;
     }
     addCSS(`
-        .tuydMailWith {
-            color: #999;
-            font-size: 12px;
+        .tuydMailSubject > br, .tuydMailSubject > .text-muted {
+            display: none;
+        }
+        .tuydMailSubject > a {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow: hidden;
+        }
+        table.region > tbody > tr > td, table.region > tbody > tr > th {
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+        table.region tr[data-threadid] > td:last-child {
+            white-space: nowrap;
+        }
+        table.region th.tuydMailPlayers {
+            width: 30%;
+            text-align: left;
+        }
+        table.region td.tuydMailPlayers {
+            text-align: left;
+            color: #bbb;
+        }
+        .tuydMailMore {
+            color: #7aa7c7;
+            cursor: help;
+            white-space: nowrap;
         }
     `);
+    var header = tbody.find("> tr > th").eq(1);
+    if (!header.siblings(".tuydMailPlayers").length) {
+        header.after('<th class="tuydMailPlayers">Players</th>');
+    }
     var me;
     var render = function () {
         if (me === undefined) {

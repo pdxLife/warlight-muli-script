@@ -388,12 +388,12 @@ test("the Copy picks buttons escape player names", () => {
     assert.equal(container.querySelector("a").getAttribute("data-player"), PAYLOAD);
 });
 
-test("the players line on mail threads escapes player names", () => {
+test("the Players column on mail threads escapes player names", () => {
     const { dom, $ } = createDom(`<table class="region"><tbody><tr data-threadid="1"><td></td><td><a href="/Discussion/?ID=1">a</a></td><td>2</td><td></td></tr></tbody></table>`);
-    const ctx = load(["showMailThreadPlayers", "htmlEscape"], domGlobals(dom, $));
-    ctx.showMailThreadPlayers($("tr")[0], { posts: "2", names: [PAYLOAD, "Me"] }, "Me");
-    const cell = $("tr td").eq(1)[0];
+    const ctx = load(["showMailThreadPlayers", "htmlEscape"], { ...domGlobals(dom, $), MAIL_PLAYERS_SHOWN: 3, MAIL_PLAYERS_CHARS: 1000 });
+    ctx.showMailThreadPlayers($("tr")[0], { posts: "2", names: [PAYLOAD, "Me", "A", "B", PAYLOAD + "2"] }, "Me");
+    const cell = $("tr td.tuydMailPlayers")[0];
     assertInert(cell);
-    assert.equal($(cell).find(".tuydMailWith").text(), "with " + PAYLOAD);
-    assert.equal($(cell).find(".tuydMailWith").attr("title"), PAYLOAD);
+    assert.equal($(cell).text(), PAYLOAD + ", A, B +1 more");
+    assert.equal($(cell).find(".tuydMailMore").attr("title"), [PAYLOAD, "A", "B", PAYLOAD + "2"].join(", "));
 });

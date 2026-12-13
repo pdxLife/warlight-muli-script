@@ -56,7 +56,7 @@ function setup(html, pages = {}, storage = memoryStorage(), settings = fakeSetti
         return body === undefined ? $.Deferred().reject({ statusText: "Not Found" }).promise() : $.Deferred().resolve(body).promise();
     };
     const timers = [];
-    const ctx = load(FUNCTIONS, {
+    const ctx = load(FUNCTIONS, { MAIL_PLAYERS_SHOWN: 3, MAIL_PLAYERS_CHARS: 24,
         ...domGlobals(dom, $),
         DOMParser: dom.window.DOMParser,
         log: () => { },
@@ -311,7 +311,9 @@ test("the first time Filter by player would read mail, it asks first and filters
     assert.deepEqual(shownIds(), ["1", "2"]);
 });
 
-test("each thread shows who else is in it, reading only the threads on the page once", () => {
+const playersCell = ($, id) => $(`tr[data-threadid=${id}] > td.tuydMailPlayers`);
+
+test("a Players column after Subject shows who else is in each thread, reading only the threads on the page once", () => {
     const pages = {
         "/Discussion/?ID=1": threadPage("Clan war plans", ["KKND", "Alice", "Carol"]),
         "/Discussion/?ID=2": threadPage("Hello", ["KKND", "Bob"])
@@ -322,27 +324,62 @@ test("each thread shows who else is in it, reading only the threads on the page 
     const { ctx, $, requests } = setup(html, pages, storage, fakeSettings(), extra);
     ctx.setupMailThreadPlayers();
     assert.deepEqual(requests.sort(), ["/Discussion/?ID=1", "/Discussion/?ID=2"]);
-    assert.equal($("tr[data-threadid=1] .tuydMailWith").text(), "with Alice, Carol", "you are left out");
-    assert.equal($("tr[data-threadid=2] .tuydMailWith").text(), "with Bob");
-    assert.deepEqual(Array.from(ctx.mailThreadPlayers($("tr[data-threadid=1]")[0])), ["Alice", "Carol"], "the line isn't read as a starter or last poster");
+    assert.deepEqual($("table.region th").map(function () { return $(this).text(); }).get(), ["", "Subject", "Players", "Posts", "Last\u00a0Post"]);
+    assert.equal(playersCell($, 1).text(), "Alice, Carol", "you are left out, the thread's author is not");
+    assert.equal(playersCell($, 2).text(), "Bob");
+    assert.equal($("tr[data-threadid=1] > td").index(playersCell($, 1)), 2);
+    assert.equal($(".tuydMailWith").length, 0);
+    assert.ok($("tr[data-threadid=1] > td").eq(1).hasClass("tuydMailSubject"), "the subject cell is marked, so its \"by\" line is hidden and the subject stops at 2 lines");
+    assert.equal($("tr[data-threadid=1] .tuydMailSubject > a").attr("title"), "War", "a subject cut short shows in full on hover");
+    assert.deepEqual(Array.from(ctx.mailThreadPlayers($("tr[data-threadid=1]")[0])), ["Alice", "Carol"], "the column isn't read as a starter or last poster");
+    assert.equal(ctx.mailThreadPosts($("tr[data-threadid=1]")[0]), "2", "posts are still read from the Posts cell");
 
     const again = setup(html, pages, storage, fakeSettings(), extra);
     again.ctx.setupMailThreadPlayers();
     assert.deepEqual(again.requests, []);
-    assert.equal(again.$("tr[data-threadid=2] .tuydMailWith").text(), "with Bob");
+    assert.equal(playersCell(again.$, 2).text(), "Bob");
 });
 
-test("a big thread lists 10 players and counts the rest, and threads added by the search get their line too", async () => {
-    const names = Array.from({ length: 14 }, (_, i) => "P" + i);
+test("a thread not read yet shows who started it and who posted last", () => {
+    const { ctx, $ } = setup(mailPage([threadRow(1, "War", "Alice", "KKND"), threadRow(2, "Hi", "KKND", "KKND")], 1, 2), {}, memoryStorage(), fakeSettings(),
+        { noSearch: true, WlPlayer: { Name: "KKND" }, window: { WlPlayer: { Name: "KKND" } } });
+    ctx.setupMailThreadPlayers();
+    assert.equal(playersCell($, 1).text(), "Alice");
+    assert.equal(playersCell($, 2).text(), "");
+});
+
+test("a big thread lists 3 players and counts the rest, and threads added by the search get their cell too", async () => {
+    const names = ["Me"].concat(Array.from({ length: 14 }, (_, i) => "P" + i), ["<b>x</b>"]);
     const storage = memoryStorage({ [PLAYERS_KEY]: JSON.stringify({ 1: { posts: "2", names }, 2: { posts: "2", names: ["Bob"] } }) });
     const { ctx, $ } = setup(mailPage([threadRow(1, "Clan", "P0", "P1")], 1, 2), {}, storage, fakeSettings(),
         { noSearch: true, window: { WlPlayer: { Name: "Me" } }, WlPlayer: { Name: "Me" } });
     ctx.setupMailThreadPlayers();
-    const line = $("tr[data-threadid=1] .tuydMailWith");
-    assert.equal(line.text(), "with P0, P1, P2, P3, P4, P5, P6, P7, P8, P9 and 4 more");
-    assert.equal(line.attr("title"), names.join(", "));
+    const cell = playersCell($, 1);
+    assert.equal(cell.text(), "P0, P1, P2 +12 more");
+    assert.equal(cell.find(".tuydMailMore").attr("title"), names.slice(1).join(", "));
+    assert.equal(cell.find("b").length, 0, "names are escaped");
     $("table.region tbody").append(threadRow(2, "Hi", "Bob", "Bob"));
     await new Promise((resolve) => setImmediate(resolve));
-    assert.equal($("tr[data-threadid=2] .tuydMailWith").text(), "with Bob");
-    assert.equal($("tr[data-threadid=1] .tuydMailWith").length, 1, "drawn again, not twice");
+    assert.equal(playersCell($, 2).text(), "Bob");
+    assert.equal($("tr[data-threadid=1] > td").length, 5, "drawn again, not twice");
+    assert.equal($("table.region th").length, 5);
+});
+
+test("long names leave fewer than 3 shown so the cell stays on one line, and deleted accounts aren't players", () => {
+    const storage = memoryStorage({ [PLAYERS_KEY]: JSON.stringify({
+        1: { posts: "2", names: ["Me", "Bigchps147", "JustinR17", "Edge", "A", "B"] },
+        2: { posts: "2", names: ["Me", "(deleted)", "Phaeril", "(deleted)", "RynoFury", "Wazz", "Octane"] },
+        3: { posts: "2", names: ["Me", "AVeryLongPlayerNameThatGoesOnAndOn", "Bob"] },
+        4: { posts: "2", names: ["Me", "(deleted)"] }
+    }) });
+    const rows = [threadRow(1, "Clan Wars", "Edge", "Edge"), threadRow(2, "Stakes", "(deleted)", "(deleted)"), threadRow(3, "Long", "Bob", "Bob"), threadRow(4, "Gone", "(deleted)", "Me")];
+    const { ctx, $ } = setup(mailPage(rows, 1, 4), {}, storage, fakeSettings(),
+        { noSearch: true, MAIL_PLAYERS_CHARS: 24, window: { WlPlayer: { Name: "Me" } }, WlPlayer: { Name: "Me" } });
+    ctx.setupMailThreadPlayers();
+    assert.equal(playersCell($, 1).text(), "Bigchps147, JustinR17 +3 more");
+    assert.equal(playersCell($, 1).find(".tuydMailMore").attr("title"), "Bigchps147, JustinR17, Edge, A, B");
+    assert.equal(playersCell($, 2).text(), "Phaeril, RynoFury, Wazz +1 more");
+    assert.equal(playersCell($, 2).find(".tuydMailMore").attr("title"), "Phaeril, RynoFury, Wazz, Octane");
+    assert.equal(playersCell($, 3).text(), "AVeryLongPlayerNameThatGoesOnAndOn +1 more", "one name is always shown");
+    assert.equal(playersCell($, 4).text(), "");
 });
