@@ -297,6 +297,22 @@ function markTournamentInvites(root) {
     });
 }
 
+function setupDashboardTournamentInvite() {
+    var links = $("#MyTournamentsTable a").filter(function () {
+        return /\binvited\b/i.test($(this).text());
+    });
+    if (!links.length) {
+        return;
+    }
+    addCSS(`
+        #MyTournamentsTable.tuydDashboardInviteBox { box-shadow: 0 0 0 2px #f2c250, 0 0 14px rgba(242, 194, 80, 0.55); border-radius: 4px; }
+        #MyTournamentsTable a.tuydDashboardInvite { display: inline-block; margin: 2px 0; padding: 4px 14px; border-radius: 4px; background: #f2c250; color: #1a1a1a !important; font-weight: bold; text-decoration: none; }
+        #MyTournamentsTable a.tuydDashboardInvite:hover { background: #ffd56b; }
+    `);
+    links.addClass("tuydDashboardInvite");
+    $("#MyTournamentsTable").addClass("tuydDashboardInviteBox");
+}
+
 function setupTournamentInviteHighlight() {
     addCSS(`
         .tuydTournamentInvite > .ujsImgInner { box-shadow: 0 0 0 2px #f2c250, 0 0 12px rgba(242, 194, 80, 0.55); border-radius: 6px; }

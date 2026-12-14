@@ -77,3 +77,31 @@ test("cards war.app draws later are highlighted too", async () => {
     assert.equal($("#ujs_TournamentInfoControl_5").hasClass("tuydTournamentInvite"), true);
     assert.equal($("#ujs_TournamentInfoControl_5 .tuydTournamentInviteBadge").length, 1);
 });
+
+// The dashboard's Tournaments box as war.app sends it; it's only there while an invitation is waiting.
+const DASHBOARD_BOX = `<table class="dataTable" cellspacing="0" width="100%" id="MyTournamentsTable">
+    <thead><tr><td>Tournaments</td></tr></thead>
+    <tbody><tr><td>
+        <a href="/MultiPlayer?Tournaments=1">You have been invited to a tournament!</a>
+    </td></tr></tbody></table>`;
+
+function dashboard(html) {
+    const { dom, $ } = createDom(html, "https://war.app/MultiPlayer/");
+    const ctx = load(["setupDashboardTournamentInvite"], { ...domGlobals(dom, $), addCSS() {} });
+    return { ctx, $ };
+}
+
+test("the dashboard's tournament invitation becomes a gold badge in an outlined box", () => {
+    const { ctx, $ } = dashboard(DASHBOARD_BOX + '<table class="dataTable" id="Other"><tr><td><a href="/x">invited elsewhere</a></td></tr></table>');
+    ctx.setupDashboardTournamentInvite();
+    assert.ok($("#MyTournamentsTable a").hasClass("tuydDashboardInvite"));
+    assert.ok($("#MyTournamentsTable").hasClass("tuydDashboardInviteBox"));
+    assert.equal($(".tuydDashboardInvite").length, 1, "only the Tournaments box");
+    assert.equal($(".tuydDashboardInviteBox").length, 1);
+});
+
+test("a Tournaments box without an invitation is left as war.app draws it", () => {
+    const { ctx, $ } = dashboard(DASHBOARD_BOX.replace("You have been invited to a tournament!", "Your turn in 2 tournaments"));
+    ctx.setupDashboardTournamentInvite();
+    assert.equal($(".tuydDashboardInvite, .tuydDashboardInviteBox").length, 0);
+});
