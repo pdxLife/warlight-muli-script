@@ -127,7 +127,8 @@ function idleActionQuestion(link) {
         var power = row.find("*").filter(function () {
             return !this.children.length && $(this).text().trim();
         }).first().text().trim();
-        var have = /(\d[\d,]*)\s*\/\s*\d/.exec(row.text());
+        // Not the whole row's text: a coin price on the button ("700") runs into the count ("0 / 5").
+        var have = /(\d[\d,]*)\s*\/\s*\d/.exec(row.find("[id^='ujs_QuantityLabel']").first().text());
         var count = have ? Number(have[1].replace(/,/g, "")) : null;
         return "Use " + (power || "this power") + "?" +
             (count === 0 ? " You have none left, so this costs coins." : count != null ? " You have " + count + "." : "");

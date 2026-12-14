@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.86.3
+
+- **Idle's question before a power you have run out of says it costs coins.** When you had none of a power left, as with Multi Level, the question read the coin price on its button and the count together ("You have 7000.") instead of warning that using it costs coins.
+
 ## 3.86.2
 
 - **Game buttons work again after war.app 6.10.** War.app 6.10 renamed almost every part of its game the script reads, including how it labels its own objects, so the place buttons under game notes, "Copy *name*'s picks", the Map button, and the Pick combinations button once picking is over stopped showing.
