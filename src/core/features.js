@@ -86,6 +86,7 @@ function mainFeatures() {
         { name: "Time left before boot on your-turn games", section: "Dashboard", match: pageIsDashboard, run: setupBootTimeLeft },
         { name: "Community event badges on My Games", section: "Dashboard", match: pageIsDashboard, run: setupEventBadges },
         { name: "Clan War countdown on the dashboard", section: "Dashboard", match: pageIsDashboard, run: setupClanWarCountdown },
+        { name: "Highlight a tournament invitation on the dashboard", section: "Dashboard", match: pageIsDashboard, run: setupDashboardTournamentInvite },
         { name: CUSTOM_PUZZLES_FEATURE, section: "Dashboard", match: pageIsDashboard, run: setupCustomPuzzlesTable },
         { name: "Open Games filter", section: "Dashboard", match: function () { return pageIsDashboard() || pageIsOpenGamesPage(); }, run: setupOpenGamesFilter },
         { name: "Hide \"Have a code?\" on Open Games", section: "Dashboard", match: function () { return pageIsDashboard() || pageIsOpenGamesPage(); }, run: hideInviteCodeLink },

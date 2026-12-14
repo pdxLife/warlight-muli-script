@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.87.0
+
+- **A tournament invitation stands out on the dashboard.** War.app's "You have been invited to a tournament!" in the Tournaments box is now a gold badge in a gold-outlined box, like the invitation on the Tournaments page. The "Highlight a tournament invitation on the dashboard" switch under Dashboard turns it off.
+
 ## 3.86.3
 
 - **Idle's question before a power you have run out of says it costs coins.** When you had none of a power left, as with Multi Level, the question read the coin price on its button and the count together ("You have 7000.") instead of warning that using it costs coins.
