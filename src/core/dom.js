@@ -9,7 +9,7 @@ function ujsElement(name, suffix) {
 }
 
 // war.app's data for the game in a game or lobby (window.UJS_Hooks). The hooks' field names are minified
-// and change with war.app updates (za until 6.07, then ya, xa since November 2026), so the data is the one with a Map field.
+// and change with war.app updates (za until 6.07, then ya, xa since November 2026, za again in 6.10), so the data is the one with a Map field.
 function ujsGameData(hooks) {
     var values = hooks && typeof hooks === "object" ? Object.keys(hooks).map(function (key) {
         return hooks[key];
@@ -21,7 +21,7 @@ function ujsGameData(hooks) {
     })[0] || values[0] || null;
 }
 
-// The turn being built in a game (UJS_Hooks.Rd since November 2026's second update, Od before) and the game's
+// The turn being built in a game (UJS_Hooks.Vd since 6.10, Rd before) and the game's
 // own view of it, LiveVM (its ta).
 function ujsTurn(hooks) {
     return ujsMember(hooks, "warlight.unity.live.livestates.buildingturn.BuildingTurnStateImplementation");
@@ -31,15 +31,15 @@ function ujsLiveGame(hooks) {
     return ujsMember(ujsTurn(hooks), "warlight.unity.viewmodels.live.LiveVM");
 }
 
-// war.app's classes keep their full names (warlight.unity.live.Live) when minified, on the class itself and on
-// its prototype's va, so its objects are found by class, not by field names that change with each update.
+// war.app's classes keep their full names (warlight.unity.live.Live) when minified, on the class itself (ba) and on
+// its prototype's xa (aa and va before 6.10), so its objects are found by class, not by field names that change with each update.
 function ujsClassName(value) {
     try {
         if (typeof value === "function") {
-            return typeof value.aa === "string" ? value.aa : null;
+            return typeof value.ba === "string" ? value.ba : null;
         }
         var proto = value && typeof value === "object" ? Object.getPrototypeOf(value) : null;
-        return proto && proto.va && typeof proto.va.aa === "string" ? proto.va.aa : null;
+        return proto && proto.xa && typeof proto.xa.ba === "string" ? proto.xa.ba : null;
     } catch (e) {
         return null;
     }
@@ -63,7 +63,7 @@ function ujsMember(owner, className) {
     return null;
 }
 
-// war.app's dictionaries list their keys in keys and give a value with Aa(key): the one in owner whose values are valueClass.
+// war.app's dictionaries list their keys in keys and give a value with Ca(key): the one in owner whose values are valueClass.
 function ujsDictionaryOf(owner, valueClass) {
     if (!owner || typeof owner !== "object") {
         return null;
@@ -73,7 +73,7 @@ function ujsDictionaryOf(owner, valueClass) {
         try {
             value = owner[key];
             if (value && ujsClassName(value) === "system.collections.generic.Dictionary" && Array.isArray(value.keys) && value.keys.length
-                && typeof value.Aa === "function" && ujsClassName(value.Aa(value.keys[0])) === valueClass) {
+                && typeof value.Ca === "function" && ujsClassName(value.Ca(value.keys[0])) === valueClass) {
                 return value;
             }
         } catch (e) {

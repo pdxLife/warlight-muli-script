@@ -108,14 +108,14 @@ function gameMapPlaces(hooks) {
     var data = ujsGameData(hooks);
     var map = data && data.Map;
     var places = [];
-    [["territory", map && map.Ja], ["bonus", map && map.qd]].forEach(function (list) {
-        if (!list[1] || !Array.isArray(list[1].keys) || typeof list[1].Aa !== "function") {
+    [["territory", map && map.Ma], ["bonus", map && map.td]].forEach(function (list) {
+        if (!list[1] || !Array.isArray(list[1].keys) || typeof list[1].Ca !== "function") {
             return;
         }
         list[1].keys.forEach(function (id) {
-            var entry = list[1].Aa(id);
-            if (entry && typeof entry.Va === "string" && entry.Va.trim()) {
-                places.push({ kind: list[0], id: id, name: entry.Va.trim() });
+            var entry = list[1].Ca(id);
+            if (entry && typeof entry.Xa === "string" && entry.Xa.trim()) {
+                places.push({ kind: list[0], id: id, name: entry.Xa.trim() });
             }
         });
     });
@@ -164,18 +164,18 @@ function highlightPlace(hooks, place) {
     var game = ujsLiveGame(hooks);
     var data = ujsGameData(hooks);
     var map = data && data.Map;
-    var view = game && game.Yb;
+    var view = game && game.Zb;
     try {
-        if (place.kind === "territory" && game && typeof game.Iv === "function" && view && typeof view.bJ === "function") {
-            var territory = map.Ja.Aa(place.id);
-            game.Iv(place.id);
-            view.bJ(territory.Eh());
+        if (place.kind === "territory" && game && typeof game.Nv === "function" && view && typeof view.lJ === "function") {
+            var territory = map.Ma.Ca(place.id);
+            game.Nv(place.id);
+            view.lJ(territory.Kh());
             return true;
         }
-        if (place.kind === "bonus" && game && typeof game.Qu === "function" && view && typeof view.tTa === "function") {
-            var bonus = map.qd.Aa(place.id);
-            game.Qu(bonus);
-            view.tTa(bonus);
+        if (place.kind === "bonus" && game && typeof game.$u === "function" && view && typeof view.sUa === "function") {
+            var bonus = map.td.Ca(place.id);
+            game.$u(bonus);
+            view.sUa(bonus);
             return true;
         }
     } catch (e) {
@@ -216,7 +216,7 @@ function gameLive(hooks) {
 
 function canHighlightPlaces(hooks) {
     var game = ujsLiveGame(hooks);
-    return !!(game && typeof game.Iv === "function" && typeof game.Qu === "function" && game.Yb && typeof game.Yb.bJ === "function" && typeof game.Yb.tTa === "function");
+    return !!(game && typeof game.Nv === "function" && typeof game.$u === "function" && game.Zb && typeof game.Zb.lJ === "function" && typeof game.Zb.sUa === "function");
 }
 
 function readGameNotesPanel(panel, name) {
@@ -616,7 +616,7 @@ function setupGameNotes() {
             live.territory(null);
             live.bonus(null);
             $("#tuydGameNotes .tuydGameNotesSaved").text("");
-            putLinkInNotes(String(place.Va || "").replace(/[<>]/g, ""));
+            putLinkInNotes(String(place.Xa || "").replace(/[<>]/g, ""));
             return true;
         };
         live.territory(take);
@@ -636,7 +636,7 @@ function setupGameNotes() {
             if (held !== token || !place) {
                 return false;
             }
-            putLinkInNotes(String(place.Va || "").replace(/[<>]/g, ""));
+            putLinkInNotes(String(place.Xa || "").replace(/[<>]/g, ""));
             held = null;
             live.territory(null);
             live.bonus(null);

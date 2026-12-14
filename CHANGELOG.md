@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.86.2
+
+- **Game buttons work again after war.app 6.10.** War.app 6.10 renamed almost every part of its game the script reads, including how it labels its own objects, so the place buttons under game notes, "Copy *name*'s picks", the Map button, and the Pick combinations button once picking is over stopped showing.
+- **Clan War boxes, Past Tournaments and map names ask war.app with its new message numbers.** War.app 6.10 renumbered its requests again (Clan War, My Tournaments, map details). The script stopped asking until war.app had sent the same request itself, so those boxes could stay empty.
+
 ## 3.86.1
 
 - **Click "+N more" on My Mail to see everyone in a thread.** Besides the hover, clicking "+N more" in the Players column now lists all the players right in the row, and clicking "less" shortens it again. It works without a mouse hover, and you can select and copy the names.

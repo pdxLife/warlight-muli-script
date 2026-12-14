@@ -1,11 +1,11 @@
 // The Map button opens the wl-tools map page with the game's map, its wastelands, the territories you could pick and
 // your pick list on it. Everything is found in war.app's game data by class name; the only minified names are the
-// IDs (W), a territory's owner (zb) and the history's standings (tq), which Pick combinations reads too.
+// IDs (aa), a territory's owner (Bb) and the history's standings (Eq), which Pick combinations reads too.
 
-// The map's ID (war.app/Map/<id>) is its MapFamily's; MapDetails' own W is the drawing's storage folder.
+// The map's ID (war.app/Map/<id>) is its MapFamily's; MapDetails' own aa is the drawing's storage folder.
 function pickMapId(hooks) {
     var family = ujsMember(ujsMember(ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks"), "warlight.shared.MapDetails"), "warlight.shared.MapFamily");
-    var id = family ? family.W : null;
+    var id = family ? family.aa : null;
     return typeof id === "number" && id > 0 && id % 1 === 0 ? id : null;
 }
 
@@ -14,7 +14,7 @@ function pickMapTerritoryIds(hooks) {
     var territories = ujsDictionaryOf(ujsMember(ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks"), "warlight.shared.MapDetails"), "warlight.shared.TerritoryDetails");
     var byName = {};
     (territories ? territories.keys : []).forEach(function (id) {
-        var name = ujsOnlyValue(territories.Aa(id), "string");
+        var name = ujsOnlyValue(territories.Ca(id), "string");
         if (typeof name === "string" && name.trim()) {
             name = name.trim();
             byName[name] = Object.prototype.hasOwnProperty.call(byName, name) ? null : id;
@@ -59,10 +59,10 @@ function pickMapStanding(standing) {
     var pickable = [];
     var neutrals = [];
     rows.keys.forEach(function (id) {
-        var row = rows.Aa(id);
-        if (row && row.zb === -2) {
+        var row = rows.Ca(id);
+        if (row && row.Bb === -2) {
             pickable.push(id);
-        } else if (row && row.zb === 0) {
+        } else if (row && row.Bb === 0) {
             var armies = ujsOnlyValue(ujsMember(row, "warlight.shared.Armies"), "number");
             if (armies !== null) {
                 neutrals.push({ id: id, armies: armies });
@@ -93,12 +93,12 @@ function pickMapStanding(standing) {
 // Past picking: the standing while picking (-1 among the HistoryManager's standings), or else the one at the start of
 // turn 1 (0), which has the wastelands but no longer the territories you could pick.
 function pickMapHistoryStanding(history) {
-    var standings = history && history.tq;
-    if (!standings || !Array.isArray(standings.keys) || typeof standings.Aa !== "function") {
+    var standings = history && history.Eq;
+    if (!standings || !Array.isArray(standings.keys) || typeof standings.Ca !== "function") {
         return null;
     }
     var key = standings.keys.indexOf(-1) !== -1 ? -1 : standings.keys.indexOf(0) !== -1 ? 0 : null;
-    return key === null ? null : standings.Aa(key);
+    return key === null ? null : standings.Ca(key);
 }
 
 // The map page keeps each game's plan (notes, arrows, pick order) for a week by this ID.
@@ -170,7 +170,7 @@ function setupPickMap() {
             }
         };
         var withPicks = function (ids) {
-            var standings = after.history.tq;
+            var standings = after.history.Eq;
             if (standings && Array.isArray(standings.keys) && standings.keys.indexOf(-1) !== -1 && pickCombinationsStartingTerritories(after.history, after.self)) {
                 send(ids);
                 return;

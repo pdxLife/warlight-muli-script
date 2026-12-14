@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.86.1
+// @version 3.86.2
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.86.1';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.86.2';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -353,7 +353,7 @@ function ujsElement(name, suffix) {
 }
 
 // war.app's data for the game in a game or lobby (window.UJS_Hooks). The hooks' field names are minified
-// and change with war.app updates (za until 6.07, then ya, xa since November 2026), so the data is the one with a Map field.
+// and change with war.app updates (za until 6.07, then ya, xa since November 2026, za again in 6.10), so the data is the one with a Map field.
 function ujsGameData(hooks) {
     var values = hooks && typeof hooks === "object" ? Object.keys(hooks).map(function (key) {
         return hooks[key];
@@ -365,7 +365,7 @@ function ujsGameData(hooks) {
     })[0] || values[0] || null;
 }
 
-// The turn being built in a game (UJS_Hooks.Rd since November 2026's second update, Od before) and the game's
+// The turn being built in a game (UJS_Hooks.Vd since 6.10, Rd before) and the game's
 // own view of it, LiveVM (its ta).
 function ujsTurn(hooks) {
     return ujsMember(hooks, "warlight.unity.live.livestates.buildingturn.BuildingTurnStateImplementation");
@@ -375,15 +375,15 @@ function ujsLiveGame(hooks) {
     return ujsMember(ujsTurn(hooks), "warlight.unity.viewmodels.live.LiveVM");
 }
 
-// war.app's classes keep their full names (warlight.unity.live.Live) when minified, on the class itself and on
-// its prototype's va, so its objects are found by class, not by field names that change with each update.
+// war.app's classes keep their full names (warlight.unity.live.Live) when minified, on the class itself (ba) and on
+// its prototype's xa (aa and va before 6.10), so its objects are found by class, not by field names that change with each update.
 function ujsClassName(value) {
     try {
         if (typeof value === "function") {
-            return typeof value.aa === "string" ? value.aa : null;
+            return typeof value.ba === "string" ? value.ba : null;
         }
         var proto = value && typeof value === "object" ? Object.getPrototypeOf(value) : null;
-        return proto && proto.va && typeof proto.va.aa === "string" ? proto.va.aa : null;
+        return proto && proto.xa && typeof proto.xa.ba === "string" ? proto.xa.ba : null;
     } catch (e) {
         return null;
     }
@@ -407,7 +407,7 @@ function ujsMember(owner, className) {
     return null;
 }
 
-// war.app's dictionaries list their keys in keys and give a value with Aa(key): the one in owner whose values are valueClass.
+// war.app's dictionaries list their keys in keys and give a value with Ca(key): the one in owner whose values are valueClass.
 function ujsDictionaryOf(owner, valueClass) {
     if (!owner || typeof owner !== "object") {
         return null;
@@ -417,7 +417,7 @@ function ujsDictionaryOf(owner, valueClass) {
         try {
             value = owner[key];
             if (value && ujsClassName(value) === "system.collections.generic.Dictionary" && Array.isArray(value.keys) && value.keys.length
-                && typeof value.Aa === "function" && ujsClassName(value.Aa(value.keys[0])) === valueClass) {
+                && typeof value.Ca === "function" && ujsClassName(value.Ca(value.keys[0])) === valueClass) {
                 return value;
             }
         } catch (e) {
@@ -1293,18 +1293,18 @@ function signedInPlayerId() {
     });
     return result.promise();
 }
-// war.app's Services calls carry a message number, and its updates renumber them (6.09: GetClanWar
-// 311 → 313). These are the numbers in ujs.js v=639313901457980872; war.app's own requests replace them as
+// war.app's Services calls carry a message number, and its updates renumber them (6.10: GetClanWar
+// 313 → 315). These are the numbers in ujs.js v=639328033304239643; war.app's own requests replace them as
 // they're seen.
 var WARAPP_SERVICE_OPS = {
-    GetMapDetails: 75,
-    GetMyTournaments: 90,
-    GetClanWar: 313,
-    GetClanWarMap: 314,
-    GetClanWarClan: 315,
-    GetClanWarGames: 316,
-    GetClanWarTimeslots: 317,
-    GetClanWarTimeslot: 318
+    GetMapDetails: 76,
+    GetMyTournaments: 91,
+    GetClanWar: 315,
+    GetClanWarMap: 316,
+    GetClanWarClan: 317,
+    GetClanWarGames: 318,
+    GetClanWarTimeslots: 319,
+    GetClanWarTimeslot: 320
 };
 var seenServiceOps = {};
 
@@ -7676,14 +7676,14 @@ function gameMapPlaces(hooks) {
     var data = ujsGameData(hooks);
     var map = data && data.Map;
     var places = [];
-    [["territory", map && map.Ja], ["bonus", map && map.qd]].forEach(function (list) {
-        if (!list[1] || !Array.isArray(list[1].keys) || typeof list[1].Aa !== "function") {
+    [["territory", map && map.Ma], ["bonus", map && map.td]].forEach(function (list) {
+        if (!list[1] || !Array.isArray(list[1].keys) || typeof list[1].Ca !== "function") {
             return;
         }
         list[1].keys.forEach(function (id) {
-            var entry = list[1].Aa(id);
-            if (entry && typeof entry.Va === "string" && entry.Va.trim()) {
-                places.push({ kind: list[0], id: id, name: entry.Va.trim() });
+            var entry = list[1].Ca(id);
+            if (entry && typeof entry.Xa === "string" && entry.Xa.trim()) {
+                places.push({ kind: list[0], id: id, name: entry.Xa.trim() });
             }
         });
     });
@@ -7732,18 +7732,18 @@ function highlightPlace(hooks, place) {
     var game = ujsLiveGame(hooks);
     var data = ujsGameData(hooks);
     var map = data && data.Map;
-    var view = game && game.Yb;
+    var view = game && game.Zb;
     try {
-        if (place.kind === "territory" && game && typeof game.Iv === "function" && view && typeof view.bJ === "function") {
-            var territory = map.Ja.Aa(place.id);
-            game.Iv(place.id);
-            view.bJ(territory.Eh());
+        if (place.kind === "territory" && game && typeof game.Nv === "function" && view && typeof view.lJ === "function") {
+            var territory = map.Ma.Ca(place.id);
+            game.Nv(place.id);
+            view.lJ(territory.Kh());
             return true;
         }
-        if (place.kind === "bonus" && game && typeof game.Qu === "function" && view && typeof view.tTa === "function") {
-            var bonus = map.qd.Aa(place.id);
-            game.Qu(bonus);
-            view.tTa(bonus);
+        if (place.kind === "bonus" && game && typeof game.$u === "function" && view && typeof view.sUa === "function") {
+            var bonus = map.td.Ca(place.id);
+            game.$u(bonus);
+            view.sUa(bonus);
             return true;
         }
     } catch (e) {
@@ -7784,7 +7784,7 @@ function gameLive(hooks) {
 
 function canHighlightPlaces(hooks) {
     var game = ujsLiveGame(hooks);
-    return !!(game && typeof game.Iv === "function" && typeof game.Qu === "function" && game.Yb && typeof game.Yb.bJ === "function" && typeof game.Yb.tTa === "function");
+    return !!(game && typeof game.Nv === "function" && typeof game.$u === "function" && game.Zb && typeof game.Zb.lJ === "function" && typeof game.Zb.sUa === "function");
 }
 
 function readGameNotesPanel(panel, name) {
@@ -8184,7 +8184,7 @@ function setupGameNotes() {
             live.territory(null);
             live.bonus(null);
             $("#tuydGameNotes .tuydGameNotesSaved").text("");
-            putLinkInNotes(String(place.Va || "").replace(/[<>]/g, ""));
+            putLinkInNotes(String(place.Xa || "").replace(/[<>]/g, ""));
             return true;
         };
         live.territory(take);
@@ -8204,7 +8204,7 @@ function setupGameNotes() {
             if (held !== token || !place) {
                 return false;
             }
-            putLinkInNotes(String(place.Va || "").replace(/[<>]/g, ""));
+            putLinkInNotes(String(place.Xa || "").replace(/[<>]/g, ""));
             held = null;
             live.territory(null);
             live.bonus(null);
@@ -14178,20 +14178,20 @@ function pickCombinationsUrl(read) {
     return PICK_TOOL_URL + (parts.length ? "#" + parts.join("&") : "");
 }
 
-// GameSettings' MoveOrder (Mi, a minified name): 0 random, 1 cycle, 2 no-luck cycle.
+// GameSettings' MoveOrder (Ui, a minified name): 0 random, 1 cycle, 2 no-luck cycle.
 function pickCombinationsMoveOrder(hooks) {
     try {
         var settings = ujsMember(ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks"), "warlight.shared.GameSettings");
-        var order = settings ? settings.Mi : null;
+        var order = settings ? settings.Ui : null;
         return order === 0 ? "random" : order === 1 || order === 2 ? "cyclic" : null;
     } catch (e) {
         return null;
     }
 }
 
-// After a manual distribution: you, the game, your committed picks in their order (LatestGameInfo's jL, territory
+// After a manual distribution: you, the game, your committed picks in their order (LatestGameInfo's xL, territory
 // ids) with their names, the game's HistoryManager, which holds the standings, and its HistoryState, which can ask
-// for your picks. War.app fills jL only while picking, so picks and names are null after that. Only the class names
+// for your picks. War.app fills xL only while picking, so picks and names are null after that. Only the class names
 // are stable; the other names are minified and change with war.app updates, and this is null then, as it is for
 // spectators.
 function pickCombinationsAfter(hooks) {
@@ -14199,25 +14199,25 @@ function pickCombinationsAfter(hooks) {
         var live = ujsLiveGame(hooks);
         var links = ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks");
         var history = ujsMember(live, "warlight.unity.viewmodels.live.HistoryManager");
-        if (!links || !history || typeof links.kb !== "function" || typeof links.uc !== "function") {
+        if (!links || !history || typeof links.mb !== "function" || typeof links.wc !== "function") {
             return null;
         }
-        var game = links.kb();
-        var us = links.uc();
-        var picks = links.vd && links.vd.jL;
-        var territories = links.Map && links.Map.Ja;
-        if (!game || game.Wa === 5 || !(game.Qc >= 0) || !links.Fa || links.Fa.ug !== false || !us || typeof us.eb !== "function"
-            || !territories || typeof territories.Aa !== "function") {
+        var game = links.mb();
+        var us = links.wc();
+        var picks = links.yd && links.yd.xL;
+        var territories = links.Map && links.Map.Ma;
+        if (!game || game.Ya === 5 || !(game.Sc >= 0) || !links.Ia || links.Ia.nh !== false || !us || typeof us.gb !== "function"
+            || !territories || typeof territories.Ca !== "function") {
             return null;
         }
         var nameOf = function (id) {
-            var territory = territories.Aa(id);
-            return territory && typeof territory.Va === "string" && territory.Va.trim() ? territory.Va.trim() : "#" + id;
+            var territory = territories.Ca(id);
+            return territory && typeof territory.Xa === "string" && territory.Xa.trim() ? territory.Xa.trim() : "#" + id;
         };
         var known = Array.isArray(picks) && picks.length > 0;
         return {
-            self: us.eb(),
-            gameId: String(game.W),
+            self: us.gb(),
+            gameId: String(game.aa),
             picks: known ? picks.slice() : null,
             names: known ? picks.map(nameOf) : null,
             nameOf: nameOf,
@@ -14278,15 +14278,15 @@ function pickCombinationsRequestPicks(state, self, gameId, done, waitMs) {
                 continue;
             }
             if (value && ujsClassName(value) === "system.collections.generic.Dictionary" && Array.isArray(value.keys)
-                && value.keys.indexOf(key) !== -1 && typeof value.Aa === "function" && Array.isArray(value.Aa(key))) {
-                return value.Aa(key).slice();
+                && value.keys.indexOf(key) !== -1 && typeof value.Ca === "function" && Array.isArray(value.Ca(key))) {
+                return value.Ca(key).slice();
             }
         }
         return null;
     };
     var proto = state && typeof state === "object" ? Object.getPrototypeOf(state) : null;
     var kept = function () {
-        return keptIn(state, self) || (proto && proto.va ? keptIn(proto.va, gameId + "_" + self) : null);
+        return keptIn(state, self) || (proto && proto.xa ? keptIn(proto.xa, gameId + "_" + self) : null);
     };
     var found = proto && kept();
     if (found) {
@@ -14327,21 +14327,21 @@ function pickCombinationsRequestPicks(state, self, gameId, done, waitMs) {
     check();
 }
 
-// The territories you held at the start of turn 1: standing 0 among the HistoryManager's standings (tq), by owner
-// (zb). null while war.app hasn't got that standing.
+// The territories you held at the start of turn 1: standing 0 among the HistoryManager's standings (Eq), by owner
+// (Bb). null while war.app hasn't got that standing.
 function pickCombinationsStartingTerritories(history, self) {
     try {
-        var standings = history && history.tq;
-        if (!standings || !Array.isArray(standings.keys) || standings.keys.indexOf(0) === -1 || typeof standings.Aa !== "function") {
+        var standings = history && history.Eq;
+        if (!standings || !Array.isArray(standings.keys) || standings.keys.indexOf(0) === -1 || typeof standings.Ca !== "function") {
             return null;
         }
-        var territories = standings.Aa(0) && standings.Aa(0).Ja;
-        if (!territories || !Array.isArray(territories.keys) || typeof territories.Aa !== "function") {
+        var territories = standings.Ca(0) && standings.Ca(0).Ma;
+        if (!territories || !Array.isArray(territories.keys) || typeof territories.Ca !== "function") {
             return null;
         }
         return territories.keys.filter(function (id) {
-            var territory = territories.Aa(id);
-            return !!territory && territory.zb === self;
+            var territory = territories.Ca(id);
+            return !!territory && territory.Bb === self;
         });
     } catch (e) {
         return null;
@@ -14349,14 +14349,14 @@ function pickCombinationsStartingTerritories(history, self) {
 }
 
 // Past the first turns war.app keeps only the latest standings until it downloads the game's history, which it does
-// for its Statistics window the same way: fD(show a wait dialog, on failure, when done).
+// for its Statistics window the same way: iD(show a wait dialog, on failure, when done).
 function pickCombinationsLoadHistory(history, done) {
-    if (typeof history.fD !== "function") {
+    if (typeof history.iD !== "function") {
         done();
         return;
     }
     try {
-        history.fD(true, done, done);
+        history.iD(true, done, done);
     } catch (e) {
         log("Couldn't load the game's history for Pick combinations: " + e);
         done();
@@ -14571,12 +14571,12 @@ function setupPickCombinations() {
 }
 // The Map button opens the wl-tools map page with the game's map, its wastelands, the territories you could pick and
 // your pick list on it. Everything is found in war.app's game data by class name; the only minified names are the
-// IDs (W), a territory's owner (zb) and the history's standings (tq), which Pick combinations reads too.
+// IDs (aa), a territory's owner (Bb) and the history's standings (Eq), which Pick combinations reads too.
 
-// The map's ID (war.app/Map/<id>) is its MapFamily's; MapDetails' own W is the drawing's storage folder.
+// The map's ID (war.app/Map/<id>) is its MapFamily's; MapDetails' own aa is the drawing's storage folder.
 function pickMapId(hooks) {
     var family = ujsMember(ujsMember(ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks"), "warlight.shared.MapDetails"), "warlight.shared.MapFamily");
-    var id = family ? family.W : null;
+    var id = family ? family.aa : null;
     return typeof id === "number" && id > 0 && id % 1 === 0 ? id : null;
 }
 
@@ -14585,7 +14585,7 @@ function pickMapTerritoryIds(hooks) {
     var territories = ujsDictionaryOf(ujsMember(ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks"), "warlight.shared.MapDetails"), "warlight.shared.TerritoryDetails");
     var byName = {};
     (territories ? territories.keys : []).forEach(function (id) {
-        var name = ujsOnlyValue(territories.Aa(id), "string");
+        var name = ujsOnlyValue(territories.Ca(id), "string");
         if (typeof name === "string" && name.trim()) {
             name = name.trim();
             byName[name] = Object.prototype.hasOwnProperty.call(byName, name) ? null : id;
@@ -14630,10 +14630,10 @@ function pickMapStanding(standing) {
     var pickable = [];
     var neutrals = [];
     rows.keys.forEach(function (id) {
-        var row = rows.Aa(id);
-        if (row && row.zb === -2) {
+        var row = rows.Ca(id);
+        if (row && row.Bb === -2) {
             pickable.push(id);
-        } else if (row && row.zb === 0) {
+        } else if (row && row.Bb === 0) {
             var armies = ujsOnlyValue(ujsMember(row, "warlight.shared.Armies"), "number");
             if (armies !== null) {
                 neutrals.push({ id: id, armies: armies });
@@ -14664,12 +14664,12 @@ function pickMapStanding(standing) {
 // Past picking: the standing while picking (-1 among the HistoryManager's standings), or else the one at the start of
 // turn 1 (0), which has the wastelands but no longer the territories you could pick.
 function pickMapHistoryStanding(history) {
-    var standings = history && history.tq;
-    if (!standings || !Array.isArray(standings.keys) || typeof standings.Aa !== "function") {
+    var standings = history && history.Eq;
+    if (!standings || !Array.isArray(standings.keys) || typeof standings.Ca !== "function") {
         return null;
     }
     var key = standings.keys.indexOf(-1) !== -1 ? -1 : standings.keys.indexOf(0) !== -1 ? 0 : null;
-    return key === null ? null : standings.Aa(key);
+    return key === null ? null : standings.Ca(key);
 }
 
 // The map page keeps each game's plan (notes, arrows, pick order) for a week by this ID.
@@ -14741,7 +14741,7 @@ function setupPickMap() {
             }
         };
         var withPicks = function (ids) {
-            var standings = after.history.tq;
+            var standings = after.history.Eq;
             if (standings && Array.isArray(standings.keys) && standings.keys.indexOf(-1) !== -1 && pickCombinationsStartingTerritories(after.history, after.self)) {
                 send(ids);
                 return;
@@ -18332,39 +18332,39 @@ function setupSoundSliders(setLevel, save, show) {
 // war.app's game data (window.UJS_Hooks) holds the turn being built (ujsTurn()), the game (GameLinks) and its
 // GameOrderPick class, found by their class names; the other names are minified and change with war.app
 // updates, and this is null then. A teammate's picks reach you once they commit, as territory ids in their
-// order (TeammateOrders.Bra, in LatestGameInfo.jm).
+// order (TeammateOrders.osa, in LatestGameInfo.mm).
 function teamPicksState(hooks) {
     try {
         var turn = ujsTurn(hooks);
         var links = ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks");
         var Pick = ujsMember(hooks, "warlight.unity.viewmodels.live.GameOrderPick");
-        if (!turn || typeof turn.p1 !== "function" || typeof turn.yv !== "function" || typeof Pick !== "function"
-            || !links || typeof links.kb !== "function" || typeof links.uc !== "function") {
+        if (!turn || typeof turn.G1 !== "function" || typeof turn.Dv !== "function" || typeof Pick !== "function"
+            || !links || typeof links.mb !== "function" || typeof links.wc !== "function") {
             return null;
         }
-        var game = links.kb();
-        var us = links.uc();
+        var game = links.mb();
+        var us = links.wc();
         var root = ujsLiveGame(hooks);
-        var sent = links.vd && links.vd.jm;
-        if (!game || game.Wa !== 5 || !us || us.oh || typeof us.eb !== "function"
-            || !root || typeof root.Bf !== "function" || root.Bf() !== turn || !sent || typeof sent.Ra !== "function") {
+        var sent = links.yd && links.yd.mm;
+        if (!game || game.Ya !== 5 || !us || us.uh || typeof us.gb !== "function"
+            || !root || typeof root.Df !== "function" || root.Df() !== turn || !sent || typeof sent.Ta !== "function") {
             return null;
         }
-        var self = us.eb();
+        var self = us.gb();
         var picksOf = function (orders) {
             return (orders || []).filter(function (order) {
                 return order instanceof Pick;
             }).map(function (order) {
-                return order.oc;
+                return order.sc;
             });
         };
-        var teammates = sent.Ra().map(function (pair) {
-            var orders = pair.fa || {};
-            var player = game.qb && typeof game.qb.Aa === "function" ? game.qb.Aa(pair.Oa) : null;
+        var teammates = sent.Ta().map(function (pair) {
+            var orders = pair.ea || {};
+            var player = game.sb && typeof game.sb.Ca === "function" ? game.sb.Ca(pair.ja) : null;
             return {
-                id: pair.Oa,
-                name: player && typeof player.Pd === "function" ? String(player.Pd(null) || "") : "",
-                picks: Array.isArray(orders.Bra) ? orders.Bra.slice() : picksOf(orders.ac)
+                id: pair.ja,
+                name: player && typeof player.Qd === "function" ? String(player.Qd(null) || "") : "",
+                picks: Array.isArray(orders.osa) ? orders.osa.slice() : picksOf(orders.cc)
             };
         }).filter(function (teammate) {
             return teammate.id !== self && teammate.picks.length > 0;
@@ -18374,8 +18374,8 @@ function teamPicksState(hooks) {
         }
         return {
             self: self,
-            own: picksOf((turn.ac || []).map(function (wrapped) {
-                return wrapped && wrapped.Qb;
+            own: picksOf((turn.cc || []).map(function (wrapped) {
+                return wrapped && wrapped.Rb;
             })),
             teammates: teammates
         };
@@ -18385,14 +18385,14 @@ function teamPicksState(hooks) {
 }
 
 // Replaces your picks with the teammate's, in their order, the way war.app's mod API sets orders: LoadOrders
-// (p1), then the orders-changed refresh (yv), which saves them as unfinished orders. Nothing is committed.
+// (G1), then the orders-changed refresh (Dv), which saves them as unfinished orders. Nothing is committed.
 function copyTeammatePicks(hooks, self, picks) {
     var Pick = ujsMember(hooks, "warlight.unity.viewmodels.live.GameOrderPick");
     var turn = ujsTurn(hooks);
-    turn.p1(picks.map(function (territory, index) {
+    turn.G1(picks.map(function (territory, index) {
         return new Pick(self, territory, index);
     }));
-    turn.yv();
+    turn.Dv();
 }
 
 function teamPicksReplaceQuestion(own, teammate) {
