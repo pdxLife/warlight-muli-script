@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.86.2
+// @version 3.86.3
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.86.2';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.86.3';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -8870,7 +8870,8 @@ function idleActionQuestion(link) {
         var power = row.find("*").filter(function () {
             return !this.children.length && $(this).text().trim();
         }).first().text().trim();
-        var have = /(\d[\d,]*)\s*\/\s*\d/.exec(row.text());
+        // Not the whole row's text: a coin price on the button ("700") runs into the count ("0 / 5").
+        var have = /(\d[\d,]*)\s*\/\s*\d/.exec(row.find("[id^='ujs_QuantityLabel']").first().text());
         var count = have ? Number(have[1].replace(/,/g, "")) : null;
         return "Use " + (power || "this power") + "?" +
             (count === 0 ? " You have none left, so this costs coins." : count != null ? " You have " + count + "." : "");

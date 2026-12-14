@@ -17,8 +17,9 @@ function marketDialog(typed, purchaseLabel) {
 // Mirrors the AP tab's artifact cards and the Powers tab's rows.
 const artifactCard = `<div id="ujs_WziTabBodyAPArtifact_2"><div id="ujs_Name_2"><div id="ujs_Name_2_tmp">Time Warp</div></div><div id="ujs_Rarity_2"><div id="ujs_Rarity_2_tmp">Rare</div></div>`
     + `<div id="ujs_ActivateBtn_2"><a class="btn ujsInner ujsBtnInner" id="ujs_ActivateBtn_2_btn" href="#"></a><div>Activate</div></div></div>`;
-const powerRow = (name, have) => `<div id="ujs_WziTabBodyIAPRow_${have}"><div>${name}</div><div id="ujs_UseBtn_${have}"><a class="btn ujsInner ujsBtnInner" id="ujs_UseBtn_${have}_btn" href="#"></a><div>Use MAXED!</div></div>`
-    + `<div>${have} / 5</div><div>Advance time by one hour</div></div>`;
+const powerRow = (name, have, label = "Use", line2 = "MAXED!") => `<div id="ujs_WziTabBodyIAPRow_${have}"><div id="ujs_NameLabel_${have}_tmp">${name}</div>`
+    + `<div id="ujs_UseBtn_${have}"><a class="btn ujsInner ujsBtnInner" id="ujs_UseBtn_${have}_btn" href="#"></a><div id="ujs_UseBtnLine1_${have}_tmp">${label}</div><div id="ujs_UseBtnLine2_${have}_tmp">${line2}</div></div>`
+    + `<div id="ujs_QuantityLabel_${have}_tmp">${have} / 5</div><div id="ujs_DescLabel_${have}_tmp">Advance time by one hour</div></div>`;
 
 function idlePage(html, answers = []) {
     const { dom, $ } = createDom(html, "https://war.app/Idle/Play");
@@ -90,6 +91,11 @@ test("activating an artifact or using a power asks first, naming it", () => {
     click("ujs_UseBtn_0_btn");
     assert.equal(asked.length, 3);
     assert.deepEqual(pressed, ["ujs_UseBtn_5_btn"], "only the one answered Yes went through");
+});
+
+test("a power whose button shows its coin price reads the count from its own label", () => {
+    const { ctx, $ } = idlePage(powerRow("Multi Level", 0, "Purchase", "700"));
+    assert.equal(ctx.idleActionQuestion($("#ujs_UseBtn_0_btn")[0]), "Use Multi Level? You have none left, so this costs coins.");
 });
 
 test("the volume slider scales Idle's sounds and remembers the level, leaving videos alone", () => {
