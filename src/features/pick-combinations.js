@@ -100,20 +100,20 @@ function pickCombinationsUrl(read) {
     return PICK_TOOL_URL + (parts.length ? "#" + parts.join("&") : "");
 }
 
-// GameSettings' MoveOrder (Mi, a minified name): 0 random, 1 cycle, 2 no-luck cycle.
+// GameSettings' MoveOrder (Ui, a minified name): 0 random, 1 cycle, 2 no-luck cycle.
 function pickCombinationsMoveOrder(hooks) {
     try {
         var settings = ujsMember(ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks"), "warlight.shared.GameSettings");
-        var order = settings ? settings.Mi : null;
+        var order = settings ? settings.Ui : null;
         return order === 0 ? "random" : order === 1 || order === 2 ? "cyclic" : null;
     } catch (e) {
         return null;
     }
 }
 
-// After a manual distribution: you, the game, your committed picks in their order (LatestGameInfo's jL, territory
+// After a manual distribution: you, the game, your committed picks in their order (LatestGameInfo's xL, territory
 // ids) with their names, the game's HistoryManager, which holds the standings, and its HistoryState, which can ask
-// for your picks. War.app fills jL only while picking, so picks and names are null after that. Only the class names
+// for your picks. War.app fills xL only while picking, so picks and names are null after that. Only the class names
 // are stable; the other names are minified and change with war.app updates, and this is null then, as it is for
 // spectators.
 function pickCombinationsAfter(hooks) {
@@ -121,25 +121,25 @@ function pickCombinationsAfter(hooks) {
         var live = ujsLiveGame(hooks);
         var links = ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks");
         var history = ujsMember(live, "warlight.unity.viewmodels.live.HistoryManager");
-        if (!links || !history || typeof links.kb !== "function" || typeof links.uc !== "function") {
+        if (!links || !history || typeof links.mb !== "function" || typeof links.wc !== "function") {
             return null;
         }
-        var game = links.kb();
-        var us = links.uc();
-        var picks = links.vd && links.vd.jL;
-        var territories = links.Map && links.Map.Ja;
-        if (!game || game.Wa === 5 || !(game.Qc >= 0) || !links.Fa || links.Fa.ug !== false || !us || typeof us.eb !== "function"
-            || !territories || typeof territories.Aa !== "function") {
+        var game = links.mb();
+        var us = links.wc();
+        var picks = links.yd && links.yd.xL;
+        var territories = links.Map && links.Map.Ma;
+        if (!game || game.Ya === 5 || !(game.Sc >= 0) || !links.Ia || links.Ia.nh !== false || !us || typeof us.gb !== "function"
+            || !territories || typeof territories.Ca !== "function") {
             return null;
         }
         var nameOf = function (id) {
-            var territory = territories.Aa(id);
-            return territory && typeof territory.Va === "string" && territory.Va.trim() ? territory.Va.trim() : "#" + id;
+            var territory = territories.Ca(id);
+            return territory && typeof territory.Xa === "string" && territory.Xa.trim() ? territory.Xa.trim() : "#" + id;
         };
         var known = Array.isArray(picks) && picks.length > 0;
         return {
-            self: us.eb(),
-            gameId: String(game.W),
+            self: us.gb(),
+            gameId: String(game.aa),
             picks: known ? picks.slice() : null,
             names: known ? picks.map(nameOf) : null,
             nameOf: nameOf,
@@ -200,15 +200,15 @@ function pickCombinationsRequestPicks(state, self, gameId, done, waitMs) {
                 continue;
             }
             if (value && ujsClassName(value) === "system.collections.generic.Dictionary" && Array.isArray(value.keys)
-                && value.keys.indexOf(key) !== -1 && typeof value.Aa === "function" && Array.isArray(value.Aa(key))) {
-                return value.Aa(key).slice();
+                && value.keys.indexOf(key) !== -1 && typeof value.Ca === "function" && Array.isArray(value.Ca(key))) {
+                return value.Ca(key).slice();
             }
         }
         return null;
     };
     var proto = state && typeof state === "object" ? Object.getPrototypeOf(state) : null;
     var kept = function () {
-        return keptIn(state, self) || (proto && proto.va ? keptIn(proto.va, gameId + "_" + self) : null);
+        return keptIn(state, self) || (proto && proto.xa ? keptIn(proto.xa, gameId + "_" + self) : null);
     };
     var found = proto && kept();
     if (found) {
@@ -249,21 +249,21 @@ function pickCombinationsRequestPicks(state, self, gameId, done, waitMs) {
     check();
 }
 
-// The territories you held at the start of turn 1: standing 0 among the HistoryManager's standings (tq), by owner
-// (zb). null while war.app hasn't got that standing.
+// The territories you held at the start of turn 1: standing 0 among the HistoryManager's standings (Eq), by owner
+// (Bb). null while war.app hasn't got that standing.
 function pickCombinationsStartingTerritories(history, self) {
     try {
-        var standings = history && history.tq;
-        if (!standings || !Array.isArray(standings.keys) || standings.keys.indexOf(0) === -1 || typeof standings.Aa !== "function") {
+        var standings = history && history.Eq;
+        if (!standings || !Array.isArray(standings.keys) || standings.keys.indexOf(0) === -1 || typeof standings.Ca !== "function") {
             return null;
         }
-        var territories = standings.Aa(0) && standings.Aa(0).Ja;
-        if (!territories || !Array.isArray(territories.keys) || typeof territories.Aa !== "function") {
+        var territories = standings.Ca(0) && standings.Ca(0).Ma;
+        if (!territories || !Array.isArray(territories.keys) || typeof territories.Ca !== "function") {
             return null;
         }
         return territories.keys.filter(function (id) {
-            var territory = territories.Aa(id);
-            return !!territory && territory.zb === self;
+            var territory = territories.Ca(id);
+            return !!territory && territory.Bb === self;
         });
     } catch (e) {
         return null;
@@ -271,14 +271,14 @@ function pickCombinationsStartingTerritories(history, self) {
 }
 
 // Past the first turns war.app keeps only the latest standings until it downloads the game's history, which it does
-// for its Statistics window the same way: fD(show a wait dialog, on failure, when done).
+// for its Statistics window the same way: iD(show a wait dialog, on failure, when done).
 function pickCombinationsLoadHistory(history, done) {
-    if (typeof history.fD !== "function") {
+    if (typeof history.iD !== "function") {
         done();
         return;
     }
     try {
-        history.fD(true, done, done);
+        history.iD(true, done, done);
     } catch (e) {
         log("Couldn't load the game's history for Pick combinations: " + e);
         done();

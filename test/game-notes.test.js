@@ -282,25 +282,25 @@ test("without war.app's chat, the notes' link button says what to do", () => {
     assert.equal($("#tuydGameNotes .tuydGameNotesSaved").text(), "Open the chat once to link territories");
 });
 
-// war.app's objects carry their class names on their prototype's va, as minified war.app keeps them.
-const ujsObject = (className, fields) => Object.assign(Object.create({ va: { aa: className } }), fields);
+// war.app's objects carry their class names on their prototype's xa, as minified war.app keeps them.
+const ujsObject = (className, fields) => Object.assign(Object.create({ xa: { ba: className } }), fields);
 const TURN = "warlight.unity.live.livestates.buildingturn.BuildingTurnStateImplementation";
 const LIVE_VM = "warlight.unity.viewmodels.live.LiveVM";
-const withGame = (game) => ({ Rd: ujsObject(TURN, { ta: ujsObject(LIVE_VM, game) }) });
+const withGame = (game) => ({ Vd: ujsObject(TURN, { ta: ujsObject(LIVE_VM, game) }) });
 
 // Shaped like war.app's game data and game object on a game page (window.UJS_Hooks), with invented places
-// and the minified names of war.app 6.09.
+// and the minified names of war.app 6.10.
 function fakeHooks(calls) {
-    const dict = (entries) => ({ keys: Object.keys(entries).map(Number), Aa: (id) => entries[id] });
-    const territory = (name) => ({ Va: name, Eh: () => ({ x: 1, y: 2, name }) });
+    const dict = (entries) => ({ keys: Object.keys(entries).map(Number), Ca: (id) => entries[id] });
+    const territory = (name) => ({ Xa: name, Kh: () => ({ x: 1, y: 2, name }) });
     return {
-        xa: { Map: {
-            Ja: dict({ 1: territory("Sudan"), 2: territory("South Sudan"), 3: territory("Elos"), 4: territory("Western Sahara") }),
-            qd: dict({ 10: { Va: "Maghreb" }, 11: { Va: "Western Sahara" } })
+        za: { Map: {
+            Ma: dict({ 1: territory("Sudan"), 2: territory("South Sudan"), 3: territory("Elos"), 4: territory("Western Sahara") }),
+            td: dict({ 10: { Xa: "Maghreb" }, 11: { Xa: "Western Sahara" } })
         } },
         ...withGame({
-            Iv: (id) => calls.push("highlight " + id), Qu: (bonus) => calls.push("highlight bonus " + bonus.Va),
-            Yb: { bJ: (at) => calls.push("move to " + at.name), tTa: (bonus) => calls.push("move to bonus " + bonus.Va) }
+            Nv: (id) => calls.push("highlight " + id), $u: (bonus) => calls.push("highlight bonus " + bonus.Xa),
+            Zb: { lJ: (at) => calls.push("move to " + at.name), sUa: (bonus) => calls.push("move to bonus " + bonus.Xa) }
         })
     };
 }
@@ -327,7 +327,7 @@ test("a place's button shows it on war.app's map the way a chat link does, and n
     assert.equal(ctx.canHighlightPlaces(hooks), true);
     assert.equal(ctx.canHighlightPlaces(withGame({})), false, "war.app renamed its functions");
     assert.equal(ctx.highlightPlace(withGame({}), { kind: "territory", id: 3, name: "Elos" }), false);
-    assert.equal(ctx.canHighlightPlaces({ Rd: { ta: hooks.Rd.ta } }), false, "war.app renamed its classes");
+    assert.equal(ctx.canHighlightPlaces({ Vd: { ta: hooks.Vd.ta } }), false, "war.app renamed its classes");
 });
 
 test("the notes show a button for each place they name, which highlights it", () => {
@@ -349,7 +349,7 @@ test("place names from war.app's game data stay text in their buttons", () => {
     const PAYLOAD = `"><img src=x onerror="alert(1)">`;
     const { ctx, $ } = setup({ text: "Go " + PAYLOAD, firstMove: "", players: {} });
     const hooks = fakeHooks([]);
-    hooks.xa.Map.Ja = { keys: [9], Aa: () => ({ Va: PAYLOAD, Eh: () => ({}) }) };
+    hooks.za.Map.Ma = { keys: [9], Ca: () => ({ Xa: PAYLOAD, Kh: () => ({}) }) };
     ctx.UJS_Hooks = hooks;
     $("#tuydGameNotesBtn").trigger("click");
     const button = $("#tuydGameNotes .tuydNotesPlace");
@@ -369,8 +369,8 @@ function fakeLive() {
         PMc() { },
         NPc(cb) { Log("Live", "InterceptNextTerritoryClick"); const old = this.jaa; this.jaa = null; if (old) old(null); this.jaa = cb; },
         MPc(cb) { Log("Live", "InterceptNextBonusLinkClick"); const old = this.iaa; this.iaa = null; if (old) old(null); this.iaa = cb; },
-        clickTerritory(name) { const cb = this.jaa; this.jaa = null; return cb ? !!cb({ Va: name }) : false; },
-        clickBonus(name) { const cb = this.iaa; this.iaa = null; return cb ? !!cb({ Va: name }) : false; }
+        clickTerritory(name) { const cb = this.jaa; this.jaa = null; return cb ? !!cb({ Xa: name }) : false; },
+        clickBonus(name) { const cb = this.iaa; this.iaa = null; return cb ? !!cb({ Xa: name }) : false; }
     });
 }
 

@@ -1,39 +1,39 @@
 // war.app's game data (window.UJS_Hooks) holds the turn being built (ujsTurn()), the game (GameLinks) and its
 // GameOrderPick class, found by their class names; the other names are minified and change with war.app
 // updates, and this is null then. A teammate's picks reach you once they commit, as territory ids in their
-// order (TeammateOrders.Bra, in LatestGameInfo.jm).
+// order (TeammateOrders.osa, in LatestGameInfo.mm).
 function teamPicksState(hooks) {
     try {
         var turn = ujsTurn(hooks);
         var links = ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks");
         var Pick = ujsMember(hooks, "warlight.unity.viewmodels.live.GameOrderPick");
-        if (!turn || typeof turn.p1 !== "function" || typeof turn.yv !== "function" || typeof Pick !== "function"
-            || !links || typeof links.kb !== "function" || typeof links.uc !== "function") {
+        if (!turn || typeof turn.G1 !== "function" || typeof turn.Dv !== "function" || typeof Pick !== "function"
+            || !links || typeof links.mb !== "function" || typeof links.wc !== "function") {
             return null;
         }
-        var game = links.kb();
-        var us = links.uc();
+        var game = links.mb();
+        var us = links.wc();
         var root = ujsLiveGame(hooks);
-        var sent = links.vd && links.vd.jm;
-        if (!game || game.Wa !== 5 || !us || us.oh || typeof us.eb !== "function"
-            || !root || typeof root.Bf !== "function" || root.Bf() !== turn || !sent || typeof sent.Ra !== "function") {
+        var sent = links.yd && links.yd.mm;
+        if (!game || game.Ya !== 5 || !us || us.uh || typeof us.gb !== "function"
+            || !root || typeof root.Df !== "function" || root.Df() !== turn || !sent || typeof sent.Ta !== "function") {
             return null;
         }
-        var self = us.eb();
+        var self = us.gb();
         var picksOf = function (orders) {
             return (orders || []).filter(function (order) {
                 return order instanceof Pick;
             }).map(function (order) {
-                return order.oc;
+                return order.sc;
             });
         };
-        var teammates = sent.Ra().map(function (pair) {
-            var orders = pair.fa || {};
-            var player = game.qb && typeof game.qb.Aa === "function" ? game.qb.Aa(pair.Oa) : null;
+        var teammates = sent.Ta().map(function (pair) {
+            var orders = pair.ea || {};
+            var player = game.sb && typeof game.sb.Ca === "function" ? game.sb.Ca(pair.ja) : null;
             return {
-                id: pair.Oa,
-                name: player && typeof player.Pd === "function" ? String(player.Pd(null) || "") : "",
-                picks: Array.isArray(orders.Bra) ? orders.Bra.slice() : picksOf(orders.ac)
+                id: pair.ja,
+                name: player && typeof player.Qd === "function" ? String(player.Qd(null) || "") : "",
+                picks: Array.isArray(orders.osa) ? orders.osa.slice() : picksOf(orders.cc)
             };
         }).filter(function (teammate) {
             return teammate.id !== self && teammate.picks.length > 0;
@@ -43,8 +43,8 @@ function teamPicksState(hooks) {
         }
         return {
             self: self,
-            own: picksOf((turn.ac || []).map(function (wrapped) {
-                return wrapped && wrapped.Qb;
+            own: picksOf((turn.cc || []).map(function (wrapped) {
+                return wrapped && wrapped.Rb;
             })),
             teammates: teammates
         };
@@ -54,14 +54,14 @@ function teamPicksState(hooks) {
 }
 
 // Replaces your picks with the teammate's, in their order, the way war.app's mod API sets orders: LoadOrders
-// (p1), then the orders-changed refresh (yv), which saves them as unfinished orders. Nothing is committed.
+// (G1), then the orders-changed refresh (Dv), which saves them as unfinished orders. Nothing is committed.
 function copyTeammatePicks(hooks, self, picks) {
     var Pick = ujsMember(hooks, "warlight.unity.viewmodels.live.GameOrderPick");
     var turn = ujsTurn(hooks);
-    turn.p1(picks.map(function (territory, index) {
+    turn.G1(picks.map(function (territory, index) {
         return new Pick(self, territory, index);
     }));
-    turn.yv();
+    turn.Dv();
 }
 
 function teamPicksReplaceQuestion(own, teammate) {

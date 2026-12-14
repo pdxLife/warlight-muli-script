@@ -4,18 +4,20 @@ War.app's updates keep breaking the same few kinds of things. Check these first,
 
 ## How to tell there was an update
 
-War.app's scenes come from `https://warappcdn.com/js/Release/ujs.js?v=<n>`. Open a page war.app draws itself (`/Ladders`, a game) and read the `v=` in the page source: a new number means a new client. The CDN ignores `?v=`, so only the current file can be downloaded, and there's no old copy to diff against.
+War.app's scenes come from `https://warappcdn.com/js/Release/ujs.js?v=<n>`. Open a page war.app draws itself (`/Ladders`, a game) and read the `v=` in the page source: a new number means a new client. The CDN ignores `?v=`, so only the current file can be downloaded: keep a copy of each one you check, since the next update can only be diffed against a saved one. A diff of each class's reader (after `null==d&&(d=`, with names, whitespace and the serialization version blanked out) shows which binary answers changed; in 6.10 only `Player` and `Mod`, which the script doesn't parse.
 
 ## 1. Minified names the script calls directly
 
 war.app's code is minified, and each update renames most fields and methods. Where the script finds objects by class name (`ujsMember()`, `ujsGameData()`), it survives. Where it calls a fixed short name, it breaks without an error: the feature just stops showing.
 
+The class names themselves sit on two fixed names: `ba` on a class and `xa.ba` on an object's prototype (`aa` and `va.aa` before 6.10). `ujsClassName()` reads them, and if they move, every class lookup fails at once and all the features below stop together. Check it first: in a game, look for the prototype field holding the class, whose own string field names it (`warlight.unity.viewmodels.liveandlobby.GameLinks`). Dictionaries read a value with `Ca(key)` (`Aa` before 6.10), list their entries with `Ta()` as `{ ja: key, ea: value }`, and keep `keys`.
+
 | Check | Code | Fixed names it uses |
 |---|---|---|
-| Game notes: the place buttons (🔗) highlight a territory or bonus | `game-notes.js`, `highlightPlace()`, `canHighlightPlaces()` | `Iv`, `Qu`, `Yb.bJ`, `tTa`, territory centre `Eh`. One rename hides every place button. |
-| Team picks: "Copy *name*'s picks" while picking in a team game | `team-picks.js` | `p1`, `yv`, `oh`, `oc`, `Oa`, `qb`, `TeammateOrders.Bra`, `ac` |
-| Pick combinations after picking (button in the title bar, ticks what you got) | `pick-combinations.js`, `pickCombinationsAfter()` | `kb()`, `uc()`, `eb()`, `vd.jL`, `Fa.ug`, `Map.Ja`, `Aa`, `Va`, game `W` / `Wa` / `Qc`, history `tq` / `fD`, owner `zb`; move order: GameSettings' `Mi` (0 random) |
-| Map button: the map, territories you can pick, wastelands | `pick-map.js` | Found by class (`MapDetails`, `MapFamily`, `LatestGameInfo`, `GameStanding`, `TerritoryStanding`, `Armies`, `TerritoryDetails`); fixed names: IDs `W`, owner `zb`, history `tq`. A renamed map ID hides the button and logs one line. |
+| Game notes: the place buttons (🔗) highlight a territory or bonus | `game-notes.js`, `highlightPlace()`, `canHighlightPlaces()` | `Nv`, `$u`, `Zb.lJ`, `Zb.sUa`, territory centre `Kh`; map `Ma` (territories), `td` (bonuses), names `Xa`. One rename hides every place button. |
+| Team picks: "Copy *name*'s picks" while picking in a team game | `team-picks.js` | `G1`, `Dv`, `mb()`, `wc()`, `gb()`, `uh`, `Df()`, `sc`, `sb`, `Qd()`, `yd.mm`, `TeammateOrders.osa` and `.cc`, the turn's `cc` with `Rb` |
+| Pick combinations after picking (button in the title bar, ticks what you got) | `pick-combinations.js`, `pickCombinationsAfter()` | `mb()`, `wc()`, `gb()`, `yd.xL`, `Ia.nh`, `Map.Ma`, `Ca`, `Xa`, game `aa` / `Ya` / `Sc`, history `Eq` / `iD`, owner `Bb`; move order: GameSettings' `Ui` (0 random) |
+| Map button: the map, territories you can pick, wastelands | `pick-map.js` | Found by class (`MapDetails`, `MapFamily`, `LatestGameInfo`, `GameStanding`, `TerritoryStanding`, `Armies`, `TerritoryDetails`); fixed names: IDs `aa`, owner `Bb`, history `Eq`. A renamed map ID hides the button and logs one line. |
 | Lobby pace and profiles, Quickmatch templates | `lobby.js`, `quickmatch.js` via `ujsGameData()` | Found by its `Map` field, so usually fine; check anyway. |
 
 To find a new name, download `ujs.js` and search near a string that survives minification:
@@ -28,7 +30,7 @@ After every update, `grep -rn UJS_Hooks src/` lists every reader.
 
 ## 2. Services message numbers
 
-war.app's `Services` requests carry a message number, and updates renumber them (6.09 moved the Clan War messages 311–316 to 313–318). The table is `WARAPP_SERVICE_OPS` in `src/core/services.js`. The script corrects itself once war.app itself sends one of these requests, but until then a stale number asks for the wrong thing.
+war.app's `Services` requests carry a message number, and updates renumber them (6.09 moved the Clan War messages 311–316 to 313–318, and 6.10 to 315–320). The table is `WARAPP_SERVICE_OPS` in `src/core/services.js`. The script corrects itself once war.app itself sends one of these requests, but until then a stale number asks for the wrong thing.
 
 - **Check:** the Clan War countdown on the dashboard, Past Tournaments, and map names in Past Games.
 - **Find:** the `case N:return"GetClanWar"` switch in `ujs.js`.
@@ -55,3 +57,4 @@ Run `QA.md`, starting with the rows for game pages and Idle, since those depend 
 | November 2026, third | Bonus pan, LoadOrders, `TeammateOrders` field | 3.71.2 |
 | 6.09 (27 November 2026) | Clan War messages 311–316 → 313–318; highlight names, territory centre, team picks fields | 3.75.1 |
 | December 2026 | Game chat box became an editable div: dashboard chat Send, @mention picker | 3.84.1 |
+| 6.10 (14 December 2026) | Class names moved from `va.aa` to `xa.ba` and dictionaries from `Aa` to `Ca`, so every class lookup failed; nearly every fixed name renamed; GetMapDetails 75 → 76, GetMyTournaments 90 → 91, Clan War 313–318 → 315–320 | 3.86.2 |

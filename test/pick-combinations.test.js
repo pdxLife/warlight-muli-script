@@ -13,7 +13,7 @@ const orderItem = (n, number, label) => `<div id="ujs_OrdersListItem${n ? "_" + 
     + `<a id="ujs_OrdersListItem${n ? "_" + n : ""}_pch" class="btn ujsInner"></a>`
     + `<div id="ujs_NumberLabel${n ? "_" + n : ""}" class="ujsGameObject ujsText"><div id="ujs_NumberLabel${n ? "_" + n : ""}_tmp" class="ujsInner ujsTextInner">${number}</div></div>`
     + `<div id="ujs_Label_${n + 2}" class="ujsGameObject ujsText"><div id="ujs_Label_${n + 2}_tmp" class="ujsInner ujsTextInner">${label}</div></div></div>`;
-const ujsObject = (className, fields) => Object.assign(Object.create({ va: { aa: className } }), fields);
+const ujsObject = (className, fields) => Object.assign(Object.create({ xa: { ba: className } }), fields);
 
 const orders = (items) => `<div id="ujs_OrdersListItemContents">${items.join("")}</div>`;
 
@@ -107,7 +107,7 @@ test("a random move order goes in the link as m=r, since the picks page starts o
 
 test("the move order comes from war.app's game settings: 0 random, 1 cycle, 2 no-luck cycle", () => {
     const { ctx } = setup("");
-    const hooks = (order) => ({ xa: ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", { Fa: ujsObject("warlight.shared.GameSettings", { Mi: order }) }) });
+    const hooks = (order) => ({ za: ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", { Ia: ujsObject("warlight.shared.GameSettings", { Ui: order }) }) });
     assert.equal(ctx.pickCombinationsMoveOrder(hooks(0)), "random");
     assert.equal(ctx.pickCombinationsMoveOrder(hooks(1)), "cyclic");
     assert.equal(ctx.pickCombinationsMoveOrder(hooks(2)), "cyclic");
@@ -148,29 +148,29 @@ test("past picking, the button sits in the game's title bar, ending where it's t
 });
 
 function dictionary(entries) {
-    return { keys: entries.map(([key]) => key), Aa: (key) => (entries.find(([id]) => id === key) || [])[1] };
+    return { keys: entries.map(([key]) => key), Ca: (key) => (entries.find(([id]) => id === key) || [])[1] };
 }
 
 // Mirrors the parts of war.app's UJS_Hooks this reads, with its class names and its minified names as of
-// war.app 6.09: the game (Wa its state, 5 while picking; Qc the turns played, -1 before distribution), the
-// settings (ug: automatic distribution), you (eb()), your committed picks (vd.jL), the map's territory names
-// (Map.Ja) and the HistoryManager's standings (tq), where 0 is the start of turn 1. War.app fills jL only while
+// war.app 6.10: the game (Ya its state, 5 while picking; Sc the turns played, -1 before distribution), the
+// settings (nh: automatic distribution), you (gb()), your committed picks (yd.xL), the map's territory names
+// (Map.Ma) and the HistoryManager's standings (Eq), where 0 is the start of turn 1. War.app fills xL only while
 // picking; after that its HistoryState asks the server for them, as its View picks does.
 function fakeHooks({ state = 3, turns = 4, automatic = false, self = 7, picks = [12, 4, 30], standings = [[0, { 4: 7, 9: 7, 12: 7, 30: 8 }]], historyState = null } = {}) {
     const names = { 4: "Ontario", 9: "Quebec", 12: "Alaska", 30: "Peru" };
     const history = ujsObject("warlight.unity.viewmodels.live.HistoryManager", {
-        tq: dictionary(standings.map(([key, owners]) => [key, { Ja: dictionary(Object.entries(owners).map(([id, owner]) => [Number(id), { W: Number(id), zb: owner }])) }]))
+        Eq: dictionary(standings.map(([key, owners]) => [key, { Ma: dictionary(Object.entries(owners).map(([id, owner]) => [Number(id), { aa: Number(id), Bb: owner }])) }]))
     });
     const live = ujsObject("warlight.unity.viewmodels.live.LiveVM", { Tj: history, oi: historyState });
     const turn = ujsObject("warlight.unity.live.livestates.buildingturn.BuildingTurnStateImplementation", { ta: live });
     const links = ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", {
-        kb: () => ({ W: 45819137, Wa: state, Qc: turns }),
-        uc: () => (self === null ? null : { eb: () => self }),
-        Fa: { ug: automatic },
-        vd: { jL: picks },
-        Map: { Ja: dictionary(Object.entries(names).map(([id, name]) => [Number(id), { Va: name }])) }
+        mb: () => ({ aa: 45819137, Ya: state, Sc: turns }),
+        wc: () => (self === null ? null : { gb: () => self }),
+        Ia: { nh: automatic },
+        yd: { xL: picks },
+        Map: { Ma: dictionary(Object.entries(names).map(([id, name]) => [Number(id), { Xa: name }])) }
     });
-    return { xa: links, Rd: turn };
+    return { za: links, Vd: turn };
 }
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -185,7 +185,7 @@ test("after a manual distribution, your committed picks come from war.app's game
     assert.deepStrictEqual(plain(after.names), ["Alaska", "Ontario", "Peru"]);
     assert.equal(after.nameOf(9), "Quebec");
     assert.equal(after.nameOf(77), "#77", "a territory the map doesn't name");
-    assert.equal(after.history, hooks.Rd.ta.Tj);
+    assert.equal(after.history, hooks.Vd.ta.Tj);
     assert.deepStrictEqual(plain(ctx.pickCombinationsAfter(fakeHooks({ turns: 0 })).picks), [12, 4, 30], "turn 1");
     assert.deepStrictEqual(plain(ctx.pickCombinationsAfter(fakeHooks({ state: 4 })).picks), [12, 4, 30], "a finished game");
 });
@@ -206,10 +206,10 @@ test("nothing after picking while picking, after an automatic distribution, for 
     assert.equal(ctx.pickCombinationsAfter(fakeHooks({ automatic: true })), null, "automatic distribution");
     assert.equal(ctx.pickCombinationsAfter(fakeHooks({ self: null })), null, "spectating");
     const renamed = fakeHooks();
-    delete renamed.xa.uc;
+    delete renamed.za.wc;
     assert.equal(ctx.pickCombinationsAfter(renamed), null);
     const throwing = fakeHooks();
-    throwing.xa.kb = () => { throw new TypeError("x is undefined"); };
+    throwing.za.mb = () => { throw new TypeError("x is undefined"); };
     assert.equal(ctx.pickCombinationsAfter(throwing), null);
     assert.equal(ctx.pickCombinationsAfter(undefined), null, "outside a game");
 });
@@ -229,14 +229,14 @@ test("war.app's history is downloaded the way its Statistics window does, and a 
     ctx.log = (message) => logged.push(message);
     const calls = [];
     const done = () => calls.push("done");
-    ctx.pickCombinationsLoadHistory({ fD: (wait, failed, loaded) => { calls.push(wait); loaded(); } }, done);
+    ctx.pickCombinationsLoadHistory({ iD: (wait, failed, loaded) => { calls.push(wait); loaded(); } }, done);
     assert.deepEqual(calls, [true, "done"]);
     calls.length = 0;
-    ctx.pickCombinationsLoadHistory({ fD: (wait, failed) => failed() }, done);
+    ctx.pickCombinationsLoadHistory({ iD: (wait, failed) => failed() }, done);
     assert.deepEqual(calls, ["done"], "a failed download");
     calls.length = 0;
     ctx.pickCombinationsLoadHistory({}, done);
-    ctx.pickCombinationsLoadHistory({ fD: () => { throw new Error("boom"); } }, done);
+    ctx.pickCombinationsLoadHistory({ iD: () => { throw new Error("boom"); } }, done);
     assert.deepEqual(calls, ["done", "done"]);
     assert.equal(logged.length, 1);
 });
@@ -267,8 +267,8 @@ test("your picks are remembered per game while you pick, the latest 100 games", 
 // answer in a dictionary by player (tMa as of war.app 6.09); your own picks may also be kept on the class (Peb).
 function historyState({ answer = [189, 99, 74], cachedOnClass = null, cachedOnState = null, method = true } = {}) {
     const calls = [];
-    const own = { keys: [], values: {}, Aa(key) { return this.values[key]; }, Hb(key, value) { this.keys.push(key); this.values[key] = value; } };
-    const onClass = { keys: [], values: {}, Aa(key) { return this.values[key]; } };
+    const own = { keys: [], values: {}, Ca(key) { return this.values[key]; }, Hb(key, value) { this.keys.push(key); this.values[key] = value; } };
+    const onClass = { keys: [], values: {}, Ca(key) { return this.values[key]; } };
     if (cachedOnClass) {
         onClass.keys.push(cachedOnClass[0]);
         onClass.values[cachedOnClass[0]] = cachedOnClass[1];
@@ -276,11 +276,11 @@ function historyState({ answer = [189, 99, 74], cachedOnClass = null, cachedOnSt
     if (cachedOnState) {
         own.Hb(cachedOnState[0], cachedOnState[1]);
     }
-    const dictionaryClass = { aa: "system.collections.generic.Dictionary" };
-    Object.setPrototypeOf(own, { va: dictionaryClass });
-    Object.setPrototypeOf(onClass, { va: dictionaryClass });
-    const HistoryState = { aa: "warlight.unity.viewmodels.live.livestates.HistoryState", Peb: onClass };
-    const proto = { va: HistoryState };
+    const dictionaryClass = { ba: "system.collections.generic.Dictionary" };
+    Object.setPrototypeOf(own, { xa: dictionaryClass });
+    Object.setPrototypeOf(onClass, { xa: dictionaryClass });
+    const HistoryState = { ba: "warlight.unity.viewmodels.live.livestates.HistoryState", Peb: onClass };
+    const proto = { xa: HistoryState };
     if (method) {
         proto.ROb = function (player) {
             calls.push(player);

@@ -8,27 +8,27 @@ const FUNCTIONS = ["ujsClassName", "ujsMember", "ujsDictionaryOf", "ujsOnlyValue
 const setup = () => load(FUNCTIONS, { PICK_MAP_URL });
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
-// war.app's objects, with their class names and the minified field names of December 2026's build.
-const ujsObject = (className, fields) => Object.assign(Object.create({ va: { aa: className } }), fields);
+// war.app's objects, with their class names and the minified field names of war.app 6.10.
+const ujsObject = (className, fields) => Object.assign(Object.create({ xa: { ba: className } }), fields);
 const dictionary = (entries) => ujsObject("system.collections.generic.Dictionary", {
     keys: entries.map(([key]) => key),
-    Aa: (key) => (entries.find(([id]) => id === key) || [])[1]
+    Ca: (key) => (entries.find(([id]) => id === key) || [])[1]
 });
-const territory = (id, name) => ujsObject("warlight.shared.TerritoryDetails", { kz: 320.5, jz: 971.7, W: id, Va: name, wk: [] });
-const row = (id, owner, armies) => ujsObject("warlight.shared.TerritoryStanding", { jd: 2, Lb: ujsObject("warlight.shared.Armies", { Jva: false, xQ: armies, dg: null }), zb: owner, W: id });
-const standing = (rows) => ujsObject("warlight.shared.GameStanding", { GQ: 0, Ap: [], Fb: dictionary([]), Ja: dictionary(rows.map((r) => [r.W, r])) });
+const territory = (id, name) => ujsObject("warlight.shared.TerritoryDetails", { kz: 320.5, jz: 971.7, aa: id, Xa: name, wk: [] });
+const row = (id, owner, armies) => ujsObject("warlight.shared.TerritoryStanding", { jd: 2, Lb: ujsObject("warlight.shared.Armies", { Jva: false, xQ: armies, dg: null }), Bb: owner, aa: id });
+const standing = (rows) => ujsObject("warlight.shared.GameStanding", { GQ: 0, Ap: [], Fb: dictionary([]), Ma: dictionary(rows.map((r) => [r.aa, r])) });
 function hooks({ mapId = 7224, names = [[59, "Peru"], [41, "Ontario"], [13, "Alaska"]], current = null } = {}) {
     const details = ujsObject("warlight.shared.MapDetails", {
-        Sr: mapId, W: 19785,
-        qd: dictionary([[1, ujsObject("warlight.shared.BonusDetails", { W: 1, Va: "Asia" })]]),
-        Xn: ujsObject("warlight.shared.MapFamily", { gj: 4569, W: mapId, EP: 3, Rj: "", Va: "Modified Medium Earth", Tags: [] }),
-        Ja: dictionary(names.map(([id, name]) => [id, territory(id, name)]))
+        Sr: mapId, aa: 19785,
+        td: dictionary([[1, ujsObject("warlight.shared.BonusDetails", { aa: 1, Xa: "Asia" })]]),
+        Xn: ujsObject("warlight.shared.MapFamily", { gj: 4569, aa: mapId, EP: 3, Rj: "", Xa: "Modified Medium Earth", Tags: [] }),
+        Ma: dictionary(names.map(([id, name]) => [id, territory(id, name)]))
     });
     const links = ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", {
         Map: details,
-        vd: ujsObject("warlight.shared.LatestGameInfo", { xh: -1, jL: null, qf: current })
+        yd: ujsObject("warlight.shared.LatestGameInfo", { xh: -1, xL: null, qf: current })
     });
-    return { xa: links, Rd: {} };
+    return { za: links, Vd: {} };
 }
 
 // Game 45879467, a 1v1 on Modified Medium Earth during picking: 22 territories to pick from, 7 wastelands of 10,
@@ -42,7 +42,7 @@ test("the map's ID is its MapFamily's, not the drawing's storage folder; null wh
     const ctx = setup();
     assert.equal(ctx.pickMapId(hooks()), 7224);
     assert.equal(ctx.pickMapId(hooks({ mapId: "7224" })), null);
-    assert.equal(ctx.pickMapId({ xa: ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", {}) }), null);
+    assert.equal(ctx.pickMapId({ za: ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", {}) }), null);
     assert.equal(ctx.pickMapId(undefined), null);
 });
 
@@ -67,13 +67,13 @@ test("wastelands the size of other neutrals aren't told apart; of mixed sizes, a
     assert.deepEqual(plain(ctx.pickMapStanding(standing([row(1, 0, 2), row(2, 0, 2), row(3, -2, 0)]))), { pickable: [3], neutral: 2, wastelands: [], wasteArmies: null });
     const mixed = plain(ctx.pickMapStanding(standing([row(1, 0, 2), row(2, 0, 2), row(3, 0, 2), row(4, 0, 12), row(5, 0, 10), row(6, 0, 10), row(7, 215256, 5)])));
     assert.deepEqual(mixed, { pickable: [], neutral: 2, wastelands: [4, 5, 6], wasteArmies: 10 });
-    assert.equal(ctx.pickMapStanding(ujsObject("warlight.shared.GameStanding", { Ja: dictionary([]) })), null, "no rows");
+    assert.equal(ctx.pickMapStanding(ujsObject("warlight.shared.GameStanding", { Ma: dictionary([]) })), null, "no rows");
     assert.equal(ctx.pickMapStanding(null), null);
 });
 
 test("past picking, the standing while picking is read from the history, else the one at the start of turn 1", () => {
     const ctx = setup();
-    const history = (keys) => ({ tq: dictionary(keys.map((key) => [key, "standing " + key])) });
+    const history = (keys) => ({ Eq: dictionary(keys.map((key) => [key, "standing " + key])) });
     assert.equal(ctx.pickMapHistoryStanding(history([-1, 0, 1])), "standing -1");
     assert.equal(ctx.pickMapHistoryStanding(history([0, 1])), "standing 0");
     assert.equal(ctx.pickMapHistoryStanding(history([5, 6])), null, "the history isn't downloaded yet");

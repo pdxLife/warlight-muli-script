@@ -66,7 +66,7 @@ function writeTournament(w, t) {
 }
 
 function reply(total, tournaments, { extras = false, open = null } = {}) {
-    const w = writer().short(242 | 0x8000).int(1514664249).int(4).int(90);
+    const w = writer().short(242 | 0x8000).int(1514664249).int(4).int(91);
     if (extras) {
         w.byte(1).bool(true).int(1).int(3).text("x").bool(true).int(5).text("abc")
             .bool(true).text("a").text("b").int(1).bool(true).text("s").int(1).double(2).text("t").text("u").int(3)
@@ -84,7 +84,7 @@ function reply(total, tournaments, { extras = false, open = null } = {}) {
 }
 
 const le = (n) => { const b = Buffer.alloc(4); b.writeInt32LE(n); return b.toString("hex").toUpperCase(); };
-const TEMPLATE = "F200" + "39F1475A" + le(12) + "5A000000" + "0A0B0C0D0E0F" + "01" + le(0) + le(30) + le(0) + le(30);
+const TEMPLATE = "F200" + "39F1475A" + le(12) + "5B000000" + "0A0B0C0D0E0F" + "01" + le(0) + le(30) + le(0) + le(30);
 const requestArgs = (body) => ({ filter: Buffer.from(body.slice(-32, -24), "hex").readInt32LE(), count: Buffer.from(body.slice(-24, -16), "hex").readInt32LE(), sort: Buffer.from(body.slice(-16, -8), "hex").readInt32LE(), offset: Buffer.from(body.slice(-8), "hex").readInt32LE() });
 
 function parse(hex) {
@@ -113,8 +113,8 @@ test("parseMyTournamentsReply returns null for an error, another answer, a cut-o
     assert.equal(parse(good).tournaments.length, 1);
     assert.equal(parse(good.slice(0, -10)), null);
     assert.equal(parse(good + "00"), null);
-    assert.equal(parse(good.replace(/^(.{20})5A000000/, "$15B000000")), null);
-    assert.equal(parse(writer().short(242 | 0x8000).int(1514664249).int(4).int(90).byte(0).byte(5).bool(false).hex()), null);
+    assert.equal(parse(good.replace(/^(.{20})5B000000/, "$15C000000")), null);
+    assert.equal(parse(writer().short(242 | 0x8000).int(1514664249).int(4).int(91).byte(0).byte(5).bool(false).hex()), null);
     assert.equal(parse("not hex"), null);
     assert.equal(parse(""), null);
 });
@@ -124,7 +124,7 @@ test("myTournamentsRequest asks for another part of the list in war.app's own re
     const body = myTournamentsRequest(TEMPLATE.toLowerCase(), 0, 4000, 2000);
     assert.equal(body.slice(0, -34), TEMPLATE.slice(0, -34));
     assert.deepEqual(requestArgs(body), { filter: 0, count: 2000, sort: 0, offset: 4000 });
-    assert.equal(myTournamentsRequest(TEMPLATE.replace("5A000000", "5B000000"), 0, 0, 30), null);
+    assert.equal(myTournamentsRequest(TEMPLATE.replace("5B000000", "5C000000"), 0, 0, 30), null);
     assert.equal(myTournamentsRequest(TEMPLATE.replace("39F1475A", "39F1475B"), 0, 0, 30), null);
     assert.equal(myTournamentsRequest(TEMPLATE.slice(0, -34) + "00" + TEMPLATE.slice(-32), 0, 0, 30), null);
     assert.equal(myTournamentsRequest("F200", 0, 0, 30), null);
