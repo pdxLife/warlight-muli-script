@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.87.1
+
+- **Manager League and Kabix P/R league move to the right on the Ladders page.** The panel's right-hand list is now called "Team leagues & cups" and has Clan League, Clan Cup, Nations Cup, Manager League and Kabix P/R league, in that order, so the two lists are about the same length.
+
 ## 3.87.0
 
 - **A tournament invitation stands out on the dashboard.** War.app's "You have been invited to a tournament!" in the Tournaments box is now a gold badge in a gold-outlined box, like the invitation on the Tournaments page. The "Highlight a tournament invitation on the dashboard" switch under Dashboard turns it off.

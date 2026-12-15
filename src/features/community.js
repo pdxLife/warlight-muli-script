@@ -158,7 +158,7 @@ function setupCommunityLadders() {
         }
         addCommunityLaddersStyles();
         var dialog = $(scene).find("[id^='ujs_DialogBackgroundForDropShadow'][id$='_img']").last();
-        if (!dialog.length || !(rows.players.length + rows.clans.length) || $("#communityLadders").length) {
+        if (!dialog.length || !(rows.players.length + rows.teams.length) || $("#communityLadders").length) {
             return;
         }
         var panel = $(renderCommunityLadders(rows));
@@ -193,7 +193,7 @@ function setupCommunityLadders() {
         if (rows || !pageIsLadders()) {
             return;
         }
-        rows = { players: [], clans: [] };
+        rows = { players: [], teams: [] };
         loadCommunityData().done(function (data) {
             if (data.rankings) {
                 rows.players.push(renderAwpLadderRow(data.rankings, data.playerId));
@@ -201,10 +201,13 @@ function setupCommunityLadders() {
             if (data.mtl) {
                 rows.players.push(renderMtlLadderRow(data.mtl, data.playerId));
             }
-            inPlayerSeriesOrder(inClanSeriesOrder(data.series)).forEach(function (series) {
-                if (series.current) {
-                    rows[CLAN_SERIES_KINDS.indexOf(series.kind) !== -1 ? "clans" : "players"].push(renderSeriesLadderRow(series, Date.now()));
-                }
+            var sides = communityLadderSides(data.series.filter(function (series) {
+                return series.current;
+            }));
+            ["players", "teams"].forEach(function (side) {
+                sides[side].forEach(function (series) {
+                    rows[side].push(renderSeriesLadderRow(series, Date.now()));
+                });
             });
             community = data;
             show();
@@ -485,13 +488,39 @@ function addCommunityLaddersStyles() {
     `);
 }
 
+// The Ladders panel's right-hand list: the clan and nations series, then Manager League, then Kabix's P/R league;
+// -1 for a series that goes in the players' list.
+function teamLadderRank(series) {
+    var i = CLAN_SERIES_KINDS.indexOf(series.kind);
+    if (i !== -1) {
+        return i;
+    }
+    if (series.kind === "manager_league") {
+        return CLAN_SERIES_KINDS.length;
+    }
+    return series.slug === "kabix-p-r-league" ? CLAN_SERIES_KINDS.length + 1 : -1;
+}
+
+function communityLadderSides(list) {
+    return {
+        players: inPlayerSeriesOrder(list).filter(function (series) {
+            return teamLadderRank(series) === -1;
+        }),
+        teams: list.filter(function (series) {
+            return teamLadderRank(series) !== -1;
+        }).sort(function (a, b) {
+            return teamLadderRank(a) - teamLadderRank(b);
+        })
+    };
+}
+
 function renderCommunityLadders(rows) {
     var section = function (title, list) {
         return list.length ? '<div class="communityLaddersSection"><h4>' + title + '</h4>' + list.join("") + '</div>' : "";
     };
     return '<div id="communityLadders" class="tuydCommunityPanel"><h3>Community ladders &amp; leagues</h3>' +
         '<input type="search" class="communityLaddersSearch" placeholder="Search" aria-label="Search the community ladders and leagues"><div class="communityLaddersRows">' +
-        section("Players", rows.players) + section("Clans &amp; nations", rows.clans) +
+        section("Players", rows.players) + section("Team leagues &amp; cups", rows.teams) +
         '</div><div class="communityLaddersNone tuydMuted" style="display: none">No ladder or league matches.</div><div class="communityLaddersCredit">Added by Muli\'s Userscript</div></div>';
 }
 
