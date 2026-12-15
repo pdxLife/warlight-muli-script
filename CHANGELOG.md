@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.87.2
+
+- **Pick combinations and Map no longer cover war.app's Next Game button.** In a finished game opened from the dashboard, the two buttons sat over Next Game at the end of the title bar. They now stop just before it.
+
 ## 3.87.1
 
 - **Manager League and Kabix P/R league move to the right on the Ladders page.** The panel's right-hand list is now called "Team leagues & cups" and has Clan League, Clan Cup, Nations Cup, Manager League and Kabix P/R league, in that order, so the two lists are about the same length.

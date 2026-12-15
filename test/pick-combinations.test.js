@@ -5,7 +5,7 @@ const { createDom, load, domGlobals } = require("./harness");
 const PICK_TOOL_URL = "https://pdxlife.github.io/wl-tools/picks/";
 const FUNCTIONS = ["pickCombinationsPicks", "pickCombinationsGame", "pickCombinationsStarts", "pickCombinationsSettings", "pickCombinationsUrl",
     "ujsClassName", "ujsMember", "ujsTurn", "ujsLiveGame", "pickCombinationsAfter", "pickCombinationsStartingTerritories", "pickCombinationsLoadHistory",
-    "pickCombinationsGot", "pickCombinationsRemember", "pickCombinationsRemembered", "pickCombinationsRequestPicks", "pickCombinationsBarSpot",
+    "pickCombinationsGot", "pickCombinationsRemember", "pickCombinationsRemembered", "pickCombinationsRequestPicks", "pickCombinationsBarSpot", "pickButtonsBarEnd",
     "pickCombinationsMoveOrder"];
 
 // Mirrors war.app's Orders list while picking: one ujs_OrdersListItem per pick, its number label hidden.
@@ -145,6 +145,17 @@ test("past picking, the button sits in the game's title bar, ending where it's t
     assert.equal(ctx.pickCombinationsBarSpot(bar, 901, 780, 128, 24), null);
     assert.equal(ctx.pickCombinationsBarSpot({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }, 0, 0, 128, 24), null);
     assert.equal(ctx.pickCombinationsBarSpot(null, 901, 521, 128, 24), null);
+});
+
+test("in the title bar the buttons end before war.app's clocks and its Next Game button, whichever comes first", () => {
+    const { ctx } = setup("");
+    const bar = { left: 0, top: 72, right: 1024, bottom: 102, width: 1024, height: 30 };
+    const clocks = { left: 871, right: 932, width: 61 };
+    const nextGame = { left: 934, right: 1019, width: 85 };
+    assert.equal(ctx.pickButtonsBarEnd(bar, [clocks, nextGame]), 859, "a game in progress: before the clocks");
+    assert.equal(ctx.pickButtonsBarEnd(bar, [null, nextGame]), 922, "a finished game opened from the dashboard: before Next Game");
+    assert.equal(ctx.pickButtonsBarEnd(bar, [null, null]), 1016, "a finished game with neither: the bar's end");
+    assert.equal(ctx.pickButtonsBarEnd(bar, [{ left: 0, right: 0, width: 0 }, nextGame]), 922, "a clock box that isn't drawn doesn't count");
 });
 
 function dictionary(entries) {
