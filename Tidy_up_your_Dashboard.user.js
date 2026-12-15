@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.87.1
+// @version 3.87.2
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.87.1';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.87.2';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -14413,9 +14413,20 @@ function pickCombinationsBarSpot(bar, end, before, width, height) {
     return left < before + 12 ? null : { left: left, top: Math.round(bar.top + (bar.height - height) / 2) };
 }
 
+// Where the buttons end in the title bar: before war.app's clocks and its Next Game button (there when a game is opened
+// from the dashboard), whichever is first, else at the bar's end.
+function pickButtonsBarEnd(bar, ahead) {
+    var lefts = ahead.filter(function (rect) {
+        return rect && rect.width > 0;
+    }).map(function (rect) {
+        return rect.left;
+    });
+    return lefts.length ? Math.min.apply(null, lefts) - 12 : bar.right - 8;
+}
+
 // The buttons for a game's picks (Pick combinations, Map) sit side by side: under war.app's Distributing box while you
-// pick. Once picks are handed out they sit in the title bar left of the clocks, or at the bar's end once the game is
-// over and they're gone, and left of the Orders panel when the window is too narrow for that. Each entry has an id,
+// pick. Once picks are handed out they sit in the title bar (pickButtonsBarEnd), and left of the Orders panel when the
+// window is too narrow for that. Each entry has an id,
 // an order, create() for its button and update(button, picking), run every second with an empty button while hidden.
 var pickButtons = [];
 
@@ -14481,11 +14492,11 @@ function placePickButtons() {
     var spot = picking ? { left: Math.round(picking.left), top: Math.round(picking.bottom + 6) } : null;
     if (!picking) {
         var title = gameTitleBarRects();
-        var clocks = shownRect(ujsElement("ClockContainer", "_img"));
+        var ahead = [shownRect(ujsElement("ClockContainer", "_img")), shownRect(ujsElement("NextGameBtn", "_img"))];
         var notes = $("#tuydGameNotesBtn").filter(":visible")[0];
         var notesRect = notes ? notes.getBoundingClientRect() : null;
         var before = title && notesRect && notesRect.top < title.bar.bottom && notesRect.bottom > title.bar.top ? Math.max(title.after.right, notesRect.right) : title && title.after.right;
-        spot = title ? pickCombinationsBarSpot(title.bar, clocks && clocks.width > 0 ? clocks.left - 12 : title.bar.right - 8, before, group.outerWidth(), group.outerHeight()) : null;
+        spot = title ? pickCombinationsBarSpot(title.bar, pickButtonsBarEnd(title.bar, ahead), before, group.outerWidth(), group.outerHeight()) : null;
     }
     if (!spot) {
         group.removeClass("tuydPickButtonsBar");
