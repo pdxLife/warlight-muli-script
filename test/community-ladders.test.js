@@ -23,7 +23,7 @@ const laddersUrls = (playerId) => [SEASONAL_URL, MTL_URL].concat(playerId ? [`${
 const COMMUNITY_FUNCTIONS = ["setupCommunityLadders", "shownUjsElement", "renderCommunityLadders", "communityLadderRow", "renderAwpLadderRow", "warappArt",
     "addCommunityLaddersStyles", "fitCommunityLadders", "filterCommunityLadders", "signedInPlayerId", "fetchWlStats", "pageIsLadders", "pageIsCommunityEvents",
     "ujsElement", "htmlEscape", "safeUrl", "getRankText", "loadCommunityData", "settleRequest", "formatCount", "parseUtcTime", "formatEventTime", "timeUntil",
-    "seriesLink", "seasonalLadderSeries", "withSeasonalLadder", "renderMtlLadderRow", "mtlYouHtml", "mtlLeader", "mtlEventLines", "inPlayerSeriesOrder", "inClanSeriesOrder", "awpStanding", "signupsHtml", "seriesYouHtml", "standingParts", "seriesStatusHtml", "seriesDetailHtml", "standingsHtml", "weeklyEventStatusHtml", "renderSeriesLadderRow",
+    "seriesLink", "seasonalLadderSeries", "withSeasonalLadder", "renderMtlLadderRow", "mtlYouHtml", "mtlLeader", "mtlEventLines", "inPlayerSeriesOrder", "inClanSeriesOrder", "teamLadderRank", "communityLadderSides", "awpStanding", "signupsHtml", "seriesYouHtml", "standingParts", "seriesStatusHtml", "seriesDetailHtml", "standingsHtml", "weeklyEventStatusHtml", "renderSeriesLadderRow",
     "setupCommunityEventsStanding", "communityEventHtml", "awpEventLines", "seriesEventLines", "siteLink", "moreLinkHtml", "joinedEventLabel", "markJoinedEvent", "eventLineRoom", "fitEventLines"];
 
 // Recorded from custom.wl-stats.com /api/v1/series?player=2921525624, trimmed to the fields the script reads.
@@ -136,12 +136,12 @@ test("the search narrows the rows by anything they show, and says when nothing m
     const lists = () => $("#communityLadders .communityLaddersSection:visible h4").map((i, h4) => $(h4).text()).get();
     const all = rows();
     assert.ok(all.length > 3);
-    assert.deepEqual(lists(), ["Players", "Clans & nations"]);
+    assert.deepEqual(lists(), ["Players", "Team leagues & cups"]);
     assert.equal($(".communityLaddersNone:visible").length, 0);
 
     search("CUP");
     assert.deepEqual(rows(), ["Clan Cup", "Nations Cup"]);
-    assert.deepEqual(lists(), ["Clans & nations"], "a list with no match goes too");
+    assert.deepEqual(lists(), ["Team leagues & cups"], "a list with no match goes too");
 
     search("  stales78 ");
     assert.deepEqual(rows(), ["P/R League"], "a leader's name finds the league");
@@ -249,6 +249,21 @@ test("the panel wears war.app's own dialog and row art, with war.app's blue butt
     assert.match(style.getPropertyValue("--tuyd-button"), /UIButton-242D9A\.png\?v=6/);
 });
 
+test("Manager League and Kabix's P/R league sit with the team series on the right, Kabix last", async () => {
+    const league = (slug, name, kind) => ({ slug, name, kind, url: `https://custom.wl-stats.com/series/${slug}`, warapp_event: null,
+        current: { name: "Season 1", url: `https://custom.wl-stats.com/series/${slug}/seasons/1`, status: "running", signups_close_at: null, next_event_at: null, players: 6, progress: null, leader: null, winner: null },
+        you: null });
+    const more = { series: [league("kabix-p-r-league", "Kabix P/R league", "league")].concat(series.series, [league("manager-league", "Manager League", "manager_league"), league("clan-league", "Clan League", "clan_league")]) };
+    const { ctx, $ } = laddersPage({ seriesResponse: more });
+    ctx.setupCommunityLadders();
+    await flush();
+    const sections = $("#communityLadders .communityLaddersSection");
+    const names = (section) => $(section).find(".communityLadderButton").map((i, a) => $(a).text()).get();
+    assert.deepEqual(sections.find("h4").map((i, h) => $(h).text()).get(), ["Players", "Team leagues & cups"]);
+    assert.deepEqual(names(sections[0]), ["AWP World Tour", "P/R League", "Titled Tuesday", "Seasonal Ladder"]);
+    assert.deepEqual(names(sections[1]), ["Clan League", "Clan Cup", "Nations Cup", "Manager League", "Kabix P/R league"]);
+});
+
 test("without war.app's art on the page the panel still shows, on its plain fallback look", async () => {
     const bare = `<div id="ujs_LaddersScene"><div id="ujs_Section"><div id="ujs_DialogBackgroundForDropShadow"><div id="ujs_DialogBackgroundForDropShadow_img"></div></div></div></div>`;
     const { ctx, $ } = laddersPage({ html: bare });
@@ -265,7 +280,7 @@ test("each running series on custom.wl-stats.com gets a row after AWP, with its 
     ctx.setupCommunityLadders();
     await flush();
     const sections = $("#communityLadders .communityLaddersSection");
-    assert.deepEqual(sections.find("h4").map((i, h) => $(h).text()).get(), ["Players", "Clans & nations"]);
+    assert.deepEqual(sections.find("h4").map((i, h) => $(h).text()).get(), ["Players", "Team leagues & cups"]);
     const names = (section) => $(section).find(".communityLadderButton").map((i, a) => $(a).text()).get();
     assert.deepEqual(names(sections[0]), ["AWP World Tour", "P/R League", "Titled Tuesday", "Seasonal Ladder"]);
     assert.deepEqual(names(sections[1]), ["Clan Cup", "Nations Cup"], "Nations Cup is a team event, so it goes with the clans");
