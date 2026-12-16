@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.87.2
+// @version 3.87.3
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.87.2';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.87.3';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -14380,14 +14380,26 @@ function pickCombinationsStartingTerritories(history, self) {
 }
 
 // Past the first turns war.app keeps only the latest standings until it downloads the game's history, which it does
-// for its Statistics window the same way: iD(show a wait dialog, on failure, when done).
+// for its Statistics window the same way: (show a wait dialog, on failure, when done), found by the "LoadAllTurns" it
+// logs since its name is minified.
 function pickCombinationsLoadHistory(history, done) {
-    if (typeof history.iD !== "function") {
+    var load = null;
+    for (var name in history) {
+        try {
+            if (typeof history[name] === "function" && String(history[name]).indexOf("LoadAllTurns") !== -1) {
+                load = name;
+                break;
+            }
+        } catch (e) {
+            continue;
+        }
+    }
+    if (!load) {
         done();
         return;
     }
     try {
-        history.iD(true, done, done);
+        history[load](true, done, done);
     } catch (e) {
         log("Couldn't load the game's history for Pick combinations: " + e);
         done();

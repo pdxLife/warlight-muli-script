@@ -271,14 +271,26 @@ function pickCombinationsStartingTerritories(history, self) {
 }
 
 // Past the first turns war.app keeps only the latest standings until it downloads the game's history, which it does
-// for its Statistics window the same way: iD(show a wait dialog, on failure, when done).
+// for its Statistics window the same way: (show a wait dialog, on failure, when done), found by the "LoadAllTurns" it
+// logs since its name is minified.
 function pickCombinationsLoadHistory(history, done) {
-    if (typeof history.iD !== "function") {
+    var load = null;
+    for (var name in history) {
+        try {
+            if (typeof history[name] === "function" && String(history[name]).indexOf("LoadAllTurns") !== -1) {
+                load = name;
+                break;
+            }
+        } catch (e) {
+            continue;
+        }
+    }
+    if (!load) {
         done();
         return;
     }
     try {
-        history.iD(true, done, done);
+        history[load](true, done, done);
     } catch (e) {
         log("Couldn't load the game's history for Pick combinations: " + e);
         done();
