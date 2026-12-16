@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.87.3
+// @version 3.88.0
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.87.3';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.88.0';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -434,6 +434,36 @@ function ujsOnlyValue(value, type) {
         return typeof value[key] === type;
     }) : [];
     return found.length === 1 ? value[found[0]] : null;
+}
+
+// war.app's objects carry a plain object naming their minified getters ({ eRa: "get_HtmlColor" }), so a getter is
+// called by its real name; undefined when there's none.
+function ujsGetter(value, name) {
+    if (!value || typeof value !== "object") {
+        return undefined;
+    }
+    for (var key in value) {
+        var names;
+        try {
+            names = value[key];
+        } catch (e) {
+            continue;
+        }
+        var proto = names && typeof names === "object" && !Array.isArray(names) ? Object.getPrototypeOf(names) : undefined;
+        if (proto === undefined || (proto !== null && Object.getPrototypeOf(proto) !== null)) {
+            continue;
+        }
+        for (var short in names) {
+            if (names[short] === name && typeof value[short] === "function") {
+                try {
+                    return value[short]();
+                } catch (e) {
+                    return undefined;
+                }
+            }
+        }
+    }
+    return undefined;
 }
 
 function shownUjsElement(element) {
@@ -14624,7 +14654,7 @@ function setupPickCombinations() {
     });
 }
 // The Map button opens the wl-tools map page with the game's map, its wastelands, the territories you could pick and
-// your pick list on it. Everything is found in war.app's game data by class name; the only minified names are the
+// your pick list on it, and after picking everyone's starts. Everything is found in war.app's game data by class name; the only minified names are the
 // IDs (aa), a territory's owner (Bb) and the history's standings (Eq), which Pick combinations reads too.
 
 // The map's ID (war.app/Map/<id>) is its MapFamily's; MapDetails' own aa is the drawing's storage folder.
@@ -14726,6 +14756,95 @@ function pickMapHistoryStanding(history) {
     return key === null ? null : standings.Ca(key);
 }
 
+// Everyone's territories at the start of turn 1 (GameStanding), you first, then the game's other players
+// (GamePlayer: the name on its GamePlayerPlayer, the colour from GameColor's get_HtmlColor). Players hidden by the
+// fog get no territories. null when you aren't one of the players.
+function pickMapPlayers(game, turnOne, self) {
+    var players = ujsDictionaryOf(game, "warlight.shared.GamePlayer");
+    var rows = ujsDictionaryOf(turnOne, "warlight.shared.TerritoryStanding");
+    if (!players || !rows || players.keys.indexOf(self) === -1) {
+        return null;
+    }
+    var order = [self].concat(players.keys.filter(function (id) {
+        return id !== self;
+    }));
+    var starts = order.map(function () {
+        return [];
+    });
+    rows.keys.forEach(function (id) {
+        var row = rows.Ca(id);
+        var at = row ? order.indexOf(row.Bb) : -1;
+        if (at !== -1) {
+            starts[at].push(id);
+        }
+    });
+    return {
+        starts: starts.map(function (list) {
+            return list.sort(function (a, b) {
+                return a - b;
+            });
+        }),
+        names: order.map(function (id) {
+            var name = ujsOnlyValue(ujsMember(players.Ca(id), "warlight.shared.GamePlayerPlayer"), "string");
+            return typeof name === "string" ? name.trim() : "";
+        }),
+        colors: order.map(function (id) {
+            var hex = ujsGetter(ujsMember(players.Ca(id), "warlight.shared.GameColor"), "get_HtmlColor");
+            return typeof hex === "string" && /^#[0-9a-f]{6}$/i.test(hex) ? hex.slice(1).toLowerCase() : "";
+        })
+    };
+}
+
+// Each player's team: which of the Players panel's team groups shows their name. null with one group (no teams), or
+// when a name isn't found.
+function pickMapTeams(panel, names) {
+    var groups = $(panel).find("[id^='ujs_PlayersSummaryTeam']").filter(function () {
+        return /^ujs_PlayersSummaryTeam(?:_\d+)?$/.test(this.id);
+    }).get();
+    if (groups.length < 2) {
+        return null;
+    }
+    var teams = names.map(function (name) {
+        for (var i = 0; i < groups.length; i++) {
+            var shown = $(groups[i]).find("*").filter(function () {
+                return !this.children.length && $(this).text().trim() === name;
+            });
+            if (name && shown.length) {
+                return i;
+            }
+        }
+        return -1;
+    });
+    return teams.indexOf(-1) === -1 ? teams : null;
+}
+
+// At the start of turn 1: the armies most of your territories have, and the neutrals whose armies aren't what the
+// picking standing (pickMapStanding()) says, such as picks nobody got.
+function pickMapTurnOne(turnOne, self, picked) {
+    var rows = ujsDictionaryOf(turnOne, "warlight.shared.TerritoryStanding");
+    if (!rows) {
+        return null;
+    }
+    var mine = [];
+    var armies = [];
+    rows.keys.forEach(function (id) {
+        var row = rows.Ca(id);
+        var count = row ? ujsOnlyValue(ujsMember(row, "warlight.shared.Armies"), "number") : null;
+        if (count === null) {
+            return;
+        }
+        if (row.Bb === self) {
+            mine.push(count);
+        } else if (row.Bb === 0 && picked && picked.neutral !== null) {
+            var usual = picked.wastelands.indexOf(id) !== -1 ? picked.wasteArmies : picked.neutral;
+            if (count !== usual) {
+                armies.push([id, count]);
+            }
+        }
+    });
+    return { startArmies: pickMapMostCommon(mine), armies: armies };
+}
+
 // The map page keeps each game's plan (notes, arrows, pick order) for a week by this ID.
 function pickMapGameId(href) {
     var match = /[?&]GameID=(\d+)/i.exec(href || "");
@@ -14759,6 +14878,27 @@ function pickMapUrl(read) {
     if (standing && standing.pickable.length) {
         parts.push("pk=" + standing.pickable.join("-"));
     }
+    var players = read.players;
+    if (players) {
+        parts.push("st=" + players.starts.map(function (list) {
+            return list.join("-");
+        }).join(","));
+        parts.push("sn=" + encodeURIComponent(players.names.map(function (name) {
+            return name.replace(/\|/g, " ");
+        }).join("|")));
+        parts.push("sc=" + players.colors.join("-"));
+        if (players.teams) {
+            parts.push("sm=" + players.teams.join("-"));
+        }
+    }
+    if (read.turnOne && read.turnOne.startArmies !== null) {
+        parts.push("sa=" + read.turnOne.startArmies);
+    }
+    if (read.turnOne && read.turnOne.armies.length) {
+        parts.push("ax=" + read.turnOne.armies.map(function (pair) {
+            return pair[0] + "." + pair[1];
+        }).join("-"));
+    }
     return PICK_MAP_URL + "#" + parts.join("&");
 }
 
@@ -14789,6 +14929,13 @@ function setupPickMap() {
             read.starts = owned ? owned.length : null;
             read.picks = ids || [];
             read.standing = pickMapStanding(pickMapHistoryStanding(after.history));
+            var standings = after.history.Eq;
+            var turnOne = standings && Array.isArray(standings.keys) && standings.keys.indexOf(0) !== -1 ? standings.Ca(0) : null;
+            read.players = pickMapPlayers(ujsMember(ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks"), "warlight.shared.GameWL"), turnOne, after.self);
+            if (read.players) {
+                read.players.teams = pickMapTeams(ujsElement("PlayersSummary"), read.players.names);
+            }
+            read.turnOne = pickMapTurnOne(turnOne, after.self, read.standing);
             if (tab && !tab.closed) {
                 tab.opener = null;
                 tab.location.replace(pickMapUrl(read));

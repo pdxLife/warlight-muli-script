@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.88.0
+
+- **Map shows everyone's starts after picking, with an expansion planner.** From turn 1 on, the Map button sends every player's territories at the start of turn 1, their names and war.app colours, and the armies on your starts. The map planner shows the starts in each player's colour (starts the fog hid from you stay hidden) and adds a Take tool: click the neutrals you'd take each turn and it adds up your income, armies and bonuses turn by turn, flags takes you can't afford or reach, and lists the bonuses next to you with the armies to finish them.
+
 ## 3.87.3
 
 - **Pick combinations ticks the picks you got again once a game is a few turns in, and Map shows your starts there again.** Since war.app 6.10 the script couldn't download the game's history, so in games past the first turns Pick combinations opened with "Nothing ticked yet" and Map without your starts.

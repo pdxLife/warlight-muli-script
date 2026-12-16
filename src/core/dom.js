@@ -92,6 +92,36 @@ function ujsOnlyValue(value, type) {
     return found.length === 1 ? value[found[0]] : null;
 }
 
+// war.app's objects carry a plain object naming their minified getters ({ eRa: "get_HtmlColor" }), so a getter is
+// called by its real name; undefined when there's none.
+function ujsGetter(value, name) {
+    if (!value || typeof value !== "object") {
+        return undefined;
+    }
+    for (var key in value) {
+        var names;
+        try {
+            names = value[key];
+        } catch (e) {
+            continue;
+        }
+        var proto = names && typeof names === "object" && !Array.isArray(names) ? Object.getPrototypeOf(names) : undefined;
+        if (proto === undefined || (proto !== null && Object.getPrototypeOf(proto) !== null)) {
+            continue;
+        }
+        for (var short in names) {
+            if (names[short] === name && typeof value[short] === "function") {
+                try {
+                    return value[short]();
+                } catch (e) {
+                    return undefined;
+                }
+            }
+        }
+    }
+    return undefined;
+}
+
 function shownUjsElement(element) {
     var body = element && element.ownerDocument ? element.ownerDocument.body : document.body;
     for (; element && element !== body; element = element.parentElement) {
