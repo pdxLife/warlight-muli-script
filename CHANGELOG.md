@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.87.3
+
+- **Pick combinations ticks the picks you got again once a game is a few turns in, and Map shows your starts there again.** Since war.app 6.10 the script couldn't download the game's history, so in games past the first turns Pick combinations opened with "Nothing ticked yet" and Map without your starts.
+
 ## 3.87.2
 
 - **Pick combinations and Map no longer cover war.app's Next Game button.** In a finished game opened from the dashboard, the two buttons sat over Next Game at the end of the title bar. They now stop just before it.

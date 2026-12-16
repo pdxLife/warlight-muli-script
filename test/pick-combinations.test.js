@@ -234,20 +234,21 @@ test("the territories you started with are yours in the standing at the start of
     assert.equal(ctx.pickCombinationsStartingTerritories({}, 7), null, "renamed");
 });
 
-test("war.app's history is downloaded the way its Statistics window does, and a renamed loader just goes on", () => {
+test("war.app's history is downloaded the way its Statistics window does, found by its log text, and a missing loader just goes on", () => {
     const logged = [];
     const { ctx } = setup("");
     ctx.log = (message) => logged.push(message);
     const calls = [];
     const done = () => calls.push("done");
-    ctx.pickCombinationsLoadHistory({ iD: (wait, failed, loaded) => { calls.push(wait); loaded(); } }, done);
-    assert.deepEqual(calls, [true, "done"]);
+    const manager = (load) => Object.create({ gF() { return false; }, kD: load });
+    ctx.pickCombinationsLoadHistory(manager(function (wait, failed, loaded) { calls.push("LoadAllTurns", wait); loaded(); }), done);
+    assert.deepEqual(calls, ["LoadAllTurns", true, "done"]);
     calls.length = 0;
-    ctx.pickCombinationsLoadHistory({ iD: (wait, failed) => failed() }, done);
-    assert.deepEqual(calls, ["done"], "a failed download");
+    ctx.pickCombinationsLoadHistory(manager(function (wait, failed) { calls.push("LoadAllTurns"); failed(); }), done);
+    assert.deepEqual(calls, ["LoadAllTurns", "done"], "a failed download");
     calls.length = 0;
     ctx.pickCombinationsLoadHistory({}, done);
-    ctx.pickCombinationsLoadHistory({ iD: () => { throw new Error("boom"); } }, done);
+    ctx.pickCombinationsLoadHistory(manager(function () { throw new Error("LoadAllTurns"); }), done);
     assert.deepEqual(calls, ["done", "done"]);
     assert.equal(logged.length, 1);
 });
