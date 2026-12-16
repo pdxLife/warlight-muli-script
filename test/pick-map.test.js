@@ -1,11 +1,11 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { load } = require("./harness");
+const { load, createDom, domGlobals } = require("./harness");
 
 const PICK_MAP_URL = "https://pdxlife.github.io/wl-tools/map/";
-const FUNCTIONS = ["ujsClassName", "ujsMember", "ujsDictionaryOf", "ujsOnlyValue", "pickMapId", "pickMapTerritoryIds", "pickMapIds",
-    "pickMapMostCommon", "pickMapStanding", "pickMapHistoryStanding", "pickMapUrl", "pickMapGameId"];
-const setup = () => load(FUNCTIONS, { PICK_MAP_URL });
+const FUNCTIONS = ["ujsClassName", "ujsMember", "ujsDictionaryOf", "ujsOnlyValue", "ujsGetter", "pickMapId", "pickMapTerritoryIds", "pickMapIds",
+    "pickMapMostCommon", "pickMapStanding", "pickMapHistoryStanding", "pickMapUrl", "pickMapGameId", "pickMapPlayers", "pickMapTeams", "pickMapTurnOne"];
+const setup = (globals = {}) => load(FUNCTIONS, { PICK_MAP_URL, ...globals });
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 // war.app's objects, with their class names and the minified field names of war.app 6.10.
@@ -96,4 +96,70 @@ test("the game ID comes from the game's address", () => {
     assert.equal(ctx.pickMapGameId("https://war.app/MultiPlayer?GameID=45879467"), "45879467");
     assert.equal(ctx.pickMapGameId("https://war.app/MultiPlayer?a=1&gameid=45839347#x"), "45839347");
     assert.equal(ctx.pickMapGameId("https://war.app/MultiPlayer/"), null);
+});
+
+// A player as war.app 6.10 keeps it: the name on its GamePlayerPlayer, the colour behind GameColor's get_HtmlColor.
+const color = (hex) => Object.assign(Object.create({ xa: { ba: "warlight.shared.GameColor" }, eRa() { return hex; } }), { pb: { eRa: "get_HtmlColor", Ke: "get_Name" }, uf: 17 });
+const gamePlayer = (id, name, hex) => ujsObject("warlight.shared.GamePlayer", {
+    Mb: ujsObject("warlight.shared.GamePlayerPlayer", { Qd: name, bb: id, cg: 61, Gf: true }), bd: color(hex), Ue: -1, TF: 5
+});
+const game = (players) => ujsObject("warlight.shared.GameWL", { sb: dictionary(players.map((p) => [p.Mb.bb, p])), HK: dictionary([]) });
+
+test("a getter is found by the real name war.app keeps for it", () => {
+    const ctx = setup();
+    assert.equal(ctx.ujsGetter(color("#943e3e"), "get_HtmlColor"), "#943e3e");
+    assert.equal(ctx.ujsGetter(color("#943e3e"), "get_Texture"), undefined);
+    assert.equal(ctx.ujsGetter(null, "get_HtmlColor"), undefined);
+});
+
+test("everyone's starts at turn 1, you first, with names and colours, and fogged players with none", () => {
+    const ctx = setup();
+    const players = game([gamePlayer(1641004, "ULTRA_TLC", "#59009d"), gamePlayer(215256, "KKND", "#943e3e"), gamePlayer(77, "Eve", "bad")]);
+    const turnOne = standing([row(5, 215256, 3), row(9, 1641004, 3), row(4, 215256, 3), row(7, 0, 2), row(8, -1, 0)]);
+    assert.deepEqual(plain(ctx.pickMapPlayers(players, turnOne, 215256)), {
+        starts: [[4, 5], [9], []], names: ["KKND", "ULTRA_TLC", "Eve"], colors: ["943e3e", "59009d", ""]
+    });
+    assert.equal(ctx.pickMapPlayers(players, null, 215256), null);
+    assert.equal(ctx.pickMapPlayers(game([gamePlayer(1, "A", "#000000")]), turnOne, 215256), null, "you aren't in the game");
+});
+
+test("teams come from war.app's Players panel, and none with one group", () => {
+    const { dom, $ } = createDom();
+    const ctx = setup(domGlobals(dom, $));
+    const panel = (groups) => {
+        const div = dom.window.document.createElement("div");
+        div.innerHTML = groups.map((names, g) => `<div id="ujs_PlayersSummaryTeam_${g}"><div class="ujsTextInner">Team ${"AB"[g]}</div>`
+            + names.map((name, i) => `<div id="ujs_PlayersSummaryPlayer_${g}${i}"><div class="ujsTextInner">L61</div><div class="ujsTextInner">${name}</div></div>`).join("") + "</div>").join("");
+        return div;
+    };
+    assert.deepEqual(Array.from(ctx.pickMapTeams(panel([["KKND", "Bob"], ["Eve", "KKND2"]]), ["KKND", "KKND2", "Bob", "Eve"])), [0, 1, 0, 1]);
+    assert.equal(ctx.pickMapTeams(panel([["KKND", "ULTRA_TLC"]]), ["KKND", "ULTRA_TLC"]), null);
+    assert.equal(ctx.pickMapTeams(panel([["KKND"], ["Eve"]]), ["KKND", "Bob"]), null, "a name not on the panel");
+});
+
+test("turn 1 sends your starts' armies and the neutrals that differ from the usual ones", () => {
+    const ctx = setup();
+    const turnOne = standing([row(1, 9, 5), row(2, 9, 5), row(3, 9, 4), row(4, 0, 2), row(5, 0, 10), row(6, 0, 4), row(7, 0, 0), row(8, -1, 0), row(10, 3, 5)]);
+    const picked = { pickable: [6], neutral: 2, wastelands: [5, 7], wasteArmies: 10 };
+    assert.deepEqual(plain(ctx.pickMapTurnOne(turnOne, 9, picked)), { startArmies: 5, armies: [[6, 4], [7, 0]] });
+    assert.deepEqual(plain(ctx.pickMapTurnOne(turnOne, 9, null)), { startArmies: 5, armies: [] }, "nothing to tell the neutrals apart by");
+    assert.equal(ctx.pickMapTurnOne(null, 9, picked), null);
+});
+
+test("after picking, the link carries everyone's starts and turn 1's armies", () => {
+    const ctx = setup();
+    const url = ctx.pickMapUrl({
+        map: 7224, gameId: "1", picks: [4, 5], standing: null,
+        players: { starts: [[4, 5], [9], []], names: ["KKND", "UL|TRA", "Eve"], colors: ["943e3e", "59009d", ""], teams: null },
+        turnOne: { startArmies: 5, armies: [[6, 4], [7, 0]] }
+    });
+    const hash = new URLSearchParams(url.split("#")[1]);
+    assert.equal(hash.get("st"), "4-5,9,");
+    assert.equal(hash.get("sn"), "KKND|UL TRA|Eve");
+    assert.equal(hash.get("sc"), "943e3e-59009d-");
+    assert.equal(hash.has("sm"), false);
+    assert.equal(hash.get("sa"), "5");
+    assert.equal(hash.get("ax"), "6.4-7.0");
+    const teams = new URLSearchParams(ctx.pickMapUrl({ map: 7224, players: { starts: [[1], [2]], names: ["A", "B"], colors: ["", ""], teams: [1, 0] } }).split("#")[1]);
+    assert.equal(teams.get("sm"), "1-0");
 });

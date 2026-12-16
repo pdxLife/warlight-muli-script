@@ -17,7 +17,7 @@ The class names themselves sit on two fixed names: `ba` on a class and `xa.ba` o
 | Game notes: the place buttons (🔗) highlight a territory or bonus | `game-notes.js`, `highlightPlace()`, `canHighlightPlaces()` | `Nv`, `$u`, `Zb.lJ`, `Zb.sUa`, territory centre `Kh`; map `Ma` (territories), `td` (bonuses), names `Xa`. One rename hides every place button. |
 | Team picks: "Copy *name*'s picks" while picking in a team game | `team-picks.js` | `G1`, `Dv`, `mb()`, `wc()`, `gb()`, `uh`, `Df()`, `sc`, `sb`, `Qd()`, `yd.mm`, `TeammateOrders.osa` and `.cc`, the turn's `cc` with `Rb` |
 | Pick combinations after picking: in a running game a few turns past picking, its page ticks the picks you got (a finished game, or one still in its first turns, has the history loaded already and hides a broken loader) | `pick-combinations.js`, `pickCombinationsAfter()` | `mb()`, `wc()`, `gb()`, `yd.xL`, `Ia.nh`, `Map.Ma`, `Ca`, `Xa`, game `aa` / `Ya` / `Sc`, history `Eq` (its loader found by its "LoadAllTurns" log text), owner `Bb`; move order: GameSettings' `Ui` (0 random) |
-| Map button: the map, territories you can pick, wastelands, and your starts in a game a few turns past picking (the same history loader as Pick combinations) | `pick-map.js` | Found by class (`MapDetails`, `MapFamily`, `LatestGameInfo`, `GameStanding`, `TerritoryStanding`, `Armies`, `TerritoryDetails`); fixed names: IDs `aa`, owner `Bb`, history `Eq`. A renamed map ID hides the button and logs one line. |
+| Map button: the map, territories you can pick, wastelands, and in a game a few turns past picking (the same history loader as Pick combinations) everyone's starts in their colours | `pick-map.js` | Found by class (`MapDetails`, `MapFamily`, `LatestGameInfo`, `GameStanding`, `TerritoryStanding`, `Armies`, `TerritoryDetails`, `GameWL`, `GamePlayer`, `GamePlayerPlayer`, `GameColor`); colour by the getter's real name `get_HtmlColor` (`ujsGetter()`); teams from the Players panel's `ujs_PlayersSummaryTeam` groups; fixed names: IDs `aa`, owner `Bb`, history `Eq`. A renamed map ID hides the button and logs one line. |
 | Lobby pace and profiles, Quickmatch templates | `lobby.js`, `quickmatch.js` via `ujsGameData()` | Found by its `Map` field, so usually fine; check anyway. |
 
 To find a new name, download `ujs.js` and search near a string that survives minification:
@@ -25,6 +25,7 @@ To find a new name, download `ujs.js` and search near a string that survives min
 - **Set-orders calls:** near `"Mod failed to set orders"`.
 - **Player fields:** the mod API's `case "HasCommittedOrders":return` lines.
 - **Methods found by their text:** some methods the script finds by a string inside them, so they survive renames, but the text can change too: the history loader by `"LoadAllTurns"`, View picks by `"Getting territory picks"`.
+- **Getters by their real name:** war.app's objects carry a plain object mapping their minified getters to the real names (`{ eRa: "get_HtmlColor" }`), so `ujsGetter(value, "get_HtmlColor")` survives renames. Prefer it to a fixed name where the value has a getter.
 - **Classes:** they keep their full names, e.g. `W["warlight.shared.TeammateOrders"]`, and the constructor names the fields.
 
 After every update, `grep -rn UJS_Hooks src/` lists every reader.
