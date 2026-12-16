@@ -52,3 +52,4 @@ To try changes on the live site, build, then reinstall the script in Tampermonke
 - Every `@require` must carry a `#sha256-` hash. A test enforces this.
 - `SCRIPT_URL` must stay equal to `@downloadURL` (a test checks it): the update notice reads the version from it, and the corner label's update link opens it.
 - `ROADMAP.md` tracks planned work. Tick items off there when they land.
+- The Pick combinations and Map buttons open pages of the wl-tools site (repo `pdxLife/wl-tools`) at `PICK_TOOL_URL` and `PICK_MAP_URL`. The link fields they send, built in `src/features/pick-combinations.js` and `src/features/pick-map.js`, must match what those pages read, as wl-tools' README lists under "Links from the userscript" and "Map planner". To add or change a field, change wl-tools first or alongside, and keep its README in step.
