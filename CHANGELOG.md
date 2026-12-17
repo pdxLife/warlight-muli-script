@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.88.1
+
+- **The Map button is off by default for now.** The map planner is still being finished. Turn it on under Settings → Games → "Map button for your picks".
+
 ## 3.88.0
 
 - **Map shows everyone's starts after picking, with an expansion planner.** From turn 1 on, the Map button sends every player's territories at the start of turn 1, their names and war.app colours, and the armies on your starts. The map planner shows the starts in each player's colour (starts the fog hid from you stay hidden) and adds a Take tool: click the neutrals you'd take each turn and it adds up your income, armies and bonuses turn by turn, flags takes you can't afford or reach, and lists the bonuses next to you with the armies to finish them.

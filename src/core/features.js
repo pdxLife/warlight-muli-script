@@ -101,7 +101,7 @@ function mainFeatures() {
         { name: "Notes in games", section: "Games", match: pageCanOpenGame, run: setupGameNotes },
         { name: "Copy a teammate's picks", section: "Games", match: pageCanOpenGame, run: setupTeamPicksCopy },
         { name: "Pick combinations button while picking", section: "Games", match: pageCanOpenGame, run: setupPickCombinations },
-        { name: "Map button for your picks", section: "Games", match: pageCanOpenGame, run: setupPickMap },
+        { name: "Map button for your picks", section: "Games", off: true, match: pageCanOpenGame, run: setupPickMap },
         { name: "Alt-click a chat message to react", match: pageCanOpenGame, run: function () { readSettingValue('chatAltClickReact', true, function (on) { if (on) { setupChatAltClickReact(); } }); } },
         { name: "commit confirmation", match: pageIsGame, run: function () { ifSettingIsEnabled('confirmCommit', setupCommitConfirm); } },
         { name: "Volume of the chat and turn sounds", section: "Games", match: function () { return !pageIsIdle(); }, run: setupGameSoundVolume },
@@ -127,6 +127,11 @@ function toggleableFeatures() {
     return pageFeatures().concat(mainFeatures()).filter(function (feature) {
         return feature.section;
     });
+}
+
+// The stored list holds the names of features turned off, and "+name" for a feature with off: true that was turned on.
+function featureIsOn(feature, disabled) {
+    return feature.off ? disabled.indexOf("+" + feature.name) !== -1 : disabled.indexOf(feature.name) === -1;
 }
 
 function disabledFeatures() {
@@ -168,7 +173,7 @@ function runFeature(name, run) {
 function runFeatures(features) {
     var disabled = disabledFeatures();
     features.forEach(function (feature) {
-        if (feature.section && disabled.indexOf(feature.name) !== -1) {
+        if (feature.section && !featureIsOn(feature, disabled)) {
             log("Feature \"" + feature.name + "\" is turned off");
             return;
         }

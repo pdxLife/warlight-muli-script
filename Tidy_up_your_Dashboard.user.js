@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.88.0
+// @version 3.88.1
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.88.0';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.88.1';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -831,7 +831,7 @@ function mainFeatures() {
         { name: "Notes in games", section: "Games", match: pageCanOpenGame, run: setupGameNotes },
         { name: "Copy a teammate's picks", section: "Games", match: pageCanOpenGame, run: setupTeamPicksCopy },
         { name: "Pick combinations button while picking", section: "Games", match: pageCanOpenGame, run: setupPickCombinations },
-        { name: "Map button for your picks", section: "Games", match: pageCanOpenGame, run: setupPickMap },
+        { name: "Map button for your picks", section: "Games", off: true, match: pageCanOpenGame, run: setupPickMap },
         { name: "Alt-click a chat message to react", match: pageCanOpenGame, run: function () { readSettingValue('chatAltClickReact', true, function (on) { if (on) { setupChatAltClickReact(); } }); } },
         { name: "commit confirmation", match: pageIsGame, run: function () { ifSettingIsEnabled('confirmCommit', setupCommitConfirm); } },
         { name: "Volume of the chat and turn sounds", section: "Games", match: function () { return !pageIsIdle(); }, run: setupGameSoundVolume },
@@ -857,6 +857,11 @@ function toggleableFeatures() {
     return pageFeatures().concat(mainFeatures()).filter(function (feature) {
         return feature.section;
     });
+}
+
+// The stored list holds the names of features turned off, and "+name" for a feature with off: true that was turned on.
+function featureIsOn(feature, disabled) {
+    return feature.off ? disabled.indexOf("+" + feature.name) !== -1 : disabled.indexOf(feature.name) === -1;
 }
 
 function disabledFeatures() {
@@ -898,7 +903,7 @@ function runFeature(name, run) {
 function runFeatures(features) {
     var disabled = disabledFeatures();
     features.forEach(function (feature) {
-        if (feature.section && disabled.indexOf(feature.name) !== -1) {
+        if (feature.section && !featureIsOn(feature, disabled)) {
             log("Feature \"" + feature.name + "\" is turned off");
             return;
         }
@@ -18224,7 +18229,7 @@ function renderMenuSections(settings, features, disabled, open, helpIcon) {
     });
     features.forEach(function (feature) {
         add(feature.section, '<div class="settingsListItem">' + htmlEscape(feature.name) + '<label class="switch"><input class="featureToggle" data-feature="' + htmlEscape(feature.name) +
-            '" type="checkbox"' + (disabled.indexOf(feature.name) === -1 ? ' checked' : '') + '><div class="slider round"></div></label></div>');
+            '"' + (feature.off ? ' data-off="1"' : '') + ' type="checkbox"' + (featureIsOn(feature, disabled) ? ' checked' : '') + '><div class="slider round"></div></label></div>');
     });
     return order.filter(function (section) {
         return groups[section];
@@ -18292,7 +18297,10 @@ function filterMenu(menu, query) {
 function storeFeatureToggles() {
     var disabled = [];
     $("#userscriptMenu .featureToggle").each(function () {
-        if (!$(this).prop("checked")) {
+        var on = $(this).prop("checked");
+        if ($(this).attr("data-off") && on) {
+            disabled.push("+" + $(this).attr("data-feature"));
+        } else if (!$(this).attr("data-off") && !on) {
             disabled.push($(this).attr("data-feature"));
         }
     });

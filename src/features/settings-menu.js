@@ -759,7 +759,7 @@ function renderMenuSections(settings, features, disabled, open, helpIcon) {
     });
     features.forEach(function (feature) {
         add(feature.section, '<div class="settingsListItem">' + htmlEscape(feature.name) + '<label class="switch"><input class="featureToggle" data-feature="' + htmlEscape(feature.name) +
-            '" type="checkbox"' + (disabled.indexOf(feature.name) === -1 ? ' checked' : '') + '><div class="slider round"></div></label></div>');
+            '"' + (feature.off ? ' data-off="1"' : '') + ' type="checkbox"' + (featureIsOn(feature, disabled) ? ' checked' : '') + '><div class="slider round"></div></label></div>');
     });
     return order.filter(function (section) {
         return groups[section];
@@ -827,7 +827,10 @@ function filterMenu(menu, query) {
 function storeFeatureToggles() {
     var disabled = [];
     $("#userscriptMenu .featureToggle").each(function () {
-        if (!$(this).prop("checked")) {
+        var on = $(this).prop("checked");
+        if ($(this).attr("data-off") && on) {
+            disabled.push("+" + $(this).attr("data-feature"));
+        } else if (!$(this).attr("data-off") && !on) {
             disabled.push($(this).attr("data-feature"));
         }
     });
