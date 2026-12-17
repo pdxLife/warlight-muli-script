@@ -62,6 +62,33 @@ test("runFeatures skips features the user turned off, but never core ones", () =
     assert.deepEqual(ran, ["Trophies", "core"]);
 });
 
+test("a feature that starts off runs only once it's turned on, kept as +name", () => {
+    const { ctx, dom } = setup();
+    const ran = [];
+    const features = () => [
+        { name: "Map button for your picks", section: "Games", off: true, run: () => ran.push("Map") },
+        { name: "Trophies", section: "Profile", run: () => ran.push("Trophies") }
+    ];
+    ctx.runFeatures(features());
+    assert.deepEqual(ran, ["Trophies"], "off until turned on");
+    dom.window.localStorage.setItem(KEY, JSON.stringify(["Map button for your picks"]));
+    ran.length = 0;
+    ctx.runFeatures(features());
+    assert.deepEqual(ran, ["Trophies"], "an old list that turned it off keeps it off");
+    dom.window.localStorage.setItem(KEY, JSON.stringify(["+Map button for your picks"]));
+    ran.length = 0;
+    ctx.runFeatures(features());
+    assert.deepEqual(ran, ["Map", "Trophies"]);
+});
+
+test("the Map button starts off", () => {
+    const { ctx } = setup();
+    const map = ctx.toggleableFeatures().find((f) => f.name === "Map button for your picks");
+    assert.equal(map.off, true);
+    assert.equal(ctx.featureIsOn(map, []), false);
+    assert.equal(ctx.featureIsOn(map, ["+Map button for your picks"]), true);
+});
+
 test("a corrupt stored list is treated as nothing disabled", () => {
     const { ctx, dom } = setup();
     dom.window.localStorage.setItem(KEY, "{not json");
@@ -146,6 +173,24 @@ test("menu switches reflect and save the disabled list", async () => {
 
     assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(KEY)), ["Map search"]);
     assert.deepEqual(JSON.parse(JSON.stringify(updates.at(-1))), { name: "disabledFeatures", value: ["Map search"] });
+});
+
+test("a menu switch for a feature that starts off shows it off and saves +name when turned on", async () => {
+    const { ctx, dom, $ } = menu();
+    const features = [
+        { name: "Map button for your picks", section: "Dashboard", off: true, run() {} },
+        { name: "Trophies", section: "Dashboard", run() {} }
+    ];
+    $("#userscriptMenu .modal-body").empty().append(ctx.renderMenuSections(SETTINGS, features, [], ["Dashboard"], () => ""));
+    assert.equal($(".featureToggle[data-feature='Map button for your picks']").prop("checked"), false);
+    assert.equal($(".featureToggle[data-feature='Trophies']").prop("checked"), true);
+
+    $(".featureToggle[data-feature='Map button for your picks']").prop("checked", true);
+    await ctx.storeFeatureToggles();
+    assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(KEY)), ["+Map button for your picks"]);
+
+    $("#userscriptMenu .modal-body").empty().append(ctx.renderMenuSections(SETTINGS, features, ctx.disabledFeatures(), ["Dashboard"], () => ""));
+    assert.equal($(".featureToggle[data-feature='Map button for your picks']").prop("checked"), true);
 });
 
 test("the localStorage mirror is re-synced from the database", async () => {
