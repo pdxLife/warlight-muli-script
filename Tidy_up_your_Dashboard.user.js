@@ -5,7 +5,7 @@
 // @run-at document-start
 // @match https://*.war.app/*
 // @description Tidy Up Your Dashboard is a Userscript which brings along a lot of features for improving the user experience on War.app (formerly Warzone).
-// @version 3.88.1
+// @version 3.89.0
 // @author KKND (maintainer); Muli (original creator)
 // @icon https://raw.githubusercontent.com/pdxLife/warlight-muli-script/main/assets/icon.png
 // @homepageURL https://pdxlife.github.io/warlight-muli-script/
@@ -20,7 +20,7 @@
 // Built from src/ by tools/build.js. Edit src/, then run npm run build.
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.88.1';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.89.0';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -2845,11 +2845,13 @@ function clanActivityLookup(data, now) {
     var byId = {};
     var byName = {};
     var used = {};
+    var players = false;
     data.clans.forEach(function (clan) {
         if (!clan) {
             return;
         }
         var entry = { activity: clan.activity || null, tags: Array.isArray(clan.tags) ? clan.tags : [] };
+        players = players || !!(entry.activity && entry.activity.player_ids);
         entry.tags.forEach(function (tag) {
             used[tag] = true;
         });
@@ -2865,6 +2867,7 @@ function clanActivityLookup(data, now) {
         byId: byId,
         byName: byName,
         days: data.activity_window_days || 30,
+        players: players,
         tags: CLAN_LIST_TAGS.filter(function (tag) {
             return used[tag];
         })
@@ -2881,10 +2884,16 @@ function clanEntryFor(lookup, info) {
     return Object.prototype.hasOwnProperty.call(lookup.byName, info.name) ? lookup.byName[info.name] : null;
 }
 
+// An answer kept from before custom.wl-stats.com sent the active players' IDs is fetched again.
 function fetchClanLookup() {
-    return fetchWlStats(CUSTOM_SITE + "/api/v1/clans", CLAN_ACTIVITY_CACHE_MS, localStorage).then(function (data) {
-        return clanActivityLookup(data, Date.now());
-    }, function (xhr) {
+    var fetchLookup = function (maxAgeMs) {
+        return fetchWlStats(CUSTOM_SITE + "/api/v1/clans", maxAgeMs, localStorage).then(function (data) {
+            return clanActivityLookup(data, Date.now());
+        });
+    };
+    return fetchLookup(CLAN_ACTIVITY_CACHE_MS).then(function (lookup) {
+        return lookup && !lookup.players ? fetchLookup(1) : lookup;
+    }).then(null, function (xhr) {
         log("Error loading custom.wl-stats.com clan activity: " + (xhr && xhr.statusText));
         return $.Deferred().reject(xhr);
     });
@@ -2899,11 +2908,20 @@ function clanLists(lookup) {
     }));
 }
 
+// The clan's name is the row's first text: war.app calls it ujs_Text_5 since 6.10, ujs_NameLabel before.
+function clanRowName(row) {
+    return $(row).children("[id^='ujs_Text'], [id^='ujs_NameLabel']").first().find(".ujsTextInner")[0] || null;
+}
+
 function clanRowInfo(row) {
     var link = $(row).find("a[href*='Clans/?ID=']").attr("href") || "";
     var id = /[?&]ID=(\d+)/i.exec(link);
-    var name = $(row).find("[id^='ujs_NameLabel'] .ujsTextInner").first().text().replace(/\s+/g, " ").trim();
+    var name = $(clanRowName(row)).text().replace(/\s+/g, " ").trim();
     return { id: id ? id[1] : null, name: name };
+}
+
+function clanRowKey(info) {
+    return info.id || "name:" + info.name;
 }
 
 // Row indexes from the top of the list down. "active" puts clans with active members first; a tag puts the
@@ -2977,7 +2995,13 @@ function setupInviteClanLists() {
         .tuydClanBar .tuydPtButton.tuydClanPicked { box-shadow: 0 0 0 2px #e8e8e8; }
         .tuydClanBar .tuydClanStatus:empty { display: none; }
         .tuydClanActive { position: absolute; transform: translateX(-100%); padding: 0 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.6);
-            color: #8fd17f; font-size: 12px; line-height: 18px; white-space: nowrap; pointer-events: auto; cursor: default; }
+            color: #8fd17f; font-size: 12px; line-height: 18px; white-space: nowrap; pointer-events: auto; cursor: default; margin: 0; font-weight: normal; }
+        .tuydClanActive input { width: 13px; height: 13px; margin: 0 5px 0 0; vertical-align: -2px; cursor: pointer; accent-color: #2f8f3a; }
+        .tuydClanInvite { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+        .tuydClanBar .tuydPtButton.tuydClanInviteOff { opacity: 0.5; cursor: default; filter: none; }
+        .tuydClanRun { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 2000; display: flex; align-items: center; gap: 12px;
+            width: max-content; max-width: 90vw; padding: 8px 12px; border: 1px solid #555; border-radius: 4px; background: #1f1f1f; color: #e0e0e0; font-size: 14px; }
+        .tuydClanRun .tuydPtButton { position: static; flex: none; }
         .tuydClanNameCut { overflow: hidden; white-space: nowrap; pointer-events: auto;
             -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent); }
     `);
@@ -2987,6 +3011,9 @@ function setupInviteClanLists() {
     var list = "active";
     var timer = null;
     var watched = null;
+    var unticked = {};
+    var listed = [];
+    var inviting = false;
     var parts = function () {
         var scene = ujsElement("TournamentInviteFromClanScene");
         if (!scene || !shownUjsElement(scene)) {
@@ -3011,7 +3038,7 @@ function setupInviteClanLists() {
     // A long clan name runs under its count. War.app's text is a flex box, which can't end in an ellipsis, so
     // the name fades out instead. scrollWidth is its full width even once cut, so it doesn't grow back.
     var fitName = function (row, tag) {
-        var name = $(row).find("[id^='ujs_NameLabel'] .ujsTextInner")[0];
+        var name = clanRowName(row);
         if (!name) {
             return;
         }
@@ -3074,6 +3101,9 @@ function setupInviteClanLists() {
         if (!panel.length) {
             $(".tuydClanBar").remove();
             panel = $('<div class="tuydClanBar"><div>Show first:</div><div class="tuydClanLists" style="display: contents"></div>' +
+                '<div class="tuydClanInvite"><div>Active players:</div>' +
+                '<a href="#" class="tuydPtButton tuydClanInviteAll" title="Tick every clan with active players, or none (Muli\'s Userscript)">Select none</a>' +
+                '<a href="#" class="tuydPtButton tuydClanInviteGo" title="Invite the active players of the ticked clans to this tournament (Muli\'s Userscript)">Invite active</a></div>' +
                 '<div class="tuydClanStatus"></div></div>').appendTo(host);
             var art = warappArt(found.scene);
             if (art["--tuyd-button"]) {
@@ -3090,8 +3120,9 @@ function setupInviteClanLists() {
         setText(panel.find(".tuydClanStatus"), failed ? "Clan activity couldn't be loaded from custom.wl-stats.com." :
             lookup ? "" : "Loading clan activity…");
         var rows = found.rows.map(function (row) {
-            var entry = clanEntryFor(lookup, clanRowInfo(row));
-            return { element: row, activity: entry && entry.activity, tags: entry ? entry.tags : [], bottom: parseFloat(row.style.bottom) || 0 };
+            var info = clanRowInfo(row);
+            var entry = clanEntryFor(lookup, info);
+            return { element: row, key: clanRowKey(info), name: info.name, activity: entry && entry.activity, tags: entry ? entry.tags : [], bottom: parseFloat(row.style.bottom) || 0 };
         });
         var tagged = rows.filter(function (row) {
             var tag = $(row.element).children(".tuydClanActive");
@@ -3101,9 +3132,18 @@ function setupInviteClanLists() {
                 return false;
             }
             if (!tag.length) {
-                tag = $('<span class="tuydClanActive"></span>').appendTo(row.element);
+                tag = $('<label class="tuydClanActive"><span></span></label>').appendTo(row.element);
             }
-            setText(tag, row.activity.active_members + " active");
+            var tick = tag.children("input");
+            if (!(row.activity.player_ids || []).length) {
+                tick.remove();
+            } else {
+                if (!tick.length) {
+                    tick = $('<input type="checkbox" class="tuydClanTick">').prependTo(tag);
+                }
+                tick.attr("data-clan", row.key).prop("checked", !unticked[row.key]);
+            }
+            setText(tag.children("span"), row.activity.active_members + " active");
             tag.attr("title", clanActivityTitle(row.activity, lookup.days));
             row.tag = tag[0];
             row.button = $(row.element).children().filter(function () {
@@ -3111,6 +3151,12 @@ function setupInviteClanLists() {
             })[0];
             return true;
         });
+        listed = rows;
+        var plan = clanInvitePlan(rows, unticked);
+        panel.find(".tuydClanInvite").toggle(!!lookup && lookup.players);
+        setText(panel.find(".tuydClanInviteAll"), plan.count ? "Select none" : "Select all");
+        setText(panel.find(".tuydClanInviteGo"), "Invite active (" + plan.count + ")");
+        panel.find(".tuydClanInviteGo").toggleClass("tuydClanInviteOff", !plan.count || inviting);
         tagged.map(function (row) {
             var box = row.element.getBoundingClientRect();
             var link = row.button && $(row.button).children(".ujsBtnInner")[0];
@@ -3177,6 +3223,28 @@ function setupInviteClanLists() {
         event.preventDefault();
         list = $(this).attr("data-list");
         check();
+    }).on("change", ".tuydClanTick", function () {
+        unticked[$(this).attr("data-clan")] = !this.checked;
+        check();
+    }).on("click", ".tuydClanInviteAll", function (event) {
+        event.preventDefault();
+        var none = clanInvitePlan(listed, unticked).count > 0;
+        listed.forEach(function (row) {
+            unticked[row.key] = none;
+        });
+        check();
+    }).on("click", ".tuydClanInviteGo", function (event) {
+        event.preventDefault();
+        var plan = clanInvitePlan(listed, unticked);
+        if (inviting || !plan.count || !window.confirm("Invite up to " + plan.count + " active player" + (plan.count === 1 ? "" : "s") + " from " +
+            plan.clans.length + " clan" + (plan.clans.length === 1 ? "" : "s") + " to this tournament? Each one is notified by war.app.")) {
+            return;
+        }
+        inviting = true;
+        startClanInvites(plan, function () {
+            inviting = false;
+            check();
+        });
     });
     new MutationObserver(function () {
         schedule(200);
@@ -9928,6 +9996,243 @@ function setupIdleArtifactReveal() {
             label.text(left ? left + "s" : "");
         });
     }, 250);
+}
+var CLAN_INVITE_WAIT_MS = 20000;
+
+// The clans to go through, most active first, so those lead if war.app's limit on a tournament's invites is reached.
+function clanInvitePlan(rows, unticked) {
+    var clans = clanListOrder(rows, "active").map(function (index) {
+        return rows[index];
+    }).filter(function (row) {
+        return row.activity && (row.activity.player_ids || []).length && !unticked[row.key];
+    }).map(function (row) {
+        return { key: row.key, name: row.name, players: row.activity.player_ids };
+    });
+    return {
+        clans: clans,
+        count: clans.reduce(function (sum, clan) {
+            return sum + clan.players.length;
+        }, 0)
+    };
+}
+
+// Goes through the clans one at a time: opens the clan's player list, invites its active players page by page with
+// war.app's own Invite buttons, and closes it again. The run ends at the first invite war.app turns down.
+function runClanInvites(plan, deps) {
+    var invited = 0;
+    var current = null;
+    var stopping = false;
+    var finish = function (extra) {
+        var result = { invited: invited, total: plan.count, clans: plan.clans.length };
+        Object.keys(extra || {}).forEach(function (key) {
+            result[key] = extra[key];
+        });
+        deps.end(result);
+    };
+    var visit = function (i) {
+        if (stopping || i >= plan.clans.length) {
+            finish(stopping ? { stopped: true } : null);
+            return;
+        }
+        var clan = plan.clans[i];
+        var report = function (done) {
+            deps.progress({ clan: clan.name, index: i + 1, clans: plan.clans.length, invited: invited + done });
+        };
+        var leave = function () {
+            deps.close().then(function () {
+                visit(i + 1);
+            }, function () {
+                finish({ failedClan: clan.name });
+            });
+        };
+        report(0);
+        deps.open(clan).then(function (pages) {
+            if (stopping) {
+                leave();
+                return;
+            }
+            var ended = false;
+            var run = runTournamentInvitePages(pages, {
+                total: clan.players.length,
+                show: deps.show,
+                ticked: function () {
+                    return deps.ticked(clan);
+                },
+                row: deps.row,
+                now: deps.now,
+                wait: deps.wait,
+                poll: deps.poll,
+                parallel: deps.parallel,
+                progress: report,
+                end: function (result) {
+                    ended = true;
+                    current = null;
+                    invited += result.invited;
+                    if (result.failed) {
+                        finish({ failed: result.failed, failedClan: clan.name });
+                    } else {
+                        leave();
+                    }
+                }
+            });
+            current = ended ? null : run;
+        }, function () {
+            finish({ failedClan: clan.name });
+        });
+    };
+    visit(0);
+    return {
+        stop: function () {
+            stopping = true;
+            if (current) {
+                current.stop();
+            }
+        }
+    };
+}
+
+function clanInviteRunText(result) {
+    var invited = result.invited + (result.invited === 1 ? " player" : " players") + " invited";
+    if (result.failed) {
+        return "Stopped at " + result.failed + " (" + result.failedClan + "): " + invited + ".";
+    }
+    if (result.failedClan) {
+        return "Stopped: war.app's list for " + result.failedClan + " didn't open or close. " + invited + ".";
+    }
+    if (result.stopped) {
+        return "Stopped: " + invited + ".";
+    }
+    var skipped = result.total - result.invited;
+    return "Done: " + invited + " from " + result.clans + (result.clans === 1 ? " clan" : " clans") + "." +
+        (skipped > 0 ? " " + skipped + " skipped: already invited, can't join or left the clan." : "");
+}
+
+// War.app's own screens, driven through its own buttons.
+function clanInviteScreens() {
+    var clansScene = function () {
+        var scene = ujsElement("TournamentInviteFromClanScene");
+        return scene && shownUjsElement(scene) ? scene : null;
+    };
+    var playersScene = function () {
+        var scene = ujsElement("TournamentInvitePlayersScene");
+        return scene && shownUjsElement(scene) ? scene : null;
+    };
+    var pager = function () {
+        return $(playersScene()).find("[id^='ujs_PagingContainer']").first();
+    };
+    var playerRows = function () {
+        return $(inviteRowPart(playersScene(), "PlayersContainer")).children().filter(function () {
+            return /^ujs_TournamentInvitePlayer(?:_\d+)?$/.test(this.id);
+        }).get().map(inviteRowInfo);
+    };
+    var until = function (ready) {
+        var waiting = $.Deferred();
+        var started = Date.now();
+        var look = function () {
+            if (ready()) {
+                waiting.resolve();
+            } else if (Date.now() - started > CLAN_INVITE_WAIT_MS) {
+                waiting.reject();
+            } else {
+                setTimeout(look, 50);
+            }
+        };
+        look();
+        return waiting.promise();
+    };
+    return {
+        open: function (clan) {
+            var row = $(inviteRowPart(clansScene(), "ClansContainer")).children().filter(function () {
+                return /^ujs_ClanRow(?:_\d+)?$/.test(this.id) && clanRowKey(clanRowInfo(this)) === clan.key;
+            }).first();
+            var link = row.children().filter(function () {
+                return /Invite from Clan/.test($(this).text());
+            }).first().children(".ujsBtnInner")[0];
+            if (!link) {
+                return $.Deferred().reject().promise();
+            }
+            link.click();
+            return until(playersScene).then(function () {
+                var state = ujsPagerState(pager());
+                var pages = [];
+                for (var page = 1; page <= (state ? Math.ceil(state.total / TOURNAMENT_INVITE_PER_PAGE) : 1); page++) {
+                    pages.push(page);
+                }
+                return pages;
+            });
+        },
+        close: function () {
+            var link = playersScene() && inviteRowPart(playersScene(), "CloseBtn", "_btn");
+            if (link) {
+                link.click();
+            }
+            return until(function () {
+                return !playersScene() && clansScene();
+            });
+        },
+        show: function (page, fn) {
+            goToUjsPage(pager(), page, TOURNAMENT_INVITE_PER_PAGE).always(function () {
+                fn();
+            });
+        },
+        ticked: function (clan) {
+            return playerRows().filter(function (info) {
+                return info.id && info.invitable && clan.players.indexOf(info.id) >= 0;
+            }).map(function (info) {
+                return info.id;
+            });
+        },
+        row: function (id) {
+            return playerRows().filter(function (info) {
+                return info.id === id;
+            })[0] || null;
+        }
+    };
+}
+
+// Shown over war.app's screens, as they change under it while the invites go out. The player's own clicks on them wait.
+function startClanInvites(plan, onEnd) {
+    $(".tuydClanRun").remove();
+    var panel = $('<div class="tuydClanRun"><span class="tuydClanRunText"></span><a href="#" class="tuydPtButton tuydClanRunButton">Stop</a></div>').appendTo("body");
+    var say = function (text) {
+        panel.find(".tuydClanRunText").text(text);
+    };
+    var block = function (event) {
+        if (event.isTrusted && event.target.closest && event.target.closest("[id^='ujs_']")) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    };
+    var ended = false;
+    var run = null;
+    document.addEventListener("click", block, true);
+    panel.find(".tuydClanRunButton").on("click", function (event) {
+        event.preventDefault();
+        if (ended) {
+            panel.remove();
+        } else {
+            $(this).text("Stopping…");
+            run.stop();
+        }
+    });
+    var deps = clanInviteScreens();
+    deps.now = Date.now;
+    deps.wait = function (ms, fn) {
+        setTimeout(fn, ms);
+    };
+    deps.poll = 50;
+    deps.parallel = 4;
+    deps.progress = function (step) {
+        say("Inviting active players… clan " + step.index + " of " + step.clans + ", " + step.clan + ": " + step.invited + " invited so far");
+    };
+    deps.end = function (result) {
+        ended = true;
+        document.removeEventListener("click", block, true);
+        say(clanInviteRunText(result));
+        panel.find(".tuydClanRunButton").text("Close");
+        onEnd();
+    };
+    run = runClanInvites(plan, deps);
 }
 // war.app draws the Ladders page client-side, in a 600px viewport that clips what overflows it. The
 // panel sits in the full-width area around that viewport instead, below the ladders dialog, so on a

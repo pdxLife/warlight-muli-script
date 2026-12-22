@@ -10,7 +10,7 @@ function clansData(clans, updated = "2026-12-01T17:09:40Z") {
     return { activity_window_days: 30, activity_updated_at: updated, clans };
 }
 
-const mythBusters = { name: "Myth Busters", id: 662, tags: ["Clan Wars", "Competitive"], activity: { active_members: 15, last_played_at: "2026-12-01T13:32:54Z", by_source: { series: 8, ladders: 7, awp: 5, mtl: 0 } } };
+const mythBusters = { name: "Myth Busters", id: 662, tags: ["Clan Wars", "Competitive"], activity: { active_members: 15, last_played_at: "2026-12-01T13:32:54Z", by_source: { series: 8, ladders: 7, awp: 5, mtl: 0 }, player_ids: ["1101", "1102"] } };
 const harmonyMoon = { name: "Harmony Moon", id: 1037, activity: { active_members: 0, last_played_at: null } };
 const phoenixA = { name: "Phoenix", id: 10, activity: { active_members: 3 } };
 const phoenixB = { name: "Phoenix", id: 11, activity: { active_members: 0 } };
@@ -58,8 +58,13 @@ test("counts older than 3 days, or a response without them, give no lookup", () 
 test("a row reads as the clan's ID from its icon link, and its name", () => {
     const { dom, $ } = createDom(`<div id="ujs_ClansContainer">${clanRowHtml(0, "Myth Busters", 662)}${clanRowHtml(1, "Camp Chaos", null)}</div>`,
         "https://war.app/MultiPlayer/Tournament?ID=66890");
-    const ctx = load(["clanRowInfo"], domGlobals(dom, $));
+    const ctx = load(["clanRowInfo", "clanRowName"], domGlobals(dom, $));
     assert.deepEqual(plain(ctx.clanRowInfo($("#ujs_ClanRow")[0])), { id: "662", name: "Myth Busters" });
+    assert.deepEqual(plain(ctx.clanRowInfo($("#ujs_ClanRow_1")[0])), { id: null, name: "Camp Chaos" });
+    $("[id^='ujs_NameLabel']").each(function (i) {
+        this.id = "ujs_Text_" + (43 + i);
+    });
+    assert.equal(ctx.clanRowInfo($("#ujs_ClanRow")[0]).name, "Myth Busters", "the name's element as war.app 6.10 calls it");
     assert.deepEqual(plain(ctx.clanRowInfo($("#ujs_ClanRow_1")[0])), { id: null, name: "Camp Chaos" });
 });
 
@@ -182,7 +187,7 @@ test("the clan activity starts loading on the Forward Invites screen, while war.
     "https://war.app/MultiPlayer/Tournaments/Forward?ID=66906");
     let fetches = 0;
     const ctx = load(["setupInviteClanLists", "ujsElement", "shownUjsElement", "inviteRowPart", "warappArt", "addCSS", "addTournamentButtonStyles",
-        "clanLists", "clanEntryFor", "clanRowInfo", "clanListOrder", "clanActivityTitle"], {
+        "clanLists", "clanEntryFor", "clanRowInfo", "clanRowName", "clanRowKey", "clanListOrder", "clanActivityTitle", "clanInvitePlan"], {
         ...domGlobals(dom, $), setTimeout, log: () => {}, CLAN_ACTIVITY_SOURCES: SOURCES,
         fetchClanLookup: () => {
             fetches += 1;
@@ -230,7 +235,7 @@ test("the Invite from Clan screen draws its lists when the clan activity is alre
     const lookup = load(["clanActivityLookup"], LOOKUP_GLOBALS).clanActivityLookup(clansData([{ name: "Quiet", id: 1, activity: { active_members: 0 } }, mythBusters]), NOW);
     let fetches = 0;
     const ctx = load(["setupInviteClanLists", "ujsElement", "shownUjsElement", "inviteRowPart", "warappArt", "addCSS", "addTournamentButtonStyles",
-        "clanLists", "clanEntryFor", "clanRowInfo", "clanListOrder", "clanActivityTitle"], {
+        "clanLists", "clanEntryFor", "clanRowInfo", "clanRowName", "clanRowKey", "clanListOrder", "clanActivityTitle", "clanInvitePlan"], {
         ...domGlobals(dom, $), setTimeout, log: () => {}, CLAN_ACTIVITY_SOURCES: SOURCES,
         fetchClanLookup: () => {
             fetches += 1;
@@ -262,7 +267,7 @@ test("a clan name too long for the room left of its count is cut short, and only
     };
     Object.defineProperty(proto, "scrollWidth", { configurable: true, get() { return natural[this.textContent] || 0; } });
     const ctx = load(["setupInviteClanLists", "ujsElement", "shownUjsElement", "inviteRowPart", "warappArt", "addCSS", "addTournamentButtonStyles",
-        "clanLists", "clanEntryFor", "clanRowInfo", "clanListOrder", "clanActivityTitle"], {
+        "clanLists", "clanEntryFor", "clanRowInfo", "clanRowName", "clanRowKey", "clanListOrder", "clanActivityTitle", "clanInvitePlan"], {
         ...domGlobals(dom, $), setTimeout, log: () => {}, CLAN_ACTIVITY_SOURCES: SOURCES,
         fetchClanLookup: () => $.Deferred().resolve(lookup).promise()
     });
@@ -273,4 +278,25 @@ test("a clan name too long for the room left of its count is cut short, and only
     assert.equal(long.attr("title"), "Harmony Real Time Ninjas");
     assert.ok(!$("#ujs_NameLabel_1 .ujsTextInner").hasClass("tuydClanNameCut"));
     assert.equal($("#ujs_NameLabel_1 .ujsTextInner")[0].style.maxWidth, "");
+});
+
+test("an answer kept from before the site sent the active players' IDs is fetched again", async () => {
+    const { dom, $ } = createDom("", "https://war.app/Clans/List");
+    const url = "https://custom.wl-stats.com/api/v1/clans";
+    const updated = new Date().toISOString();
+    dom.window.localStorage.setItem("tidyUpYourDashboard.wlStats:" + url, JSON.stringify({ at: Date.now() - 60000, data: clansData([phoenixA], updated) }));
+    let requests = 0;
+    $.ajax = () => {
+        requests += 1;
+        return $.Deferred().resolve(clansData([mythBusters], updated)).promise();
+    };
+    const ctx = load(["fetchClanLookup", "fetchWlStats", "clanActivityLookup"], {
+        ...domGlobals(dom, $), ...LOOKUP_GLOBALS, localStorage: dom.window.localStorage, log: () => {},
+        CUSTOM_SITE: "https://custom.wl-stats.com", WL_STATS_CACHE_MS: 60 * 60 * 1000, CLAN_ACTIVITY_CACHE_MS: 24 * 60 * 60 * 1000
+    });
+    let found;
+    ctx.fetchClanLookup().done((lookup) => { found = lookup; });
+    await flush();
+    assert.equal(requests, 1);
+    assert.equal(found.players, true);
 });
