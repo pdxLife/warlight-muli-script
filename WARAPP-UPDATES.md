@@ -42,6 +42,7 @@ war.app's `Services` requests carry a message number, and updates renumber them 
 Element ids (`ujs_*`) usually survive, but what they are can change:
 - **The game chat box became an editable div (December 2026).** It used to be a `<textarea>`. The dashboard game chat's Send and the @mention picker wrote `.value`, so both did nothing until 3.84.1. Anything that writes into a war.app box needs to handle both kinds (`setChatBoxText()`, `chatBoxCaret()`).
 - **Button text and extra labels (6.07):** these broke two Idle helpers. Checking that names still exist isn't enough; check the text the script matches on.
+- **Labels losing their name (6.10):** the clan names on Invite from Clan went from `ujs_NameLabel` to a plain `ujs_Text_5`. Only clans without an icon, which are matched by name, lost their count, so the screen looked fine.
 
 - **Check:** send a message from the dashboard's game chat panel, type `@` in a game chat, the game notes 🔗 capture (while the notes are open, click war.app's chat link button), and the Idle helpers (only after Idle is closed elsewhere, and never click map territories, Purchase or Use).
 
@@ -59,4 +60,4 @@ Run `QA.md`, starting with the rows for game pages and Idle, since those depend 
 | November 2026, third | Bonus pan, LoadOrders, `TeammateOrders` field | 3.71.2 |
 | 6.09 (27 November 2026) | Clan War messages 311–316 → 313–318; highlight names, territory centre, team picks fields | 3.75.1 |
 | December 2026 | Game chat box became an editable div: dashboard chat Send, @mention picker | 3.84.1 |
-| 6.10 (14 December 2026) | Class names moved from `va.aa` to `xa.ba` and dictionaries from `Aa` to `Ca`, so every class lookup failed; nearly every fixed name renamed; GetMapDetails 75 → 76, GetMyTournaments 90 → 91, Clan War 313–318 → 315–320; the history loader Pick combinations uses (`iD` → `kD`) | 3.86.2, 3.87.3 |
+| 6.10 (14 December 2026) | Class names moved from `va.aa` to `xa.ba` and dictionaries from `Aa` to `Ca`, so every class lookup failed; nearly every fixed name renamed; GetMapDetails 75 → 76, GetMyTournaments 90 → 91, Clan War 313–318 → 315–320; the history loader Pick combinations uses (`iD` → `kD`); clan names on Invite from Clan (`ujs_NameLabel` → `ujs_Text_5`), so clans without an icon lost their count | 3.86.2, 3.87.3, 3.89.0 |

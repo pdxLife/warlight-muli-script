@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.89.0
+
+- **Invite the active players of many clans at once.** On a tournament's Invite from Clan screen, each clan with an "N active" tag now has a tick box, all ticked to start with. **Invite active** asks first, then opens each ticked clan in turn, most active first, and invites only its active players who can still be invited, with a Stop button. It stops at the first invite war.app turns down, such as when the tournament reaches its invite limit.
+- **Clans without an icon show their "N active" count again when inviting.** Since war.app 6.10 the script couldn't read clan names on that screen, so those clans had no count, and long names ran under theirs.
+
 ## 3.88.1
 
 - **The Map button is off by default for now.** The map planner is still being finished. Turn it on under Settings → Games → "Map button for your picks".
