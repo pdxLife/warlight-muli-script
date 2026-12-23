@@ -42,6 +42,7 @@ To try changes on the live site, build, then reinstall the script in Tampermonke
 
 - State assumptions before building on them. If a request has more than one reasonable reading, ask rather than pick one silently.
 - Change only what the task needs: no extra features, settings or abstractions, and no tidying of nearby code, comments or formatting. Mention unrelated problems instead of fixing them. The rebuilt `.user.js` and the docs this file requires (`QA.md`, `docs/guide.html`, version lines) count as part of the change.
+- Work in another repo (wl-tournaments, wl-tools or any other) follows that repo's rules, not this one's, even when the session started here. Before the first change, commit, merge or deploy there, read its `CLAUDE.md`, the skill or doc it names for that step, and the `permissions` in its `.claude/settings.json`, which aren't loaded in a session started here. Treat its `ask` entries as "ask the user in chat and wait for a yes right before running it", and never run what its `deny` entries list. An approval given for this repo doesn't carry over to another. Rules about another repo belong in that repo, so don't copy them here.
 - Say how a change will be verified before making it. Reproduce a logic bug with a failing test first. jsdom has no layout, so layout and live-site behaviour are checked through `QA.md`.
 
 ## Conventions
