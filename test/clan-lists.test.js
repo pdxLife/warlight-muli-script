@@ -254,30 +254,87 @@ test("the Invite from Clan screen draws its lists when the clan activity is alre
     assert.equal($("#ujs_ClanRow_1")[0].style.translate, "");
 });
 
-test("a clan name too long for the room left of its count is cut short, and only that one", async () => {
-    const { dom, $ } = inviteFromClanScene([["Harmony Real Time Ninjas", 1], ["Myth Busters", 662]]);
-    const lookup = load(["clanActivityLookup"], LOOKUP_GLOBALS).clanActivityLookup(clansData([{ name: "Harmony Real Time Ninjas", id: 1, activity: { active_members: 10 } }, mythBusters]), NOW);
-    const proto = dom.window.HTMLElement.prototype;
+// War.app gives a name a box a little wider than its text, and sets pre-wrap on the element itself. A box made
+// narrower than its text wraps it, unless it is kept on one line.
+test("a clan name too long for the room left of its count is cut short, stays so, and only that one", async (t) => {
+    const { dom, $ } = inviteFromClanScene([["Harmony Real Time Ninjas", 1], ["Myth Busters", 662], ["Fifth Column", 3]]);
+    const lookup = load(["clanActivityLookup"], LOOKUP_GLOBALS).clanActivityLookup(clansData([
+        { name: "Harmony Real Time Ninjas", id: 1, activity: { active_members: 10 } }, mythBusters, { name: "Fifth Column", id: 3, activity: { active_members: 3 } }]), NOW);
+    const { HTMLElement, Range } = dom.window;
     const rect = (left, width) => ({ left, right: left + width, width, top: 0, bottom: 18, height: 18 });
-    const natural = { "Harmony Real Time Ninjas": 220, "Myth Busters": 90 };
-    proto.getBoundingClientRect = function () {
+    const natural = { "Harmony Real Time Ninjas": 163, "Myth Busters": 90, "Fifth Column": 153 };
+    const names = $(".ujsTextInner").filter((i, el) => natural[el.textContent]);
+    names.each((i, el) => {
+        el.style.width = natural[el.textContent] + 3 + "px";
+        el.style.whiteSpace = "pre-wrap";
+    });
+    const boxWidth = (el) => Math.min(parseFloat(el.style.width), parseFloat(el.style.maxWidth) || Infinity);
+    const textWidth = (el) => el.classList.contains("tuydClanNameCut") ? natural[el.textContent] : Math.min(natural[el.textContent], boxWidth(el));
+    HTMLElement.prototype.getBoundingClientRect = function () {
         if (this.classList.contains("tuydClanActive")) return rect(200, 60);
-        if (this.classList.contains("ujsTextInner") && natural[this.textContent]) return rect(40, natural[this.textContent]);
-        return rect(0, 0);
+        return names.is(this) ? rect(40, boxWidth(this)) : rect(0, 0);
     };
-    Object.defineProperty(proto, "scrollWidth", { configurable: true, get() { return natural[this.textContent] || 0; } });
-    const ctx = load(["setupInviteClanLists", "ujsElement", "shownUjsElement", "inviteRowPart", "warappArt", "addCSS", "addTournamentButtonStyles",
+    Range.prototype.getBoundingClientRect = function () {
+        return rect(40, textWidth(this.startContainer));
+    };
+    Object.defineProperty(HTMLElement.prototype, "scrollWidth", { configurable: true, get() { return names.is(this) ? Math.ceil(boxWidth(this)) : 0; } });
+    let ended = false;
+    t.after(() => { ended = true; });
+    let css = "";
+    const ctx = load(["setupInviteClanLists", "ujsElement", "shownUjsElement", "inviteRowPart", "warappArt", "addTournamentButtonStyles",
         "clanLists", "clanEntryFor", "clanRowInfo", "clanRowName", "clanRowKey", "clanListOrder", "clanActivityTitle", "clanInvitePlan"], {
-        ...domGlobals(dom, $), setTimeout, log: () => {}, CLAN_ACTIVITY_SOURCES: SOURCES,
+        ...domGlobals(dom, $), log: () => {}, CLAN_ACTIVITY_SOURCES: SOURCES,
+        setTimeout: (run, ms) => setTimeout(() => ended || run(), ms), addCSS: (text) => { css += text; },
         fetchClanLookup: () => $.Deferred().resolve(lookup).promise()
     });
     ctx.setupInviteClanLists();
-    const long = $("#ujs_NameLabel .ujsTextInner");
-    assert.ok(long.hasClass("tuydClanNameCut"));
-    assert.equal(long[0].style.maxWidth, "154px", "it ends 6px before the count");
-    assert.equal(long.attr("title"), "Harmony Real Time Ninjas");
-    assert.ok(!$("#ujs_NameLabel_1 .ujsTextInner").hasClass("tuydClanNameCut"));
-    assert.equal($("#ujs_NameLabel_1 .ujsTextInner")[0].style.maxWidth, "");
+    const [long, short, fits] = names.get();
+    let changes = 0;
+    new dom.window.MutationObserver((records) => { changes += records.length; }).observe(long, { attributes: true, attributeFilter: ["class"] });
+    for (let i = 0; i < 4; i++) {
+        long.parentElement.style.zIndex = String(i);
+        await new Promise((resolve) => setTimeout(resolve, 70));
+        assert.ok(long.classList.contains("tuydClanNameCut"), "still cut after check " + i);
+    }
+    assert.equal(changes, 0, "it doesn't flicker between cut and whole");
+    assert.equal(long.style.maxWidth, "154px", "it ends 6px before the count");
+    assert.equal(long.title, "Harmony Real Time Ninjas");
+    assert.match(css, /\.tuydClanNameCut \{[^}]*white-space: nowrap !important/, "war.app's own pre-wrap would win otherwise");
+    [short, fits].forEach((name) => {
+        assert.ok(!name.classList.contains("tuydClanNameCut"), name.textContent + " has room");
+        assert.equal(name.style.maxWidth, "");
+    });
+});
+
+test("the clan list is widened where the window has room for it, and goes back to war.app's width where it hasn't", async (t) => {
+    const { dom, $ } = inviteFromClanScene([["Quiet", 1], ["Myth Busters", 662]]);
+    const lookup = load(["clanActivityLookup"], LOOKUP_GLOBALS).clanActivityLookup(clansData([mythBusters]), NOW);
+    $("#ujs_ClansContainer").before('<div id="ujs_DialogBackgroundForDropShadow"><div id="ujs_DialogBackgroundForDropShadow_img" style="width: 487px;"></div></div>');
+    let windowWidth = 1000;
+    Object.defineProperty(dom.window.document.documentElement, "clientWidth", { configurable: true, get: () => windowWidth });
+    let ended = false;
+    t.after(() => { ended = true; });
+    const ctx = load(["setupInviteClanLists", "ujsElement", "shownUjsElement", "inviteRowPart", "warappArt", "addCSS", "addTournamentButtonStyles",
+        "clanLists", "clanEntryFor", "clanRowInfo", "clanRowName", "clanRowKey", "clanListOrder", "clanActivityTitle", "clanInvitePlan"], {
+        ...domGlobals(dom, $), log: () => {}, CLAN_ACTIVITY_SOURCES: SOURCES,
+        setTimeout: (run, ms) => setTimeout(() => ended || run(), ms),
+        fetchClanLookup: () => $.Deferred().resolve(lookup).promise()
+    });
+    ctx.setupInviteClanLists();
+    const state = () => [$("#ujs_MessageScroller").hasClass("tuydClanWide"), $("#ujs_Viewport")[0].style.minWidth,
+        $("#ujs_DialogBackgroundForDropShadow_img")[0].style.minWidth, $(".tuydClanBar")[0].style.left, $(".tuydClanActive")[0].style.left];
+    assert.deepEqual(state(), [true, "600px", "587px", "564px", "472px"]);
+    assert.equal($("#ujs_Viewport")[0].style.width, "500px", "war.app's own width is left alone");
+    let changes = 0;
+    new dom.window.MutationObserver((records) => { changes += records.length; })
+        .observe($("#ujs_TournamentInviteFromClanScene")[0], { attributes: true, attributeFilter: ["style"], subtree: true });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    assert.equal(changes, 0, "it settles");
+
+    windowWidth = 733;
+    $("#ujs_MessageScroller")[0].style.bottom = "3px";
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.deepEqual(state(), [false, "", "", "514px", "372px"]);
 });
 
 test("an answer kept from before the site sent the active players' IDs is fetched again", async () => {

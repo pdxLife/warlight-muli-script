@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.89.1
+
+- **Long clan names no longer flicker when inviting from a clan.** Names such as Harmony Real Time Ninjas kept switching between short and whole several times a second. They now stay on one line, and fade out before the clan's "N active" count if they don't fit.
+- **The clan list is wider when inviting from a clan.** It is 100 pixels wider, enough for the longest names of active clans beside their counts. In a window too narrow for that it keeps war.app's width.
+
 ## 3.89.0
 
 - **Invite the active players of many clans at once.** On a tournament's Invite from Clan screen, each clan with an "N active" tag now has a tick box, all ticked to start with. **Invite active** asks first, then opens each ticked clan in turn, most active first, and invites only its active players who can still be invited, with a Stop button. It stops at the first invite war.app turns down, such as when the tournament reaches its invite limit.
