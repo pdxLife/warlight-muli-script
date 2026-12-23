@@ -156,8 +156,11 @@ function clanActivityTitle(activity, days) {
 // War.app's rows and button wrappers have no height (only a button's inner link has a size), so a tag is lined
 // up with the row's Invite from Clan button by measuring that link.
 function setupInviteClanLists() {
+    var extra = 100;
     addTournamentButtonStyles();
     addCSS(`
+        .tuydClanWide { translate: -${extra / 2}px; }
+        .tuydClanWide [id^='ujs_ClanRow'] > [id^='ujs_Button'] { translate: ${extra}px; }
         .tuydClanBar { position: absolute; width: 170px; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; color: #babbbb; font-size: 13px; }
         .tuydClanBar .tuydPtButton { position: static; text-align: center; }
         .tuydClanBar .tuydPtButton.tuydClanPicked { box-shadow: 0 0 0 2px #e8e8e8; }
@@ -170,7 +173,7 @@ function setupInviteClanLists() {
         .tuydClanRun { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 2000; display: flex; align-items: center; gap: 12px;
             width: max-content; max-width: 90vw; padding: 8px 12px; border: 1px solid #555; border-radius: 4px; background: #1f1f1f; color: #e0e0e0; font-size: 14px; }
         .tuydClanRun .tuydPtButton { position: static; flex: none; }
-        .tuydClanNameCut { overflow: hidden; white-space: nowrap; pointer-events: auto;
+        .tuydClanNameCut { overflow: hidden; white-space: nowrap !important; pointer-events: auto;
             -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent); }
     `);
     var lookup = null;
@@ -196,15 +199,39 @@ function setupInviteClanLists() {
         var rows = container.children().filter(function () {
             return /^ujs_ClanRow(?:_\d+)?$/.test(this.id);
         }).get();
-        return { scene: scene, rows: rows, scroller: scroller, viewport: viewport };
+        return { scene: scene, rows: rows, container: container, scroller: scroller, viewport: viewport };
     };
     var place = function (element, prop, value) {
         if (element.style[prop] === "" || Math.abs(parseFloat(element.style[prop]) - value) > 0.5) {
             element.style[prop] = value + "px";
         }
     };
+    var textWidth = function (element) {
+        var range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().width;
+    };
+    // War.app's list is too narrow for long names beside their counts, so it's widened where the window has room
+    // for it and the bar. War.app's own left and width stay as they are: it sets them again on every layout.
+    var widen = function (found) {
+        var left = parseFloat(found.scroller[0].style.left) || 0;
+        var width = parseFloat(found.viewport[0].style.width) || 0;
+        var right = found.scroller.parent()[0].getBoundingClientRect().left + left + width + extra / 2 + 12 + 170;
+        var wide = right <= document.documentElement.clientWidth;
+        var around = found.container.parentsUntil(found.viewport);
+        found.scroller.toggleClass("tuydClanWide", wide);
+        found.viewport.add(around.children("[id$='_img']")).add(around.children("[id^='ujs_DialogBackground']").children("[id$='_img']")).each(function () {
+            if (wide) {
+                place(this, "minWidth", (parseFloat(this.style.width) || 0) + extra);
+            } else if (this.style.minWidth) {
+                this.style.minWidth = "";
+            }
+        });
+        return wide;
+    };
     // A long clan name runs under its count. War.app's text is a flex box, which can't end in an ellipsis, so
-    // the name fades out instead. scrollWidth is its full width even once cut, so it doesn't grow back.
+    // the name fades out instead. The text itself is measured, as cutting changes its box and scrollWidth, and
+    // a name that fits once cut would flicker between cut and whole.
     var fitName = function (row, tag) {
         var name = clanRowName(row);
         if (!name) {
@@ -212,7 +239,7 @@ function setupInviteClanLists() {
         }
         var box = tag && name.getBoundingClientRect();
         var limit = tag && tag.getBoundingClientRect().left - 6;
-        var cut = tag && box.width && box.left + name.scrollWidth > limit;
+        var cut = tag && box.width && box.left + textWidth(name) > limit;
         if (!cut) {
             if ($(name).hasClass("tuydClanNameCut")) {
                 $(name).removeClass("tuydClanNameCut").removeAttr("title");
@@ -264,6 +291,7 @@ function setupInviteClanLists() {
         });
     };
     var refresh = function (found) {
+        var wide = widen(found);
         var host = found.scroller.parent();
         var panel = host.children(".tuydClanBar");
         if (!panel.length) {
@@ -278,7 +306,7 @@ function setupInviteClanLists() {
                 panel[0].style.setProperty("--tuyd-button", art["--tuyd-button"]);
             }
         }
-        place(panel[0], "left", (parseFloat(found.scroller[0].style.left) || 0) + (parseFloat(found.viewport[0].style.width) || 0) + 12);
+        place(panel[0], "left", (parseFloat(found.scroller[0].style.left) || 0) + (parseFloat(found.viewport[0].style.width) || 0) + 12 + (wide ? extra / 2 : 0));
         place(panel[0], "top", -((parseFloat(found.scroller[0].style.bottom) || 0) + (parseFloat(found.viewport[0].style.height) || 0)));
         if (lookup && list !== "active" && list !== "clanwars" && lookup.tags.indexOf(list) < 0) {
             list = "active";
@@ -335,7 +363,7 @@ function setupInviteClanLists() {
                 bottom: button && button.height ? box.bottom - button.bottom + (button.height - (row.tag.offsetHeight || 18)) / 2 : null
             };
         }).forEach(function (spot) {
-            place(spot.row.tag, "left", spot.left - 8);
+            place(spot.row.tag, "left", spot.left - 8 + (wide ? extra : 0));
             if (spot.bottom !== null) {
                 place(spot.row.tag, "bottom", spot.bottom);
             }
