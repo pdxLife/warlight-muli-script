@@ -1,39 +1,41 @@
 // war.app's game data (window.UJS_Hooks) holds the turn being built (ujsTurn()), the game (GameLinks) and its
-// GameOrderPick class, found by their class names; the other names are minified and change with war.app
-// updates, and this is null then. A teammate's picks reach you once they commit, as territory ids in their
-// order (TeammateOrders.oua, in LatestGameInfo.Am).
+// GameOrderPick class, found by their class names; the rest are names warappNames() looks up, and this is null
+// without them. A teammate's picks reach you once they commit, as territory ids in their order (TeammateOrders, in
+// LatestGameInfo).
 function teamPicksState(hooks) {
     try {
+        var names = warappNames("teamPicks");
         var turn = ujsTurn(hooks);
         var links = ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks");
         var Pick = ujsMember(hooks, "warlight.unity.viewmodels.live.GameOrderPick");
-        if (!turn || typeof turn.OT !== "function" || typeof turn.Cu !== "function" || typeof Pick !== "function"
-            || !links || typeof links.mb !== "function" || typeof links.wc !== "function") {
+        if (!names || !turn || typeof turn[names.loadOrders] !== "function" || typeof turn[names.ordersChanged] !== "function" || typeof Pick !== "function"
+            || !links || typeof links[names.us] !== "function") {
             return null;
         }
-        var game = links.mb();
-        var us = links.wc();
-        var root = ujsLiveGame(hooks);
-        var sent = links.ud && links.ud.Am;
-        if (!game || game.$a !== 5 || !us || us.Ch || typeof us.hb !== "function"
-            || !root || typeof root.yf !== "function" || root.yf() !== turn || !sent || typeof sent.Ua !== "function") {
+        var game = ujsMember(links, "warlight.shared.GameWL");
+        var us = links[names.us]();
+        var sent = ujsDictionaryOf(ujsMember(links, "warlight.shared.LatestGameInfo"), "warlight.shared.TeammateOrders");
+        if (!game || game[names.state] !== 5 || !us || us[names.committed] !== false || typeof us[names.playerId] !== "function"
+            || ujsGetter(ujsLiveGame(hooks), "get_CurrentState") !== turn || !sent) {
             return null;
         }
-        var self = us.hb();
+        var players = ujsDictionaryOf(game, "warlight.shared.GamePlayer");
+        var self = us[names.playerId]();
         var picksOf = function (orders) {
             return (orders || []).filter(function (order) {
                 return order instanceof Pick;
             }).map(function (order) {
-                return order.tc;
+                return order[names.pickTerritory];
             });
         };
-        var teammates = sent.Ua().map(function (pair) {
-            var orders = pair.ca || {};
-            var player = game.tb && typeof game.tb.Ba === "function" ? game.tb.Ba(pair.ha) : null;
+        var teammates = sent.keys.map(function (id) {
+            var orders = ujsGet(sent, id) || {};
+            var player = players && players.keys.indexOf(id) !== -1 ? ujsGet(players, id) : null;
+            var picks = orders[names.teammatePicks];
             return {
-                id: pair.ha,
-                name: player && typeof player.Sd === "function" ? String(player.Sd(null) || "") : "",
-                picks: Array.isArray(orders.oua) ? orders.oua.slice() : picksOf(orders.$b)
+                id: id,
+                name: player && typeof player[names.displayName] === "function" ? String(player[names.displayName](null) || "") : "",
+                picks: Array.isArray(picks) ? picks.slice() : picksOf(orders[names.teammateOrders])
             };
         }).filter(function (teammate) {
             return teammate.id !== self && teammate.picks.length > 0;
@@ -43,8 +45,8 @@ function teamPicksState(hooks) {
         }
         return {
             self: self,
-            own: picksOf((turn.$b || []).map(function (wrapped) {
-                return wrapped && wrapped.Mb;
+            own: picksOf((turn[names.turnOrders] || []).map(function (wrapped) {
+                return wrapped && wrapped[names.wrappedOrder];
             })),
             teammates: teammates
         };
@@ -53,15 +55,16 @@ function teamPicksState(hooks) {
     }
 }
 
-// Replaces your picks with the teammate's, in their order, the way war.app's mod API sets orders: LoadOrders
-// (OT), then the orders-changed refresh (Cu), which saves them as unfinished orders. Nothing is committed.
+// Replaces your picks with the teammate's, in their order, the way war.app's mod API sets orders: load them,
+// then the orders-changed refresh, which saves them as unfinished orders. Nothing is committed.
 function copyTeammatePicks(hooks, self, picks) {
+    var names = warappNames("teamPicks");
     var Pick = ujsMember(hooks, "warlight.unity.viewmodels.live.GameOrderPick");
     var turn = ujsTurn(hooks);
-    turn.OT(picks.map(function (territory, index) {
+    turn[names.loadOrders](picks.map(function (territory, index) {
         return new Pick(self, territory, index);
     }));
-    turn.Cu();
+    turn[names.ordersChanged]();
 }
 
 function teamPicksReplaceQuestion(own, teammate) {
@@ -116,6 +119,9 @@ function setupTeamPicksCopy() {
         var panel = ujsElement("OrdersList", "_pch");
         state = panel && shownUjsElement(panel) ? teamPicksState(window.UJS_Hooks) : null;
         if (!state) {
+            if (panel && shownUjsElement(panel) && ujsElement("PicksBalloon") && /^[23]v/.test(pickCombinationsGame(ujsElement("PlayersSummary")) || "")) {
+                noteMissingNames("teamPicks");
+            }
             box.remove();
             shown = "";
             return;

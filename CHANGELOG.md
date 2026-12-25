@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.90.0
+
+- **War.app's updates should break far less.** War.app shortens the names in its code and changes them with every build, and several features used those names as they were on the day of a release. The script now finds the current names itself, the first time it needs them after war.app changes, in the copy of war.app's code your browser already has. This covers game notes' 🔗 buttons, Copy picks, Pick combinations, Map, the Clan War records and Past Tournaments' "You're still in".
+- **Features broken since 25 December work again.** War.app changed its code again a day after 6.11, without an announcement. That stopped game notes' 🔗 buttons, "Copy picks" from a teammate, and Pick combinations and Map once picking was over.
+- **A note when a feature has to wait.** If war.app changes so much that a name can't be found, only the features that need it stay off, and a small note at the top of the page says one is waiting for a script update. Closing it hides it until war.app's next build.
+
 ## 3.89.2
 
 War.app 6.11 (24 December) broke several features. They work again:

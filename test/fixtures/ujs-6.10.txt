@@ -1,0 +1,27 @@
+X["warlight.shared.TeammateOrders"]=Y;;Jz.ba="warlight.shared.TeammateOrders"
+(a,d,b):null}):null;d.cc=
+function(){return Q.ab(a)}):null;d.qsa=
+.prototype={xa:Jz}
+X["system.collections.generic.Dictionary"]=Y;Ca:function(a){a=Va.au(a);if(!Object.prototype.hasOwnProperty.call(this.store.v,a))throw Z.ua(new Ra("Key does not exist
+X["warlight.unity.viewmodels.live.GameOrderPick"]=Y;case "TerritoryID":return ba.qb(b.sc);
+X["warlight.unity.viewmodels.liveandlobby.GameLinks"]=Y;wc:function(){ua.Ga(null!=this.Ia,"Settings is null (1)");ua.Ga(null!=this.mb(),"GameDetails is null");ua.Ga(null!=this.mb().sb,"GameDetails.Players is null"
+X["warlight.unity.viewmodels.live.HistoryManager"]=Y;null!=this.Eq,"Standings is null"
+X["warlight.shared.LatestGameInfo"]=Y;function(){return Q.ab(a)}):null;d.xL=
+X["warlight.unity.live.livestates.buildingturn.BuildingTurnStateImplementation"]=Y;(this.cc,function(e){return e.Rb instanceof
+Mod failed to set orders.  Error="+Nm.mc(w.hb)+" ",w=w.lc,Z.ua(new hb(p+(null==w?"":w)));throw A;}d.Ea.Vd.G1(g);d.Ea.Vd.Dv()}}els
+"ChatMessage","Clicked territory "+(null==t?"":t));e.fF.Ea.Nv(w[0]);e.fF.Ea.Zb.lJ(p[0].Kh())}}(k
+"ChatMessage","Clicked bonus "+(null==w?"":w));e.fF.Ea.$u(p[0]);e.fF.Ea.Zb.wUa(p[0])}}(h
+X["warlight.shared.mods.ModProxies"]=Y;switch(e){case "Name":return null==a.Xa?case "proxyType":return"TerritoryDetails"
+switch(e){case "Name":return null==a.Xa?case "proxyType":return"BonusDetails"
+switch(e){case "ID":return ba.qb(a.aa);case "proxyType":return"MapFamily"
+switch(e){case "OwnerPlayerID":return ba.qb(a.Bb);case "proxyType":return"TerritoryStanding"
+switch(e){case "AutomaticTerritoryDistribution":return ba.Jc(a.nh);
+case "MoveOrder":return ba.Hj(a.Vi);case "proxyType":return"GameSettings"
+switch(e){case "ID":return ba.qb(a.aa);
+case "NumberOfTurns":return ba.qb(a.Sc);
+case "State":return ba.qb(a.Ya);case "proxyType":return"GameWL"
+switch(e){case "DisplayName":return $c.JM(function(l,n){l=null==l?null:b.un(l);n=null==n?!0:ba.Zk(n);n=a.Qd(l,n);return null==n?
+case "HasCommittedOrders":return ba.Jc(a.wh);
+case "ID":return ba.qb(a.gb());case "proxyType":return"GamePlayer"
+X["end.Of.Extract"]=Y;
+case 76:return"GetMapDetails";case 91:return"GetMyTournaments";case 315:return"GetClanWar";case 316:return"GetClanWarMap";case 317:return"GetClanWarClan";case 318:return"GetClanWarGames";case 319:return"GetClanWarTimeslots";case 320:return"GetClanWarTimeslot";

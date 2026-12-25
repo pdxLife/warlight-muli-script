@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createDom, load, domGlobals, flush } = require("./harness");
 
-const FUNCTIONS = ["shownUjsElement", "gameNotesButtonSpot", "gameNotesTitleSpot", "gameTitleBarRects", "gameNotesButtonSettled", "gameLobbyNotJoined", "openGameChatTabRect", "gameNotesKey", "normalizeGameNotes", "gameNotesEmpty", "gamePlayerNames", "gameTurnNumber", "gameFirstMoveText", "gameNotesHtml", "chatLinkAdded", "insertAtCursor", "ujsGameData", "ujsClassName", "ujsMember", "ujsTurn", "ujsLiveGame", "gameMapPlaces", "notesPlaces", "highlightPlace", "gameLive", "canHighlightPlaces", "readGameNotesPanel", "setupGameNotes", "htmlEscape"];
+const FUNCTIONS = ["shownUjsElement", "gameNotesButtonSpot", "gameNotesTitleSpot", "gameTitleBarRects", "gameNotesButtonSettled", "gameLobbyNotJoined", "openGameChatTabRect", "gameNotesKey", "normalizeGameNotes", "gameNotesEmpty", "gamePlayerNames", "gameTurnNumber", "gameFirstMoveText", "gameNotesHtml", "chatLinkAdded", "insertAtCursor", "ujsGameData", "ujsClassName", "ujsMember", "ujsTurn", "ujsLiveGame", "ujsDictionaryOf", "gameMapLists", "livePlaceName", "gameMapPlaces", "notesPlaces", "highlightPlace", "gameLive", "canHighlightPlaces", "readGameNotesPanel", "setupGameNotes", "htmlEscape"];
 
 // Mirrors the bits of war.app's game page the notes read (names are invented).
 const GAME_PAGE = `<div id="ujs_GameNameLabel">Test cup: Game 2</div>
@@ -289,14 +289,15 @@ const LIVE_VM = "warlight.unity.viewmodels.live.LiveVM";
 const withGame = (game) => ({ Vd: ujsObject(TURN, { ta: ujsObject(LIVE_VM, game) }) });
 
 // Shaped like war.app's game data and game object on a game page (window.UJS_Hooks), with invented places
-// and the minified names of war.app 6.10.
+// and the minified names of war.app 6.11.
 function fakeHooks(calls) {
-    const dict = (entries) => ({ keys: Object.keys(entries).map(Number), Ba: (id) => entries[id] });
-    const territory = (name) => ({ Ya: name, Rg: () => ({ x: 1, y: 2, name }) });
+    const dict = (entries) => ujsObject("system.collections.generic.Dictionary", { keys: Object.keys(entries).map(Number), Ba: (id) => entries[id] });
+    const territory = (name) => ujsObject("warlight.shared.TerritoryDetails", { Ya: name, Rg: () => ({ x: 1, y: 2, name }) });
+    const bonus = (name) => ujsObject("warlight.shared.BonusDetails", { Ya: name });
     return {
         za: { Map: {
             Na: dict({ 1: territory("Sudan"), 2: territory("South Sudan"), 3: territory("Elos"), 4: territory("Western Sahara") }),
-            wd: dict({ 10: { Ya: "Maghreb" }, 11: { Ya: "Western Sahara" } })
+            wd: dict({ 10: bonus("Maghreb"), 11: bonus("Western Sahara") })
         } },
         ...withGame({
             kw: (id) => calls.push("highlight " + id), Av: (bonus) => calls.push("highlight bonus " + bonus.Ya),
@@ -349,7 +350,8 @@ test("place names from war.app's game data stay text in their buttons", () => {
     const PAYLOAD = `"><img src=x onerror="alert(1)">`;
     const { ctx, $ } = setup({ text: "Go " + PAYLOAD, firstMove: "", players: {} });
     const hooks = fakeHooks([]);
-    hooks.za.Map.Na = { keys: [9], Ba: () => ({ Ya: PAYLOAD, Rg: () => ({}) }) };
+    hooks.za.Map.Na.keys = [9];
+    hooks.za.Map.Na.Ba = () => ujsObject("warlight.shared.TerritoryDetails", { Ya: PAYLOAD, Rg: () => ({}) });
     ctx.UJS_Hooks = hooks;
     $("#tuydGameNotesBtn").trigger("click");
     const button = $("#tuydGameNotes .tuydNotesPlace");

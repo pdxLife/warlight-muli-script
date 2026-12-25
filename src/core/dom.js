@@ -21,8 +21,7 @@ function ujsGameData(hooks) {
     })[0] || values[0] || null;
 }
 
-// The turn being built in a game (UJS_Hooks.Nd since 6.11, Vd in 6.10) and the game's
-// own view of it, LiveVM (its ta).
+// The turn being built in a game and the game's own view of it, LiveVM.
 function ujsTurn(hooks) {
     return ujsMember(hooks, "warlight.unity.live.livestates.buildingturn.BuildingTurnStateImplementation");
 }
@@ -31,15 +30,20 @@ function ujsLiveGame(hooks) {
     return ujsMember(ujsTurn(hooks), "warlight.unity.viewmodels.live.LiveVM");
 }
 
-// war.app's classes keep their full names (warlight.unity.live.Live) when minified, on the class itself (ba) and on
-// its prototype's xa (aa and va before 6.10), so its objects are found by class, not by field names that change with each update.
+// war.app's classes keep their full names (warlight.unity.live.Live) when minified, on the class itself and on the
+// class its prototype points to, so its objects are found by class, not by field names that change with each update.
 function ujsClassName(value) {
+    var names = warappNames("classes");
+    if (!names) {
+        return null;
+    }
     try {
-        if (typeof value === "function") {
-            return typeof value.ba === "string" ? value.ba : null;
+        var owner = value;
+        if (typeof value !== "function") {
+            var proto = value && typeof value === "object" ? Object.getPrototypeOf(value) : null;
+            owner = proto && proto[names.classProto];
         }
-        var proto = value && typeof value === "object" ? Object.getPrototypeOf(value) : null;
-        return proto && proto.xa && typeof proto.xa.ba === "string" ? proto.xa.ba : null;
+        return owner && typeof owner[names.classText] === "string" ? owner[names.classText] : null;
     } catch (e) {
         return null;
     }
@@ -63,7 +67,13 @@ function ujsMember(owner, className) {
     return null;
 }
 
-// war.app's dictionaries list their keys in keys and give a value with Ba(key): the one in owner whose values are valueClass.
+// A value of war.app's dictionary, which lists its keys in keys; null when it isn't one.
+function ujsGet(dictionary, key) {
+    var names = warappNames("classes");
+    return names && dictionary && typeof dictionary[names.get] === "function" ? dictionary[names.get](key) : null;
+}
+
+// The dictionary in owner whose values are valueClass.
 function ujsDictionaryOf(owner, valueClass) {
     if (!owner || typeof owner !== "object") {
         return null;
@@ -73,7 +83,7 @@ function ujsDictionaryOf(owner, valueClass) {
         try {
             value = owner[key];
             if (value && ujsClassName(value) === "system.collections.generic.Dictionary" && Array.isArray(value.keys) && value.keys.length
-                && typeof value.Ba === "function" && ujsClassName(value.Ba(value.keys[0])) === valueClass) {
+                && ujsClassName(ujsGet(value, value.keys[0])) === valueClass) {
                 return value;
             }
         } catch (e) {

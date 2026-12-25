@@ -1,8 +1,10 @@
+const fs = require("node:fs");
+const path = require("node:path");
 const vm = require("node:vm");
 const acorn = require("acorn");
 const { JSDOM } = require("jsdom");
 const jqueryFactory = require("jquery");
-const { build } = require("../tools/build");
+const { SRC, build } = require("../tools/build");
 
 const source = build();
 
@@ -31,8 +33,26 @@ function createDom(html = "", url = "https://war.app/MultiPlayer/") {
     return { dom, $ };
 }
 
+// Short extracts of war.app's ujs.js, with what the script's lookup reads in it.
+function warappSource(version) {
+    return fs.readFileSync(path.join(__dirname, "fixtures", `ujs-${version}.txt`), "utf8");
+}
+
+function lookup(text) {
+    const context = vm.createContext({ text });
+    vm.runInContext(fs.readFileSync(path.join(SRC, "core/warapp-names.js"), "utf8"), context);
+    return JSON.parse(vm.runInContext("JSON.stringify(findWarappNames(text))", context));
+}
+
+// The tests' copies of war.app's game data use 6.11's names, so that's what the script finds in them.
+const warapp = lookup(warappSource("6.11"));
+
 function load(names, globals = {}) {
-    const context = vm.createContext({ console, atob, btoa, structuredClone, ...globals });
+    const context = vm.createContext({
+        console, atob, btoa, structuredClone, warappNames: () => warapp.names, noteMissingNames: () => {}, warappFound: warapp,
+        WARAPP_SERVICES: Object.keys(warapp.services), ...globals
+    });
+    vm.runInContext(functionSources.get("ujsGet"), context);
     vm.runInContext("globalThis.window = globalThis;", context);
     for (const name of names) {
         const fn = functionSources.get(name);
@@ -54,4 +74,4 @@ function domGlobals(dom, $) {
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
-module.exports = { source, functionSources, createDom, load, domGlobals, flush };
+module.exports = { source, functionSources, warapp, warappSource, lookup, createDom, load, domGlobals, flush };
