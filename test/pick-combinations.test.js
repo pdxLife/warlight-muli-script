@@ -4,7 +4,7 @@ const { createDom, load, domGlobals } = require("./harness");
 
 const PICK_TOOL_URL = "https://pdxlife.github.io/wl-tools/picks/";
 const FUNCTIONS = ["pickCombinationsPicks", "pickCombinationsGame", "pickCombinationsStarts", "pickCombinationsSettings", "pickCombinationsUrl",
-    "ujsClassName", "ujsMember", "ujsTurn", "ujsLiveGame", "pickCombinationsAfter", "pickCombinationsStartingTerritories", "pickCombinationsLoadHistory",
+    "ujsClassName", "ujsMember", "ujsDictionaryOf", "ujsTurn", "ujsLiveGame", "gameHistoryStanding", "gameTitleBarRects", "pickCombinationsAfter", "pickCombinationsStartingTerritories", "pickCombinationsLoadHistory",
     "pickCombinationsGot", "pickCombinationsRemember", "pickCombinationsRemembered", "pickCombinationsRequestPicks", "pickCombinationsBarSpot", "pickButtonsBarEnd",
     "pickCombinationsMoveOrder"];
 
@@ -159,7 +159,7 @@ test("in the title bar the buttons end before war.app's clocks and its Next Game
 });
 
 function dictionary(entries) {
-    return { keys: entries.map(([key]) => key), Ba: (key) => (entries.find(([id]) => id === key) || [])[1] };
+    return ujsObject("system.collections.generic.Dictionary", { keys: entries.map(([key]) => key), Ba: (key) => (entries.find(([id]) => id === key) || [])[1] });
 }
 
 // Mirrors the parts of war.app's UJS_Hooks this reads, with its class names and its minified names as of
@@ -170,16 +170,16 @@ function dictionary(entries) {
 function fakeHooks({ state = 3, turns = 4, automatic = false, self = 7, picks = [12, 4, 30], standings = [[0, { 4: 7, 9: 7, 12: 7, 30: 8 }]], historyState = null } = {}) {
     const names = { 4: "Ontario", 9: "Quebec", 12: "Alaska", 30: "Peru" };
     const history = ujsObject("warlight.unity.viewmodels.live.HistoryManager", {
-        Sq: dictionary(standings.map(([key, owners]) => [key, { Na: dictionary(Object.entries(owners).map(([id, owner]) => [Number(id), { aa: Number(id), Bb: owner }])) }]))
+        Sq: dictionary(standings.map(([key, owners]) => [key, { Na: dictionary(Object.entries(owners).map(([id, owner]) => [Number(id), ujsObject("warlight.shared.TerritoryStanding", { aa: Number(id), Bb: owner })])) }]))
     });
     const live = ujsObject("warlight.unity.viewmodels.live.LiveVM", { Tj: history, oi: historyState });
     const turn = ujsObject("warlight.unity.live.livestates.buildingturn.BuildingTurnStateImplementation", { ta: live });
     const links = ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", {
-        mb: () => ({ aa: 45819137, $a: state, Tc: turns }),
+        L5: ujsObject("warlight.shared.GameWL", { aa: 45819137, $a: state, Tc: turns }),
         wc: () => (self === null ? null : { hb: () => self }),
-        Ia: { wh: automatic },
-        ud: { nM: picks },
-        Map: { Na: dictionary(Object.entries(names).map(([id, name]) => [Number(id), { Ya: name }])) }
+        Ia: ujsObject("warlight.shared.GameSettings", { wh: automatic }),
+        ud: ujsObject("warlight.shared.LatestGameInfo", { nM: picks }),
+        Map: ujsObject("warlight.shared.MapDetails", { Na: dictionary(Object.entries(names).map(([id, name]) => [Number(id), ujsObject("warlight.shared.TerritoryDetails", { Ya: name })])) })
     });
     return { za: links, Vd: turn };
 }
@@ -220,7 +220,7 @@ test("nothing after picking while picking, after an automatic distribution, for 
     delete renamed.za.wc;
     assert.equal(ctx.pickCombinationsAfter(renamed), null);
     const throwing = fakeHooks();
-    throwing.za.mb = () => { throw new TypeError("x is undefined"); };
+    throwing.za.wc = () => { throw new TypeError("x is undefined"); };
     assert.equal(ctx.pickCombinationsAfter(throwing), null);
     assert.equal(ctx.pickCombinationsAfter(undefined), null, "outside a game");
 });

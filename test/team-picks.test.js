@@ -1,8 +1,8 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { createDom, load, domGlobals } = require("./harness");
+const { createDom, load, domGlobals, warapp } = require("./harness");
 
-const FUNCTIONS = ["ujsClassName", "ujsMember", "ujsTurn", "ujsLiveGame", "teamPicksState", "copyTeammatePicks", "teamPicksReplaceQuestion", "teamPicksHtml", "teamPicksSpot", "setupTeamPicksCopy", "ujsElement", "shownUjsElement", "htmlEscape"];
+const FUNCTIONS = ["ujsClassName", "ujsMember", "ujsDictionaryOf", "ujsGetter", "pickCombinationsGame", "ujsTurn", "ujsLiveGame", "teamPicksState", "copyTeammatePicks", "teamPicksReplaceQuestion", "teamPicksHtml", "teamPicksSpot", "setupTeamPicksCopy", "ujsElement", "shownUjsElement", "htmlEscape"];
 
 function Pick(player, territory, index) {
     this.$a = player;
@@ -14,14 +14,14 @@ Pick.ba = "warlight.unity.viewmodels.live.GameOrderPick";
 const ujsObject = (className, fields) => Object.assign(Object.create({ xa: { ba: className } }), fields);
 
 function idMap(entries) {
-    return {
-        Ua: () => entries.map(([key, value]) => ({ ha: key, ca: value })),
+    return ujsObject("system.collections.generic.Dictionary", {
+        keys: entries.map(([key]) => key),
         Ba: (key) => (entries.find(([id]) => id === key) || [])[1]
-    };
+    });
 }
 
 // Mirrors the parts of war.app's UJS_Hooks this reads, with its class names and its minified names as of
-// war.app 6.10.
+// war.app 6.11.
 function fakeHooks({ phase = 5, committed = false, active = true, sent = [[2, { oua: [7, 3, 9] }]], own = [], names = { 1: "Me", 2: "Ally", 3: "Other ally" } } = {}) {
     const calls = [];
     const turn = ujsObject("warlight.unity.live.livestates.buildingturn.BuildingTurnStateImplementation", {
@@ -30,12 +30,12 @@ function fakeHooks({ phase = 5, committed = false, active = true, sent = [[2, { 
         Cu: () => calls.push(["Cu"]),
         commit: () => calls.push(["commit"])
     });
-    const players = idMap(Object.entries(names).map(([id, name]) => [Number(id), { Sd: () => name }]));
-    turn.ta = ujsObject("warlight.unity.viewmodels.live.LiveVM", { yf: () => (active ? turn : {}) });
+    const players = idMap(Object.entries(names).map(([id, name]) => [Number(id), ujsObject("warlight.shared.GamePlayer", { Sd: () => name })]));
+    turn.ta = ujsObject("warlight.unity.viewmodels.live.LiveVM", { yf: () => (active ? turn : {}), pb: { yf: "get_CurrentState" } });
     const links = ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", {
-        mb: () => ({ $a: phase, tb: players }),
+        L5: ujsObject("warlight.shared.GameWL", { $a: phase, tb: players }),
         wc: () => ({ hb: () => 1, Ch: committed }),
-        ud: { Am: sent ? idMap(sent) : null }
+        ud: ujsObject("warlight.shared.LatestGameInfo", { Am: sent ? idMap(sent.map(([id, orders]) => [id, ujsObject("warlight.shared.TeammateOrders", orders)])) : null })
     });
     const OrdersListItemVM = function () { };
     OrdersListItemVM.ba = "warlight.unity.viewmodels.live.OrdersListItemVM";
@@ -68,11 +68,12 @@ test("nothing to copy outside picking, after committing, away from your own orde
 
 test("renamed war.app data reads as nothing to copy, not an error", () => {
     const ctx = load(FUNCTIONS);
+    assert.equal(load(FUNCTIONS, { warappNames: (group) => (group === "teamPicks" ? null : warapp.names) }).teamPicksState(fakeHooks().hooks), null, "a name wasn't found");
     const renamed = fakeHooks().hooks;
     delete renamed.Vd.OT;
     assert.equal(ctx.teamPicksState(renamed), null);
     const throwing = fakeHooks().hooks;
-    throwing.za.mb = () => { throw new TypeError("x is undefined"); };
+    throwing.za.wc = () => { throw new TypeError("x is undefined"); };
     assert.equal(ctx.teamPicksState(throwing), null);
     const noClass = fakeHooks().hooks;
     delete noClass.NEd;
@@ -153,7 +154,7 @@ test("the buttons go when there's nothing to copy or no Orders panel", () => {
     const { $, tick } = setup(fake);
     tick();
     assert.equal($("#tuydTeamPicks .tuydTeamPicksBtn").length, 1);
-    fake.hooks.za.wc = () => ({ eb: () => 1, oh: true });
+    fake.hooks.za.wc = () => ({ hb: () => 1, Ch: true });
     tick();
     assert.equal($("#tuydTeamPicks").length, 0, "after committing");
     const hidden = setup(fakeHooks(), { panel: '<div style="display: none"><div id="ujs_OrdersList_pch"></div></div>' });

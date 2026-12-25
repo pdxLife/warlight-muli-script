@@ -1,9 +1,8 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const vm = require("node:vm");
 const { source, createDom, load, domGlobals, flush } = require("./harness");
 
-const serviceGlobals = () => ({ WARAPP_SERVICE_OPS: vm.runInNewContext("(" + source.match(/^var WARAPP_SERVICE_OPS = (\{[\s\S]*?^\});/m)[1] + ")"), seenServiceOps: {} });
+const serviceGlobals = () => ({ seenServiceOps: {} });
 
 // Writes war.app's GetMyTournaments answers the way ujs.js reads them (names and ids are invented).
 function writer() {

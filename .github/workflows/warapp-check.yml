@@ -1,0 +1,42 @@
+name: war.app check
+
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: See which build war.app has
+        id: build
+        run: |
+          modified=$(curl -sSfI --retry 3 https://warappcdn.com/js/Release/ujs.js | tr -d '\r' | sed -n 's/^last-modified: //Ip')
+          test -n "$modified"
+          echo "war.app's ujs.js is from $modified"
+          echo "key=$(echo "$modified" | tr -c 'A-Za-z0-9\n' '-')" >> "$GITHUB_OUTPUT"
+          mkdir -p .warapp-checked && echo "$modified" > .warapp-checked/build
+      # Saved only when the job passes, so a build is downloaded again each day until the script is fixed for it.
+      - name: Skip a build that already passed
+        id: passed
+        uses: actions/cache@v6
+        with:
+          path: .warapp-checked
+          key: warapp-${{ steps.build.outputs.key }}-${{ hashFiles('src/core/warapp-names.js', 'tools/check-warapp.js', 'tools/warapp-layouts.json') }}
+      - uses: actions/setup-node@v7
+        if: steps.passed.outputs.cache-hit != 'true'
+        with:
+          node-version: 24
+      - name: Check it
+        if: steps.passed.outputs.cache-hit != 'true'
+        run: |
+          npm ci --ignore-scripts
+          node tools/check-warapp.js

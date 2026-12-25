@@ -103,19 +103,28 @@ function insertAtCursor(text, start, end, words) {
     return { value: before + inserted + after, caret: before.length + inserted.length };
 }
 
+function gameMapLists(hooks) {
+    var data = ujsGameData(hooks);
+    return {
+        territories: ujsDictionaryOf(data && data.Map, "warlight.shared.TerritoryDetails"),
+        bonuses: ujsDictionaryOf(data && data.Map, "warlight.shared.BonusDetails")
+    };
+}
+
 // The game's territories and bonuses by name, from war.app's game data (window.UJS_Hooks on a game page).
 function gameMapPlaces(hooks) {
-    var data = ujsGameData(hooks);
-    var map = data && data.Map;
+    var names = warappNames("places");
+    var map = gameMapLists(hooks);
     var places = [];
-    [["territory", map && map.Na], ["bonus", map && map.wd]].forEach(function (list) {
-        if (!list[1] || !Array.isArray(list[1].keys) || typeof list[1].Ba !== "function") {
-            return;
-        }
-        list[1].keys.forEach(function (id) {
-            var entry = list[1].Ba(id);
-            if (entry && typeof entry.Ya === "string" && entry.Ya.trim()) {
-                places.push({ kind: list[0], id: id, name: entry.Ya.trim() });
+    if (!names) {
+        return places;
+    }
+    [["territory", map.territories, names.territoryName], ["bonus", map.bonuses, names.bonusName]].forEach(function (list) {
+        (list[1] ? list[1].keys : []).forEach(function (id) {
+            var entry = ujsGet(list[1], id);
+            var name = entry && entry[list[2]];
+            if (typeof name === "string" && name.trim()) {
+                places.push({ kind: list[0], id: id, name: name.trim() });
             }
         });
     });
@@ -157,25 +166,26 @@ function notesPlaces(text, places) {
 }
 
 // Highlights a territory or bonus on war.app's map and moves the map to it, as a chat link does, through
-// war.app's own game object (ujsLiveGame()). Its names are minified and change with war.app updates (the
-// chat's "Clicked territory" and "Clicked bonus" handlers in ujs.js show the current ones); false then, and
-// nothing happens.
+// war.app's own game object (ujsLiveGame()). false when that isn't possible, and nothing happens.
 function highlightPlace(hooks, place) {
+    if (!canHighlightPlaces(hooks)) {
+        return false;
+    }
+    var names = warappNames("places");
     var game = ujsLiveGame(hooks);
-    var data = ujsGameData(hooks);
-    var map = data && data.Map;
-    var view = game && game.Yb;
+    var view = game[names.mapView];
+    var map = gameMapLists(hooks);
     try {
-        if (place.kind === "territory" && game && typeof game.kw === "function" && view && typeof view.cK === "function") {
-            var territory = map.Na.Ba(place.id);
-            game.kw(place.id);
-            view.cK(territory.Rg());
+        if (place.kind === "territory") {
+            var center = ujsGet(map.territories, place.id)[names.territoryCenter]();
+            game[names.highlightTerritory](place.id);
+            view[names.centerTerritory](center);
             return true;
         }
-        if (place.kind === "bonus" && game && typeof game.Av === "function" && view && typeof view.vXa === "function") {
-            var bonus = map.wd.Ba(place.id);
-            game.Av(bonus);
-            view.vXa(bonus);
+        if (place.kind === "bonus") {
+            var bonus = ujsGet(map.bonuses, place.id);
+            game[names.highlightBonus](bonus);
+            view[names.centerBonus](bonus);
             return true;
         }
     } catch (e) {
@@ -190,7 +200,7 @@ function highlightPlace(hooks, place) {
 // when either is missing.
 function gameLive(hooks) {
     var live = ujsMember(ujsLiveGame(hooks), "warlight.unity.live.Live");
-    if (!live || typeof live !== "object") {
+    if (!live || typeof live !== "object" || !warappNames("places")) {
         return null;
     }
     if (gameLive.cached && gameLive.cached.live === live) {
@@ -215,8 +225,18 @@ function gameLive(hooks) {
 }
 
 function canHighlightPlaces(hooks) {
-    var game = ujsLiveGame(hooks);
-    return !!(game && typeof game.kw === "function" && typeof game.Av === "function" && game.Yb && typeof game.Yb.cK === "function" && typeof game.Yb.vXa === "function");
+    var names = warappNames("places");
+    var game = names && ujsLiveGame(hooks);
+    var view = game && game[names.mapView];
+    return !!view && [game[names.highlightTerritory], game[names.highlightBonus], view[names.centerTerritory], view[names.centerBonus]].every(function (method) {
+        return typeof method === "function";
+    });
+}
+
+// The name of the territory or bonus war.app hands to gameLive()'s callbacks.
+function livePlaceName(place) {
+    var names = warappNames("places");
+    return names ? String(place[names.territoryName] || place[names.bonusName] || "") : "";
 }
 
 function readGameNotesPanel(panel, name) {
@@ -570,6 +590,7 @@ function setupGameNotes() {
     var showPlaces = function (field) {
         var hooks = window.UJS_Hooks;
         if (!canHighlightPlaces(hooks)) {
+            noteMissingNames("places");
             return;
         }
         if (!mapPlaces || !mapPlaces.length) {
@@ -616,7 +637,7 @@ function setupGameNotes() {
             live.territory(null);
             live.bonus(null);
             $("#tuydGameNotes .tuydGameNotesSaved").text("");
-            putLinkInNotes(String(place.Ya || "").replace(/[<>]/g, ""));
+            putLinkInNotes(livePlaceName(place).replace(/[<>]/g, ""));
             return true;
         };
         live.territory(take);
@@ -636,7 +657,7 @@ function setupGameNotes() {
             if (held !== token || !place) {
                 return false;
             }
-            putLinkInNotes(String(place.Ya || "").replace(/[<>]/g, ""));
+            putLinkInNotes(livePlaceName(place).replace(/[<>]/g, ""));
             held = null;
             live.territory(null);
             live.bonus(null);

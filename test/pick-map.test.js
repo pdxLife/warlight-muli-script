@@ -4,11 +4,11 @@ const { load, createDom, domGlobals } = require("./harness");
 
 const PICK_MAP_URL = "https://pdxlife.github.io/wl-tools/map/";
 const FUNCTIONS = ["ujsClassName", "ujsMember", "ujsDictionaryOf", "ujsOnlyValue", "ujsGetter", "pickMapId", "pickMapTerritoryIds", "pickMapIds",
-    "pickMapMostCommon", "pickMapStanding", "pickMapHistoryStanding", "pickMapUrl", "pickMapGameId", "pickMapPlayers", "pickMapTeams", "pickMapTurnOne"];
+    "pickMapMostCommon", "pickMapStanding", "gameHistoryStanding", "pickMapHistoryStanding", "pickMapUrl", "pickMapGameId", "pickMapPlayers", "pickMapTeams", "pickMapTurnOne"];
 const setup = (globals = {}) => load(FUNCTIONS, { PICK_MAP_URL, ...globals });
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
-// war.app's objects, with their class names and the minified field names of war.app 6.10.
+// war.app's objects, with their class names and the minified field names of war.app 6.11.
 const ujsObject = (className, fields) => Object.assign(Object.create({ xa: { ba: className } }), fields);
 const dictionary = (entries) => ujsObject("system.collections.generic.Dictionary", {
     keys: entries.map(([key]) => key),

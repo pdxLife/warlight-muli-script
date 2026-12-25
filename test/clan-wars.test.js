@@ -57,7 +57,7 @@ const SEASON = {
 };
 
 function withServices(ctx) {
-    vm.runInContext(source.match(/^var WARAPP_SERVICE_OPS = \{[\s\S]*?^\};/m)[0] + "\nvar seenServiceOps = {};", ctx);
+    vm.runInContext("var seenServiceOps = {};", ctx);
     return ctx;
 }
 

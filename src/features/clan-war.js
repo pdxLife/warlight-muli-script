@@ -259,6 +259,14 @@ function serviceRequest(parts, op, args, withAccount) {
 }
 
 function fetchClanWarService(name, args, parse, withAccount) {
+    return loadWarappNames().catch(function () {
+        return null;
+    }).then(function () {
+        return requestClanWarService(name, args, parse, withAccount);
+    });
+}
+
+function requestClanWarService(name, args, parse, withAccount) {
     var seen = clanWarTraffic.answers[name];
     if (seen && String(seen.body).toUpperCase().slice(-args.length) === args) {
         var data = parse(seen.text);
@@ -277,7 +285,10 @@ function fetchClanWarService(name, args, parse, withAccount) {
     }
     var op = serviceOp(name);
     if (!op) {
-        return Promise.reject(new Error("war.app has renumbered its messages, and " + name + "'s new number isn't known"));
+        if (warappFound) {
+            showWarappNote();
+        }
+        return Promise.reject(new Error(name + "'s message number wasn't found in war.app's code"));
     }
     // fetch, not XMLHttpRequest, so watchClanWarTraffic doesn't take the script's own requests for war.app's.
     var promise = fetch("/Services?m=" + name + "&js=1", {
