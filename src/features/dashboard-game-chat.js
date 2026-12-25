@@ -50,6 +50,7 @@ function gameChatFrameState(doc) {
             return /^ujs_(?:LoadOlderMessagesBtn|ShowOlderChatBtn)(?:_\d+)?$/.test(this.id) && shownUjsElement(this);
         })[0] : null;
         return {
+            shown: shownUjsElement(element),
             messages: element ? chatMessages(element) : [],
             canSend: shownUjsElement(byId("ujs_SendChatContainer" + suffix)),
             older: older ? older.id : null
@@ -408,6 +409,10 @@ function setupDashboardGameChat() {
             waitTimer = null;
             observer = new MutationObserver(schedule);
             observer.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["style"] });
+            // war.app opens some team games on the Team tab, which hides the Public tab's box.
+            if (state.hasTeam && !state.public.shown) {
+                query("#ujs_PublicChatTab_btn").trigger("click");
+            }
             render(true);
         }, 500);
     };

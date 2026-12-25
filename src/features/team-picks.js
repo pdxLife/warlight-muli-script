@@ -1,39 +1,39 @@
 // war.app's game data (window.UJS_Hooks) holds the turn being built (ujsTurn()), the game (GameLinks) and its
 // GameOrderPick class, found by their class names; the other names are minified and change with war.app
 // updates, and this is null then. A teammate's picks reach you once they commit, as territory ids in their
-// order (TeammateOrders.osa, in LatestGameInfo.mm).
+// order (TeammateOrders.oua, in LatestGameInfo.Am).
 function teamPicksState(hooks) {
     try {
         var turn = ujsTurn(hooks);
         var links = ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks");
         var Pick = ujsMember(hooks, "warlight.unity.viewmodels.live.GameOrderPick");
-        if (!turn || typeof turn.G1 !== "function" || typeof turn.Dv !== "function" || typeof Pick !== "function"
+        if (!turn || typeof turn.OT !== "function" || typeof turn.Cu !== "function" || typeof Pick !== "function"
             || !links || typeof links.mb !== "function" || typeof links.wc !== "function") {
             return null;
         }
         var game = links.mb();
         var us = links.wc();
         var root = ujsLiveGame(hooks);
-        var sent = links.yd && links.yd.mm;
-        if (!game || game.Ya !== 5 || !us || us.uh || typeof us.gb !== "function"
-            || !root || typeof root.Df !== "function" || root.Df() !== turn || !sent || typeof sent.Ta !== "function") {
+        var sent = links.ud && links.ud.Am;
+        if (!game || game.$a !== 5 || !us || us.Ch || typeof us.hb !== "function"
+            || !root || typeof root.yf !== "function" || root.yf() !== turn || !sent || typeof sent.Ua !== "function") {
             return null;
         }
-        var self = us.gb();
+        var self = us.hb();
         var picksOf = function (orders) {
             return (orders || []).filter(function (order) {
                 return order instanceof Pick;
             }).map(function (order) {
-                return order.sc;
+                return order.tc;
             });
         };
-        var teammates = sent.Ta().map(function (pair) {
-            var orders = pair.ea || {};
-            var player = game.sb && typeof game.sb.Ca === "function" ? game.sb.Ca(pair.ja) : null;
+        var teammates = sent.Ua().map(function (pair) {
+            var orders = pair.ca || {};
+            var player = game.tb && typeof game.tb.Ba === "function" ? game.tb.Ba(pair.ha) : null;
             return {
-                id: pair.ja,
-                name: player && typeof player.Qd === "function" ? String(player.Qd(null) || "") : "",
-                picks: Array.isArray(orders.osa) ? orders.osa.slice() : picksOf(orders.cc)
+                id: pair.ha,
+                name: player && typeof player.Sd === "function" ? String(player.Sd(null) || "") : "",
+                picks: Array.isArray(orders.oua) ? orders.oua.slice() : picksOf(orders.$b)
             };
         }).filter(function (teammate) {
             return teammate.id !== self && teammate.picks.length > 0;
@@ -43,8 +43,8 @@ function teamPicksState(hooks) {
         }
         return {
             self: self,
-            own: picksOf((turn.cc || []).map(function (wrapped) {
-                return wrapped && wrapped.Rb;
+            own: picksOf((turn.$b || []).map(function (wrapped) {
+                return wrapped && wrapped.Mb;
             })),
             teammates: teammates
         };
@@ -54,14 +54,14 @@ function teamPicksState(hooks) {
 }
 
 // Replaces your picks with the teammate's, in their order, the way war.app's mod API sets orders: LoadOrders
-// (G1), then the orders-changed refresh (Dv), which saves them as unfinished orders. Nothing is committed.
+// (OT), then the orders-changed refresh (Cu), which saves them as unfinished orders. Nothing is committed.
 function copyTeammatePicks(hooks, self, picks) {
     var Pick = ujsMember(hooks, "warlight.unity.viewmodels.live.GameOrderPick");
     var turn = ujsTurn(hooks);
-    turn.G1(picks.map(function (territory, index) {
+    turn.OT(picks.map(function (territory, index) {
         return new Pick(self, territory, index);
     }));
-    turn.Dv();
+    turn.Cu();
 }
 
 function teamPicksReplaceQuestion(own, teammate) {

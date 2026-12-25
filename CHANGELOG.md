@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.89.2
+
+War.app 6.11 (24 December) broke several features. They work again:
+
+- **Your Quickmatch record and stats, and the filters on Past Games.** War.app added a field to its game list, so the script said "Couldn't read your games".
+- **Pick combinations and Map in a running game.** The Pick combinations button was missing once picking was over.
+- **Game notes' 🔗 buttons, and "Copy picks" from a teammate.** War.app renamed the parts they use.
+- **Clan War records.** Your clan's wins on the Clan War page, a clan's "Season N records" and the records on timeslots are back.
+
+Also fixed:
+
+- **The dashboard's game chat no longer says "Read only" in some team games.** When war.app opened a game's chat on its Team tab, the panel's Public tab had no box to write in.
+
 ## 3.89.1
 
 - **Long clan names no longer flicker when inviting from a clan.** Names such as Harmony Real Time Ninjas kept switching between short and whole several times a second. They now stay on one line, and fade out before the clan's "N active" count if they don't fit.

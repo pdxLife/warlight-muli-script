@@ -21,7 +21,7 @@ function ujsGameData(hooks) {
     })[0] || values[0] || null;
 }
 
-// The turn being built in a game (UJS_Hooks.Vd since 6.10, Rd before) and the game's
+// The turn being built in a game (UJS_Hooks.Nd since 6.11, Vd in 6.10) and the game's
 // own view of it, LiveVM (its ta).
 function ujsTurn(hooks) {
     return ujsMember(hooks, "warlight.unity.live.livestates.buildingturn.BuildingTurnStateImplementation");
@@ -63,7 +63,7 @@ function ujsMember(owner, className) {
     return null;
 }
 
-// war.app's dictionaries list their keys in keys and give a value with Ca(key): the one in owner whose values are valueClass.
+// war.app's dictionaries list their keys in keys and give a value with Ba(key): the one in owner whose values are valueClass.
 function ujsDictionaryOf(owner, valueClass) {
     if (!owner || typeof owner !== "object") {
         return null;
@@ -73,7 +73,7 @@ function ujsDictionaryOf(owner, valueClass) {
         try {
             value = owner[key];
             if (value && ujsClassName(value) === "system.collections.generic.Dictionary" && Array.isArray(value.keys) && value.keys.length
-                && typeof value.Ca === "function" && ujsClassName(value.Ca(value.keys[0])) === valueClass) {
+                && typeof value.Ba === "function" && ujsClassName(value.Ba(value.keys[0])) === valueClass) {
                 return value;
             }
         } catch (e) {

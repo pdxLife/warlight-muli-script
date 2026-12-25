@@ -291,16 +291,16 @@ const withGame = (game) => ({ Vd: ujsObject(TURN, { ta: ujsObject(LIVE_VM, game)
 // Shaped like war.app's game data and game object on a game page (window.UJS_Hooks), with invented places
 // and the minified names of war.app 6.10.
 function fakeHooks(calls) {
-    const dict = (entries) => ({ keys: Object.keys(entries).map(Number), Ca: (id) => entries[id] });
-    const territory = (name) => ({ Xa: name, Kh: () => ({ x: 1, y: 2, name }) });
+    const dict = (entries) => ({ keys: Object.keys(entries).map(Number), Ba: (id) => entries[id] });
+    const territory = (name) => ({ Ya: name, Rg: () => ({ x: 1, y: 2, name }) });
     return {
         za: { Map: {
-            Ma: dict({ 1: territory("Sudan"), 2: territory("South Sudan"), 3: territory("Elos"), 4: territory("Western Sahara") }),
-            td: dict({ 10: { Xa: "Maghreb" }, 11: { Xa: "Western Sahara" } })
+            Na: dict({ 1: territory("Sudan"), 2: territory("South Sudan"), 3: territory("Elos"), 4: territory("Western Sahara") }),
+            wd: dict({ 10: { Ya: "Maghreb" }, 11: { Ya: "Western Sahara" } })
         } },
         ...withGame({
-            Nv: (id) => calls.push("highlight " + id), $u: (bonus) => calls.push("highlight bonus " + bonus.Xa),
-            Zb: { lJ: (at) => calls.push("move to " + at.name), sUa: (bonus) => calls.push("move to bonus " + bonus.Xa) }
+            kw: (id) => calls.push("highlight " + id), Av: (bonus) => calls.push("highlight bonus " + bonus.Ya),
+            Yb: { cK: (at) => calls.push("move to " + at.name), vXa: (bonus) => calls.push("move to bonus " + bonus.Ya) }
         })
     };
 }
@@ -349,7 +349,7 @@ test("place names from war.app's game data stay text in their buttons", () => {
     const PAYLOAD = `"><img src=x onerror="alert(1)">`;
     const { ctx, $ } = setup({ text: "Go " + PAYLOAD, firstMove: "", players: {} });
     const hooks = fakeHooks([]);
-    hooks.za.Map.Ma = { keys: [9], Ca: () => ({ Xa: PAYLOAD, Kh: () => ({}) }) };
+    hooks.za.Map.Na = { keys: [9], Ba: () => ({ Ya: PAYLOAD, Rg: () => ({}) }) };
     ctx.UJS_Hooks = hooks;
     $("#tuydGameNotesBtn").trigger("click");
     const button = $("#tuydGameNotes .tuydNotesPlace");
@@ -369,8 +369,8 @@ function fakeLive() {
         PMc() { },
         NPc(cb) { Log("Live", "InterceptNextTerritoryClick"); const old = this.jaa; this.jaa = null; if (old) old(null); this.jaa = cb; },
         MPc(cb) { Log("Live", "InterceptNextBonusLinkClick"); const old = this.iaa; this.iaa = null; if (old) old(null); this.iaa = cb; },
-        clickTerritory(name) { const cb = this.jaa; this.jaa = null; return cb ? !!cb({ Xa: name }) : false; },
-        clickBonus(name) { const cb = this.iaa; this.iaa = null; return cb ? !!cb({ Xa: name }) : false; }
+        clickTerritory(name) { const cb = this.jaa; this.jaa = null; return cb ? !!cb({ Ya: name }) : false; },
+        clickBonus(name) { const cb = this.iaa; this.iaa = null; return cb ? !!cb({ Ya: name }) : false; }
     });
 }
 

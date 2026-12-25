@@ -107,7 +107,7 @@ test("a random move order goes in the link as m=r, since the picks page starts o
 
 test("the move order comes from war.app's game settings: 0 random, 1 cycle, 2 no-luck cycle", () => {
     const { ctx } = setup("");
-    const hooks = (order) => ({ za: ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", { Ia: ujsObject("warlight.shared.GameSettings", { Ui: order }) }) });
+    const hooks = (order) => ({ za: ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", { Ia: ujsObject("warlight.shared.GameSettings", { fj: order }) }) });
     assert.equal(ctx.pickCombinationsMoveOrder(hooks(0)), "random");
     assert.equal(ctx.pickCombinationsMoveOrder(hooks(1)), "cyclic");
     assert.equal(ctx.pickCombinationsMoveOrder(hooks(2)), "cyclic");
@@ -159,27 +159,27 @@ test("in the title bar the buttons end before war.app's clocks and its Next Game
 });
 
 function dictionary(entries) {
-    return { keys: entries.map(([key]) => key), Ca: (key) => (entries.find(([id]) => id === key) || [])[1] };
+    return { keys: entries.map(([key]) => key), Ba: (key) => (entries.find(([id]) => id === key) || [])[1] };
 }
 
 // Mirrors the parts of war.app's UJS_Hooks this reads, with its class names and its minified names as of
-// war.app 6.10: the game (Ya its state, 5 while picking; Sc the turns played, -1 before distribution), the
-// settings (nh: automatic distribution), you (gb()), your committed picks (yd.xL), the map's territory names
-// (Map.Ma) and the HistoryManager's standings (Eq), where 0 is the start of turn 1. War.app fills xL only while
+// war.app 6.11: the game ($a its state, 5 while picking; Tc the turns played, -1 before distribution), the
+// settings (wh: automatic distribution), you (hb()), your committed picks (ud.nM), the map's territory names
+// (Map.Na) and the HistoryManager's standings (Sq), where 0 is the start of turn 1. War.app fills nM only while
 // picking; after that its HistoryState asks the server for them, as its View picks does.
 function fakeHooks({ state = 3, turns = 4, automatic = false, self = 7, picks = [12, 4, 30], standings = [[0, { 4: 7, 9: 7, 12: 7, 30: 8 }]], historyState = null } = {}) {
     const names = { 4: "Ontario", 9: "Quebec", 12: "Alaska", 30: "Peru" };
     const history = ujsObject("warlight.unity.viewmodels.live.HistoryManager", {
-        Eq: dictionary(standings.map(([key, owners]) => [key, { Ma: dictionary(Object.entries(owners).map(([id, owner]) => [Number(id), { aa: Number(id), Bb: owner }])) }]))
+        Sq: dictionary(standings.map(([key, owners]) => [key, { Na: dictionary(Object.entries(owners).map(([id, owner]) => [Number(id), { aa: Number(id), Bb: owner }])) }]))
     });
     const live = ujsObject("warlight.unity.viewmodels.live.LiveVM", { Tj: history, oi: historyState });
     const turn = ujsObject("warlight.unity.live.livestates.buildingturn.BuildingTurnStateImplementation", { ta: live });
     const links = ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", {
-        mb: () => ({ aa: 45819137, Ya: state, Sc: turns }),
-        wc: () => (self === null ? null : { gb: () => self }),
-        Ia: { nh: automatic },
-        yd: { xL: picks },
-        Map: { Ma: dictionary(Object.entries(names).map(([id, name]) => [Number(id), { Xa: name }])) }
+        mb: () => ({ aa: 45819137, $a: state, Tc: turns }),
+        wc: () => (self === null ? null : { hb: () => self }),
+        Ia: { wh: automatic },
+        ud: { nM: picks },
+        Map: { Na: dictionary(Object.entries(names).map(([id, name]) => [Number(id), { Ya: name }])) }
     });
     return { za: links, Vd: turn };
 }
@@ -279,8 +279,8 @@ test("your picks are remembered per game while you pick, the latest 100 games", 
 // answer in a dictionary by player (tMa as of war.app 6.09); your own picks may also be kept on the class (Peb).
 function historyState({ answer = [189, 99, 74], cachedOnClass = null, cachedOnState = null, method = true } = {}) {
     const calls = [];
-    const own = { keys: [], values: {}, Ca(key) { return this.values[key]; }, Hb(key, value) { this.keys.push(key); this.values[key] = value; } };
-    const onClass = { keys: [], values: {}, Ca(key) { return this.values[key]; } };
+    const own = { keys: [], values: {}, Ba(key) { return this.values[key]; }, Hb(key, value) { this.keys.push(key); this.values[key] = value; } };
+    const onClass = { keys: [], values: {}, Ba(key) { return this.values[key]; } };
     if (cachedOnClass) {
         onClass.keys.push(cachedOnClass[0]);
         onClass.values[cachedOnClass[0]] = cachedOnClass[1];
