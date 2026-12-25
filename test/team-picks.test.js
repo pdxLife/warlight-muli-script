@@ -6,7 +6,7 @@ const FUNCTIONS = ["ujsClassName", "ujsMember", "ujsTurn", "ujsLiveGame", "teamP
 
 function Pick(player, territory, index) {
     this.$a = player;
-    this.sc = territory;
+    this.tc = territory;
     this.Y8 = index;
 }
 Pick.ba = "warlight.unity.viewmodels.live.GameOrderPick";
@@ -15,27 +15,27 @@ const ujsObject = (className, fields) => Object.assign(Object.create({ xa: { ba:
 
 function idMap(entries) {
     return {
-        Ta: () => entries.map(([key, value]) => ({ ja: key, ea: value })),
-        Ca: (key) => (entries.find(([id]) => id === key) || [])[1]
+        Ua: () => entries.map(([key, value]) => ({ ha: key, ca: value })),
+        Ba: (key) => (entries.find(([id]) => id === key) || [])[1]
     };
 }
 
 // Mirrors the parts of war.app's UJS_Hooks this reads, with its class names and its minified names as of
 // war.app 6.10.
-function fakeHooks({ phase = 5, committed = false, active = true, sent = [[2, { osa: [7, 3, 9] }]], own = [], names = { 1: "Me", 2: "Ally", 3: "Other ally" } } = {}) {
+function fakeHooks({ phase = 5, committed = false, active = true, sent = [[2, { oua: [7, 3, 9] }]], own = [], names = { 1: "Me", 2: "Ally", 3: "Other ally" } } = {}) {
     const calls = [];
     const turn = ujsObject("warlight.unity.live.livestates.buildingturn.BuildingTurnStateImplementation", {
-        cc: own.map((territory, index) => ({ Rb: new Pick(1, territory, index) })),
-        G1: (orders) => calls.push(["G1", orders]),
-        Dv: () => calls.push(["Dv"]),
+        $b: own.map((territory, index) => ({ Mb: new Pick(1, territory, index) })),
+        OT: (orders) => calls.push(["OT", orders]),
+        Cu: () => calls.push(["Cu"]),
         commit: () => calls.push(["commit"])
     });
-    const players = idMap(Object.entries(names).map(([id, name]) => [Number(id), { Qd: () => name }]));
-    turn.ta = ujsObject("warlight.unity.viewmodels.live.LiveVM", { Df: () => (active ? turn : {}) });
+    const players = idMap(Object.entries(names).map(([id, name]) => [Number(id), { Sd: () => name }]));
+    turn.ta = ujsObject("warlight.unity.viewmodels.live.LiveVM", { yf: () => (active ? turn : {}) });
     const links = ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", {
-        mb: () => ({ Ya: phase, sb: players }),
-        wc: () => ({ gb: () => 1, uh: committed }),
-        yd: { mm: sent ? idMap(sent) : null }
+        mb: () => ({ $a: phase, tb: players }),
+        wc: () => ({ hb: () => 1, Ch: committed }),
+        ud: { Am: sent ? idMap(sent) : null }
     });
     const OrdersListItemVM = function () { };
     OrdersListItemVM.ba = "warlight.unity.viewmodels.live.OrdersListItemVM";
@@ -46,13 +46,13 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 
 test("a teammate's committed picks are read in their order, with their name and your own picks", () => {
     const ctx = load(FUNCTIONS);
-    const { hooks } = fakeHooks({ own: [4, 5], sent: [[2, { osa: [7, 3, 9] }], [3, { osa: [] }], [1, { osa: [8] }]] });
+    const { hooks } = fakeHooks({ own: [4, 5], sent: [[2, { oua: [7, 3, 9] }], [3, { oua: [] }], [1, { oua: [8] }]] });
     assert.deepStrictEqual(plain(ctx.teamPicksState(hooks)), { self: 1, own: [4, 5], teammates: [{ id: 2, name: "Ally", picks: [7, 3, 9] }] });
 });
 
 test("picks a teammate sent as orders are read when war.app sends no pick list", () => {
     const ctx = load(FUNCTIONS);
-    const { hooks } = fakeHooks({ sent: [[2, { osa: null, cc: [new Pick(2, 6, 0), { sc: 99 }, new Pick(2, 2, 1)] }]] });
+    const { hooks } = fakeHooks({ sent: [[2, { oua: null, $b: [new Pick(2, 6, 0), { tc: 99 }, new Pick(2, 2, 1)] }]] });
     assert.deepStrictEqual(plain(ctx.teamPicksState(hooks).teammates), [{ id: 2, name: "Ally", picks: [6, 2] }]);
 });
 
@@ -69,7 +69,7 @@ test("nothing to copy outside picking, after committing, away from your own orde
 test("renamed war.app data reads as nothing to copy, not an error", () => {
     const ctx = load(FUNCTIONS);
     const renamed = fakeHooks().hooks;
-    delete renamed.Vd.G1;
+    delete renamed.Vd.OT;
     assert.equal(ctx.teamPicksState(renamed), null);
     const throwing = fakeHooks().hooks;
     throwing.za.mb = () => { throw new TypeError("x is undefined"); };
@@ -83,10 +83,10 @@ test("copying loads the picks as yours, in order, and never commits", () => {
     const ctx = load(FUNCTIONS);
     const { hooks, calls } = fakeHooks();
     ctx.copyTeammatePicks(hooks, 1, [7, 3, 9]);
-    assert.deepStrictEqual(calls.map((call) => call[0]), ["G1", "Dv"]);
+    assert.deepStrictEqual(calls.map((call) => call[0]), ["OT", "Cu"]);
     const orders = calls[0][1];
     assert.ok(orders.every((order) => order instanceof Pick));
-    assert.deepStrictEqual(plain(orders), [{ $a: 1, sc: 7, Y8: 0 }, { $a: 1, sc: 3, Y8: 1 }, { $a: 1, sc: 9, Y8: 2 }]);
+    assert.deepStrictEqual(plain(orders), [{ $a: 1, tc: 7, Y8: 0 }, { $a: 1, tc: 3, Y8: 1 }, { $a: 1, tc: 9, Y8: 2 }]);
 });
 
 test("replacing picks you already made asks first", () => {
@@ -127,15 +127,15 @@ function setup(fake, { answer = true, panel = '<div id="ujs_OrdersList"><div id=
 }
 
 test("a Copy button per teammate appears while picking and fills in your picks on click", () => {
-    const fake = fakeHooks({ sent: [[2, { osa: [7, 3, 9] }], [3, { osa: [5] }]] });
+    const fake = fakeHooks({ sent: [[2, { oua: [7, 3, 9] }], [3, { oua: [5] }]] });
     const { $, tick, questions } = setup(fake);
     tick();
     const buttons = $("#tuydTeamPicks .tuydTeamPicksBtn");
     assert.deepStrictEqual(buttons.get().map((button) => button.textContent), ["Copy Ally's picks", "Copy Other ally's picks"]);
     buttons.eq(0).trigger("click");
     assert.deepStrictEqual(questions, [], "no picks of your own to replace");
-    assert.deepStrictEqual(fake.calls.map((call) => call[0]), ["G1", "Dv"]);
-    assert.deepStrictEqual(plain(fake.calls[0][1]).map((order) => order.sc), [7, 3, 9]);
+    assert.deepStrictEqual(fake.calls.map((call) => call[0]), ["OT", "Cu"]);
+    assert.deepStrictEqual(plain(fake.calls[0][1]).map((order) => order.tc), [7, 3, 9]);
     assert.match($("#tuydTeamPicks .tuydTeamPicksBtn").eq(0).text(), /^Copied: check, then commit$/);
 });
 
@@ -163,7 +163,7 @@ test("the buttons go when there's nothing to copy or no Orders panel", () => {
 
 test("a war.app error while copying is logged and nothing else happens", () => {
     const fake = fakeHooks();
-    fake.hooks.Vd.G1 = () => { throw new Error("broken"); };
+    fake.hooks.Vd.OT = () => { throw new Error("broken"); };
     const { $, tick, errors } = setup(fake);
     tick();
     $("#tuydTeamPicks .tuydTeamPicksBtn").trigger("click");

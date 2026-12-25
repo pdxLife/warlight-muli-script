@@ -25,7 +25,7 @@ function writer() {
 }
 
 function writeGame(w, { id, name, state = 4, turn = 5, players = [], settings = false, tournament = false, teams = null, date = 8.9e11, map = 1748 }) {
-    w.int(0).double(259200000).text(null).int(0).int(0).double(259200000).byte(4).int(id).bool(false).double(date).int(map).int(3).bool(false).text(name).int(turn);
+    w.int(0).int(0).double(259200000).text(null).int(0).int(0).double(259200000).byte(4).int(id).bool(false).double(date).int(map).int(3).bool(false).text(name).int(turn);
     if (teams) { w.bool(true).int(teams.length); teams.forEach((t) => w.int(t)); } else w.bool(false);
     w.bool(true).int(players.length);
     players.forEach((p) => w.bool(true).bool(true).int(17).bool(true).bool(!!p.committed).int(0x7fffffff).bool(false).text(p.name).int(p.id).byte(p.state).int(p.team ?? -1).bool(false));

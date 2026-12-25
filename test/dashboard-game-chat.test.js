@@ -155,3 +155,43 @@ test("a message goes into war.app's chat box the way war.app reads it back, and 
     assert.equal(old.value, "hi");
     assert.equal(ctx.chatBoxText(old), "hi");
 });
+
+// war.app opens some team games on the Team tab, which hides the Public tab's box and older messages.
+test("the panel opens on Public, writable, in a game war.app opens on its Team tab", async () => {
+    const { dom, $ } = createDom(ROWS, "https://war.app/MultiPlayer/");
+    const ticks = [];
+    const ctx = load(["setupDashboardGameChat", "myGamesChatTargets", "renderGameChatMessages", "htmlEscape", ...STATE_FUNCTIONS], {
+        ...domGlobals(dom, $),
+        GAME_CHAT_FRAME_ID: "tuydGameChatFrame",
+        GAME_CHAT_RECENT: 20,
+        addCSS: () => { },
+        log: () => { },
+        readMutedPlayers: () => { },
+        MutationObserver: dom.window.MutationObserver,
+        setInterval: (fn) => ticks.push(fn),
+        clearInterval: () => { },
+        setTimeout: () => 1,
+        clearTimeout: () => { }
+    });
+    ctx.setupDashboardGameChat();
+    $(".tuydGameChatBtn").first().trigger("click");
+    const frame = dom.window.document.getElementById("tuydGameChatFrame");
+    const doc = createDom(gamePage({ team: true, canSend: true, older: true }).replace('id="ujs_ChatTab"', 'id="ujs_ChatTab" style="display: none;"')
+        .replace('id="ujs_ChatTab_2" style="display: none;"', 'id="ujs_ChatTab_2"')).dom.window.document;
+    const pressed = [];
+    const gameQuery = (selector) => ({
+        trigger: () => {
+            pressed.push(selector);
+            doc.getElementById("ujs_ChatTab").style.display = "";
+            doc.getElementById("ujs_ChatTab_2").style.display = "none";
+        }
+    });
+    Object.defineProperty(frame, "contentDocument", { value: doc });
+    Object.defineProperty(frame, "contentWindow", { value: { $: gameQuery } });
+    ticks[0]();
+    assert.deepEqual(pressed, ["#ujs_PublicChatTab_btn"]);
+    assert.equal($(".tuydGameChatTab.tuydActive").attr("data-tab"), "public");
+    assert.notEqual($(".tuydGameChatForm").css("display"), "none");
+    assert.equal($(".tuydGameChatStatus").text(), "");
+    dom.window.close();
+});

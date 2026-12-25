@@ -100,20 +100,20 @@ function pickCombinationsUrl(read) {
     return PICK_TOOL_URL + (parts.length ? "#" + parts.join("&") : "");
 }
 
-// GameSettings' MoveOrder (Ui, a minified name): 0 random, 1 cycle, 2 no-luck cycle.
+// GameSettings' MoveOrder (fj, a minified name): 0 random, 1 cycle, 2 no-luck cycle.
 function pickCombinationsMoveOrder(hooks) {
     try {
         var settings = ujsMember(ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks"), "warlight.shared.GameSettings");
-        var order = settings ? settings.Ui : null;
+        var order = settings ? settings.fj : null;
         return order === 0 ? "random" : order === 1 || order === 2 ? "cyclic" : null;
     } catch (e) {
         return null;
     }
 }
 
-// After a manual distribution: you, the game, your committed picks in their order (LatestGameInfo's xL, territory
+// After a manual distribution: you, the game, your committed picks in their order (LatestGameInfo's nM, territory
 // ids) with their names, the game's HistoryManager, which holds the standings, and its HistoryState, which can ask
-// for your picks. War.app fills xL only while picking, so picks and names are null after that. Only the class names
+// for your picks. War.app fills nM only while picking, so picks and names are null after that. Only the class names
 // are stable; the other names are minified and change with war.app updates, and this is null then, as it is for
 // spectators.
 function pickCombinationsAfter(hooks) {
@@ -126,19 +126,19 @@ function pickCombinationsAfter(hooks) {
         }
         var game = links.mb();
         var us = links.wc();
-        var picks = links.yd && links.yd.xL;
-        var territories = links.Map && links.Map.Ma;
-        if (!game || game.Ya === 5 || !(game.Sc >= 0) || !links.Ia || links.Ia.nh !== false || !us || typeof us.gb !== "function"
-            || !territories || typeof territories.Ca !== "function") {
+        var picks = links.ud && links.ud.nM;
+        var territories = links.Map && links.Map.Na;
+        if (!game || game.$a === 5 || !(game.Tc >= 0) || !links.Ia || links.Ia.wh !== false || !us || typeof us.hb !== "function"
+            || !territories || typeof territories.Ba !== "function") {
             return null;
         }
         var nameOf = function (id) {
-            var territory = territories.Ca(id);
-            return territory && typeof territory.Xa === "string" && territory.Xa.trim() ? territory.Xa.trim() : "#" + id;
+            var territory = territories.Ba(id);
+            return territory && typeof territory.Ya === "string" && territory.Ya.trim() ? territory.Ya.trim() : "#" + id;
         };
         var known = Array.isArray(picks) && picks.length > 0;
         return {
-            self: us.gb(),
+            self: us.hb(),
             gameId: String(game.aa),
             picks: known ? picks.slice() : null,
             names: known ? picks.map(nameOf) : null,
@@ -200,8 +200,8 @@ function pickCombinationsRequestPicks(state, self, gameId, done, waitMs) {
                 continue;
             }
             if (value && ujsClassName(value) === "system.collections.generic.Dictionary" && Array.isArray(value.keys)
-                && value.keys.indexOf(key) !== -1 && typeof value.Ca === "function" && Array.isArray(value.Ca(key))) {
-                return value.Ca(key).slice();
+                && value.keys.indexOf(key) !== -1 && typeof value.Ba === "function" && Array.isArray(value.Ba(key))) {
+                return value.Ba(key).slice();
             }
         }
         return null;
@@ -249,20 +249,20 @@ function pickCombinationsRequestPicks(state, self, gameId, done, waitMs) {
     check();
 }
 
-// The territories you held at the start of turn 1: standing 0 among the HistoryManager's standings (Eq), by owner
+// The territories you held at the start of turn 1: standing 0 among the HistoryManager's standings (Sq), by owner
 // (Bb). null while war.app hasn't got that standing.
 function pickCombinationsStartingTerritories(history, self) {
     try {
-        var standings = history && history.Eq;
-        if (!standings || !Array.isArray(standings.keys) || standings.keys.indexOf(0) === -1 || typeof standings.Ca !== "function") {
+        var standings = history && history.Sq;
+        if (!standings || !Array.isArray(standings.keys) || standings.keys.indexOf(0) === -1 || typeof standings.Ba !== "function") {
             return null;
         }
-        var territories = standings.Ca(0) && standings.Ca(0).Ma;
-        if (!territories || !Array.isArray(territories.keys) || typeof territories.Ca !== "function") {
+        var territories = standings.Ba(0) && standings.Ba(0).Na;
+        if (!territories || !Array.isArray(territories.keys) || typeof territories.Ba !== "function") {
             return null;
         }
         return territories.keys.filter(function (id) {
-            var territory = territories.Ca(id);
+            var territory = territories.Ba(id);
             return !!territory && territory.Bb === self;
         });
     } catch (e) {

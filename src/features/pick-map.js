@@ -1,6 +1,6 @@
 // The Map button opens the wl-tools map page with the game's map, its wastelands, the territories you could pick and
 // your pick list on it, and after picking everyone's starts. Everything is found in war.app's game data by class name; the only minified names are the
-// IDs (aa), a territory's owner (Bb) and the history's standings (Eq), which Pick combinations reads too.
+// IDs (aa), a territory's owner (Bb) and the history's standings (Sq), which Pick combinations reads too.
 
 // The map's ID (war.app/Map/<id>) is its MapFamily's; MapDetails' own aa is the drawing's storage folder.
 function pickMapId(hooks) {
@@ -14,7 +14,7 @@ function pickMapTerritoryIds(hooks) {
     var territories = ujsDictionaryOf(ujsMember(ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks"), "warlight.shared.MapDetails"), "warlight.shared.TerritoryDetails");
     var byName = {};
     (territories ? territories.keys : []).forEach(function (id) {
-        var name = ujsOnlyValue(territories.Ca(id), "string");
+        var name = ujsOnlyValue(territories.Ba(id), "string");
         if (typeof name === "string" && name.trim()) {
             name = name.trim();
             byName[name] = Object.prototype.hasOwnProperty.call(byName, name) ? null : id;
@@ -59,7 +59,7 @@ function pickMapStanding(standing) {
     var pickable = [];
     var neutrals = [];
     rows.keys.forEach(function (id) {
-        var row = rows.Ca(id);
+        var row = rows.Ba(id);
         if (row && row.Bb === -2) {
             pickable.push(id);
         } else if (row && row.Bb === 0) {
@@ -93,12 +93,12 @@ function pickMapStanding(standing) {
 // Past picking: the standing while picking (-1 among the HistoryManager's standings), or else the one at the start of
 // turn 1 (0), which has the wastelands but no longer the territories you could pick.
 function pickMapHistoryStanding(history) {
-    var standings = history && history.Eq;
-    if (!standings || !Array.isArray(standings.keys) || typeof standings.Ca !== "function") {
+    var standings = history && history.Sq;
+    if (!standings || !Array.isArray(standings.keys) || typeof standings.Ba !== "function") {
         return null;
     }
     var key = standings.keys.indexOf(-1) !== -1 ? -1 : standings.keys.indexOf(0) !== -1 ? 0 : null;
-    return key === null ? null : standings.Ca(key);
+    return key === null ? null : standings.Ba(key);
 }
 
 // Everyone's territories at the start of turn 1 (GameStanding), you first, then the game's other players
@@ -117,7 +117,7 @@ function pickMapPlayers(game, turnOne, self) {
         return [];
     });
     rows.keys.forEach(function (id) {
-        var row = rows.Ca(id);
+        var row = rows.Ba(id);
         var at = row ? order.indexOf(row.Bb) : -1;
         if (at !== -1) {
             starts[at].push(id);
@@ -130,11 +130,11 @@ function pickMapPlayers(game, turnOne, self) {
             });
         }),
         names: order.map(function (id) {
-            var name = ujsOnlyValue(ujsMember(players.Ca(id), "warlight.shared.GamePlayerPlayer"), "string");
+            var name = ujsOnlyValue(ujsMember(players.Ba(id), "warlight.shared.GamePlayerPlayer"), "string");
             return typeof name === "string" ? name.trim() : "";
         }),
         colors: order.map(function (id) {
-            var hex = ujsGetter(ujsMember(players.Ca(id), "warlight.shared.GameColor"), "get_HtmlColor");
+            var hex = ujsGetter(ujsMember(players.Ba(id), "warlight.shared.GameColor"), "get_HtmlColor");
             return typeof hex === "string" && /^#[0-9a-f]{6}$/i.test(hex) ? hex.slice(1).toLowerCase() : "";
         })
     };
@@ -173,7 +173,7 @@ function pickMapTurnOne(turnOne, self, picked) {
     var mine = [];
     var armies = [];
     rows.keys.forEach(function (id) {
-        var row = rows.Ca(id);
+        var row = rows.Ba(id);
         var count = row ? ujsOnlyValue(ujsMember(row, "warlight.shared.Armies"), "number") : null;
         if (count === null) {
             return;
@@ -274,8 +274,8 @@ function setupPickMap() {
             read.starts = owned ? owned.length : null;
             read.picks = ids || [];
             read.standing = pickMapStanding(pickMapHistoryStanding(after.history));
-            var standings = after.history.Eq;
-            var turnOne = standings && Array.isArray(standings.keys) && standings.keys.indexOf(0) !== -1 ? standings.Ca(0) : null;
+            var standings = after.history.Sq;
+            var turnOne = standings && Array.isArray(standings.keys) && standings.keys.indexOf(0) !== -1 ? standings.Ba(0) : null;
             read.players = pickMapPlayers(ujsMember(ujsMember(hooks, "warlight.unity.viewmodels.liveandlobby.GameLinks"), "warlight.shared.GameWL"), turnOne, after.self);
             if (read.players) {
                 read.players.teams = pickMapTeams(ujsElement("PlayersSummary"), read.players.names);
@@ -287,7 +287,7 @@ function setupPickMap() {
             }
         };
         var withPicks = function (ids) {
-            var standings = after.history.Eq;
+            var standings = after.history.Sq;
             if (standings && Array.isArray(standings.keys) && standings.keys.indexOf(-1) !== -1 && pickCombinationsStartingTerritories(after.history, after.self)) {
                 send(ids);
                 return;

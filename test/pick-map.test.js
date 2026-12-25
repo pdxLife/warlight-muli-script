@@ -12,21 +12,21 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 const ujsObject = (className, fields) => Object.assign(Object.create({ xa: { ba: className } }), fields);
 const dictionary = (entries) => ujsObject("system.collections.generic.Dictionary", {
     keys: entries.map(([key]) => key),
-    Ca: (key) => (entries.find(([id]) => id === key) || [])[1]
+    Ba: (key) => (entries.find(([id]) => id === key) || [])[1]
 });
-const territory = (id, name) => ujsObject("warlight.shared.TerritoryDetails", { kz: 320.5, jz: 971.7, aa: id, Xa: name, wk: [] });
+const territory = (id, name) => ujsObject("warlight.shared.TerritoryDetails", { kz: 320.5, jz: 971.7, aa: id, Ya: name, wk: [] });
 const row = (id, owner, armies) => ujsObject("warlight.shared.TerritoryStanding", { jd: 2, Lb: ujsObject("warlight.shared.Armies", { Jva: false, xQ: armies, dg: null }), Bb: owner, aa: id });
-const standing = (rows) => ujsObject("warlight.shared.GameStanding", { GQ: 0, Ap: [], Fb: dictionary([]), Ma: dictionary(rows.map((r) => [r.aa, r])) });
+const standing = (rows) => ujsObject("warlight.shared.GameStanding", { GQ: 0, Ap: [], Fb: dictionary([]), Na: dictionary(rows.map((r) => [r.aa, r])) });
 function hooks({ mapId = 7224, names = [[59, "Peru"], [41, "Ontario"], [13, "Alaska"]], current = null } = {}) {
     const details = ujsObject("warlight.shared.MapDetails", {
         Sr: mapId, aa: 19785,
-        td: dictionary([[1, ujsObject("warlight.shared.BonusDetails", { aa: 1, Xa: "Asia" })]]),
-        Xn: ujsObject("warlight.shared.MapFamily", { gj: 4569, aa: mapId, EP: 3, Rj: "", Xa: "Modified Medium Earth", Tags: [] }),
-        Ma: dictionary(names.map(([id, name]) => [id, territory(id, name)]))
+        wd: dictionary([[1, ujsObject("warlight.shared.BonusDetails", { aa: 1, Ya: "Asia" })]]),
+        Xn: ujsObject("warlight.shared.MapFamily", { gj: 4569, aa: mapId, EP: 3, Rj: "", Ya: "Modified Medium Earth", Tags: [] }),
+        Na: dictionary(names.map(([id, name]) => [id, territory(id, name)]))
     });
     const links = ujsObject("warlight.unity.viewmodels.liveandlobby.GameLinks", {
         Map: details,
-        yd: ujsObject("warlight.shared.LatestGameInfo", { xh: -1, xL: null, qf: current })
+        ud: ujsObject("warlight.shared.LatestGameInfo", { xh: -1, nM: null, qf: current })
     });
     return { za: links, Vd: {} };
 }
@@ -67,13 +67,13 @@ test("wastelands the size of other neutrals aren't told apart; of mixed sizes, a
     assert.deepEqual(plain(ctx.pickMapStanding(standing([row(1, 0, 2), row(2, 0, 2), row(3, -2, 0)]))), { pickable: [3], neutral: 2, wastelands: [], wasteArmies: null });
     const mixed = plain(ctx.pickMapStanding(standing([row(1, 0, 2), row(2, 0, 2), row(3, 0, 2), row(4, 0, 12), row(5, 0, 10), row(6, 0, 10), row(7, 215256, 5)])));
     assert.deepEqual(mixed, { pickable: [], neutral: 2, wastelands: [4, 5, 6], wasteArmies: 10 });
-    assert.equal(ctx.pickMapStanding(ujsObject("warlight.shared.GameStanding", { Ma: dictionary([]) })), null, "no rows");
+    assert.equal(ctx.pickMapStanding(ujsObject("warlight.shared.GameStanding", { Na: dictionary([]) })), null, "no rows");
     assert.equal(ctx.pickMapStanding(null), null);
 });
 
 test("past picking, the standing while picking is read from the history, else the one at the start of turn 1", () => {
     const ctx = setup();
-    const history = (keys) => ({ Eq: dictionary(keys.map((key) => [key, "standing " + key])) });
+    const history = (keys) => ({ Sq: dictionary(keys.map((key) => [key, "standing " + key])) });
     assert.equal(ctx.pickMapHistoryStanding(history([-1, 0, 1])), "standing -1");
     assert.equal(ctx.pickMapHistoryStanding(history([0, 1])), "standing 0");
     assert.equal(ctx.pickMapHistoryStanding(history([5, 6])), null, "the history isn't downloaded yet");
@@ -103,7 +103,7 @@ const color = (hex) => Object.assign(Object.create({ xa: { ba: "warlight.shared.
 const gamePlayer = (id, name, hex) => ujsObject("warlight.shared.GamePlayer", {
     Mb: ujsObject("warlight.shared.GamePlayerPlayer", { Qd: name, bb: id, cg: 61, Gf: true }), bd: color(hex), Ue: -1, TF: 5
 });
-const game = (players) => ujsObject("warlight.shared.GameWL", { sb: dictionary(players.map((p) => [p.Mb.bb, p])), HK: dictionary([]) });
+const game = (players) => ujsObject("warlight.shared.GameWL", { tb: dictionary(players.map((p) => [p.Mb.bb, p])), HK: dictionary([]) });
 
 test("a getter is found by the real name war.app keeps for it", () => {
     const ctx = setup();

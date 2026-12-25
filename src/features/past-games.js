@@ -533,6 +533,7 @@ function parsePastGamesData(hex) {
     };
     var game = function () {
         int();
+        int();
         double();
         text();
         int();
