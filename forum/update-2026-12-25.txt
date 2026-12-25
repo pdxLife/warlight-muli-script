@@ -1,0 +1,46 @@
+[b]Update: pick combinations, inviting active clans, and a mail Players column[/b]
+
+The script went from 3.80.0 to 3.89.2 since the last update. If you installed it, you already have it: Tampermonkey updates by itself (the version is in the bottom-right corner of war.app).
+
+Guide with screenshots: https://pdxlife.github.io/warlight-muli-script/guide.html
+
+[hr]
+[b]Pick combinations[/b]
+In games with manual distribution, a [b]Pick combinations[/b] button opens a page (https://pdxlife.github.io/wl-tools/picks/) with your picks already filled in.
+[list]
+[*][b]While you pick[/b], it's under war.app's Distributing box. The page shows every set of picks you can end up with, what each one tells you about your place in the pick order, and which picks you can lose together. The number of players, your number of starts and the move order (random or cyclic) are filled in too.
+[*][b]After picking[/b], it's in the game's title bar. The picks you got are already ticked, so you see at once what your result says about the pick order.
+[/list]
+Settings menu → Games → "Pick combinations button while picking".
+
+[hr]
+[b]Invite the active players of many clans at once[/b]
+On a tournament's Invite from Clan screen, each clan with an "N active" count now has a tick box. [b]Invite active[/b] asks first, then goes through the ticked clans, most active first, and invites only their active players, with a Stop button. It stops by itself when war.app turns an invite down, for example when the tournament reaches its invite limit. The clan list is also wider, so long names fit.
+The Competitive, Diplo and Social buttons from the last update are gone for now; Active and Clan Wars stay.
+[img]https://pdxlife.github.io/warlight-muli-script/media/guide-invite-active-clans.png[/img]
+
+[hr]
+[b]Mail[/b]
+The other players in each thread now have their own [b]Players[/b] column, instead of a line under the subject, so each thread fits on one line. A big thread shows the first few names and "+12 more": hover to see everyone, or click to list them in the row.
+Settings menu → Other → "Players in each mail thread".
+
+[hr]
+[b]Dashboard[/b]
+[list]
+[*][b]Tournament invitations stand out[/b]: "You have been invited to a tournament!" is now a gold badge in a gold-outlined box. Settings menu → Dashboard → "Highlight a tournament invitation on the dashboard".
+[*][b]MTL badge[/b]: Multi-Template Ladder games in My Games get a purple badge that opens your MTL page on custom.wl-stats.com.
+[*][b]The Tournaments box[/b] on the right can be moved or hidden, in Sort Right Column Tables.
+[*][b]"Have a code?" is hidden[/b] on Open Games. To bring it back, turn off Settings menu → Dashboard → "Hide "Have a code?" on Open Games".
+[/list]
+
+[hr]
+[b]Also changed[/b]
+[list]
+[*][b]Ladders page[/b]: Manager League and Kabix P/R league moved to the right-hand list, now called "Team leagues & cups".
+[*][b]Clan activity counts[/b] are kept for a day, so they show at once after your first visit.
+[*][b]Puzzle results on profiles[/b] are now off unless you turn them on: Settings menu → Profile → "Show custom.wl-stats.com Puzzle Results on Profiles". Today's Puzzles on the dashboard stays on.
+[/list]
+
+[hr]
+Let me know if something is broken - here or on Discord: https://discord.gg/HZW5gFnr2M (the link in my last update has expired).
+The full list of changes: https://github.com/pdxLife/warlight-muli-script/blob/main/CHANGELOG.md
