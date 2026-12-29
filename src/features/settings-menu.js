@@ -758,7 +758,7 @@ function renderMenuSections(settings, features, disabled, open, helpIcon) {
         add(setting.section || "Other", '<div class="settingsListItem">' + setting.text + helpIcon(setting) + control + '</div>');
     });
     features.forEach(function (feature) {
-        add(feature.section, '<div class="settingsListItem">' + htmlEscape(feature.name) + '<label class="switch"><input class="featureToggle" data-feature="' + htmlEscape(feature.name) +
+        add(feature.section, '<div class="settingsListItem">' + htmlEscape(feature.label || feature.name) + '<label class="switch"><input class="featureToggle" data-feature="' + htmlEscape(feature.name) +
             '"' + (feature.off ? ' data-off="1"' : '') + ' type="checkbox"' + (featureIsOn(feature, disabled) ? ' checked' : '') + '><div class="slider round"></div></label></div>');
     });
     return order.filter(function (section) {

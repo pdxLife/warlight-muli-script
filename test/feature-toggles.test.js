@@ -81,12 +81,11 @@ test("a feature that starts off runs only once it's turned on, kept as +name", (
     assert.deepEqual(ran, ["Map", "Trophies"]);
 });
 
-test("the Map button starts off", () => {
+test("the Planner button starts off, and stays on for those who turned the Map button on", () => {
     const { ctx } = setup();
-    const map = ctx.toggleableFeatures().find((f) => f.name === "Map button for your picks");
-    assert.equal(map.off, true);
-    assert.equal(ctx.featureIsOn(map, []), false);
-    assert.equal(ctx.featureIsOn(map, ["+Map button for your picks"]), true);
+    const planner = ctx.toggleableFeatures().find((f) => f.label === "Planner button in games");
+    assert.equal(ctx.featureIsOn(planner, []), false);
+    assert.equal(ctx.featureIsOn(planner, ["+Map button for your picks"]), true);
 });
 
 test("a corrupt stored list is treated as nothing disabled", () => {
@@ -191,6 +190,18 @@ test("a menu switch for a feature that starts off shows it off and saves +name w
 
     $("#userscriptMenu .modal-body").empty().append(ctx.renderMenuSections(SETTINGS, features, ctx.disabledFeatures(), ["Dashboard"], () => ""));
     assert.equal($(".featureToggle[data-feature='Map button for your picks']").prop("checked"), true);
+});
+
+test("a feature with a label shows it in the menu and is saved under its name", async () => {
+    const { ctx, dom, $ } = menu();
+    const features = [{ name: "Old name", label: "New name", section: "Dashboard", run() {} }];
+    $("#userscriptMenu .modal-body").empty().append(ctx.renderMenuSections(SETTINGS, features, [], ["Dashboard"], () => ""));
+    const row = $(".featureToggle[data-feature='Old name']").closest(".settingsListItem");
+    assert.equal(row.text(), "New name");
+
+    row.find(".featureToggle").prop("checked", false);
+    await ctx.storeFeatureToggles();
+    assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(KEY)), ["Old name"]);
 });
 
 test("the localStorage mirror is re-synced from the database", async () => {

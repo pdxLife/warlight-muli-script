@@ -1,6 +1,6 @@
 window.timeUserscriptStart = new Date().getTime();
 window.MULIS_USERSCRIPT = true;
-var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.90.0';
+var version = (typeof GM_info !== 'undefined') ? GM_info.script.version : '3.91.0';
 var DISABLED_FEATURES_KEY = "tidyUpYourDashboard.disabledFeatures";
 // Every domain war.app has used; the old ones now redirect to war.app. Bookmarks saved on any of them open on the current domain.
 var SITE_HOSTS = ["war.app", "warzone.com", "warlight.net"];
@@ -9,6 +9,7 @@ var AWP_SITE = "https://awp.wl-stats.com";
 var CUSTOM_SITE = "https://custom.wl-stats.com";
 var PICK_TOOL_URL = "https://pdxlife.github.io/wl-tools/picks/";
 var PICK_MAP_URL = "https://pdxlife.github.io/wl-tools/map/";
+var MAP_DETAILS_FEATURE = "Fill in a map's details from Map maker";
 var PICK_LISTS_KEY = "tidyUpYourDashboard.pickLists";
 var WARAPP_NAMES_KEY = "tidyUpYourDashboard.warappNames";
 var WARAPP_NOTE_KEY = "tidyUpYourDashboard.warappNote";

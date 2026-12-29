@@ -1,4 +1,4 @@
-// The Map button opens the wl-tools map page with the game's map, its wastelands, the territories you could pick and
+// The Planner button opens the wl-tools planner page with the game's map, its wastelands, the territories you could pick and
 // your pick list on it, and after picking everyone's starts. Everything is found in war.app's game data by class name, except the
 // names warappNames() looks up.
 
@@ -313,7 +313,7 @@ function setupPickMap() {
         id: "tuydPickMap",
         order: 2,
         create: function () {
-            return $('<a href="#" id="tuydPickMap" class="btn btn-primary btn-sm" title="Plan your picks on the map (Muli\'s Userscript)">Map</a>').on("click", open);
+            return $('<a href="#" id="tuydPickMap" class="btn btn-primary btn-sm" title="Plan your picks and expansion on the map (Muli\'s Userscript)">Planner</a>').on("click", open);
         },
         update: function (button) {
             if (!button.length) {
@@ -324,7 +324,7 @@ function setupPickMap() {
             noteMissingNames("map");
             if (!known && warappFound && !warned) {
                 warned = true;
-                log("Map button: couldn't find the map's ID in war.app's game data");
+                log("Planner button: couldn't find the map's ID in war.app's game data");
             }
         }
     });

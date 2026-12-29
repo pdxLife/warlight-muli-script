@@ -33,6 +33,7 @@ function pageFeatures() {
         { name: "Your record on each template in Clan War timeslots", section: "Clans", match: pageHasUjsScenes, run: setupClanWarTimeslotRecords },
         { name: "Records by template and opponent on Clan War clans", section: "Clans", match: pageHasUjsScenes, run: setupClanWarClanRecords },
         { name: "Map search", section: "Maps & levels", match: pageIsMapsPage, run: setupMapSearch },
+        { name: "Fill in a map's details from Map maker", section: "Maps & levels", match: pageHasUjsScenes, run: setupMapDetails },
         { name: "Level bookmark link", section: "Maps & levels", match: pageIsLevelOverview, run: setupLevelBookmark },
         { name: "Collapse blank lines", section: "Profile", match: pageIsProfile, run: hideExtraBlanks },
         { name: "Trophies", section: "Profile", match: pageIsProfile, run: displayTrophies },
@@ -101,7 +102,7 @@ function mainFeatures() {
         { name: "Notes in games", section: "Games", match: pageCanOpenGame, run: setupGameNotes },
         { name: "Copy a teammate's picks", section: "Games", match: pageCanOpenGame, run: setupTeamPicksCopy },
         { name: "Pick combinations button while picking", section: "Games", match: pageCanOpenGame, run: setupPickCombinations },
-        { name: "Map button for your picks", section: "Games", off: true, match: pageCanOpenGame, run: setupPickMap },
+        { name: "Map button for your picks", label: "Planner button in games", section: "Games", off: true, match: pageCanOpenGame, run: setupPickMap },
         { name: "Alt-click a chat message to react", match: pageCanOpenGame, run: function () { readSettingValue('chatAltClickReact', true, function (on) { if (on) { setupChatAltClickReact(); } }); } },
         { name: "commit confirmation", match: pageIsGame, run: function () { ifSettingIsEnabled('confirmCommit', setupCommitConfirm); } },
         { name: "Volume of the chat and turn sounds", section: "Games", match: function () { return !pageIsIdle(); }, run: setupGameSoundVolume },
@@ -129,6 +130,7 @@ function toggleableFeatures() {
     });
 }
 
+// A feature's name is its key in the stored list, so one whose text changes keeps its name and gets a label.
 // The stored list holds the names of features turned off, and "+name" for a feature with off: true that was turned on.
 function featureIsOn(feature, disabled) {
     return feature.off ? disabled.indexOf("+" + feature.name) !== -1 : disabled.indexOf(feature.name) === -1;

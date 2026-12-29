@@ -593,65 +593,70 @@ function parseClanWarMapReply(hex) {
 }
 
 // Only the territory count is wanted, and it comes after the bonuses, distributions and map family.
-function parseMapDetailsSummary(hex) {
-    return readServiceReply(hex, serviceOp("GetMapDetails"), function (r) {
-        r.map(r.int, function () {
-            return r.optional(function () {
-                r.int();
-                r.optional(function () {
-                    r.skip(r.int());
-                });
-                r.int();
-                r.text();
+// War.app's MapDetails up to its territories, which come next.
+function readMapDetailsHead(r) {
+    var bonuses = r.map(r.int, function () {
+        return r.optional(function () {
+            var armies = r.int();
+            r.optional(function () {
+                r.skip(r.int());
+            });
+            var id = r.int();
+            var name = r.text();
+            var territories = r.optional(function () {
+                return r.list(r.int);
+            }) || [];
+            return { id: id, name: name || "", armies: armies, territories: territories };
+        });
+    });
+    r.date();
+    r.int();
+    r.map(r.int, function () {
+        return r.optional(function () {
+            var type = r.byte();
+            if (type === 0) {
                 r.optional(function () {
                     return r.list(r.int);
                 });
-                return true;
-            });
+            } else if (type === 1) {
+                r.map(r.short, r.text);
+                r.map(r.int, r.short);
+            } else {
+                throw new Error("Unknown distribution " + type);
+            }
+            r.text();
+            r.int();
+            r.text();
+            return true;
         });
-        r.date();
+    });
+    r.optional(function () {
         r.int();
-        r.map(r.int, function () {
-            return r.optional(function () {
-                var type = r.byte();
-                if (type === 0) {
-                    r.optional(function () {
-                        return r.list(r.int);
-                    });
-                } else if (type === 1) {
-                    r.map(r.short, r.text);
-                    r.map(r.int, r.short);
-                } else {
-                    throw new Error("Unknown distribution " + type);
-                }
-                r.text();
-                r.int();
-                r.text();
-                return true;
-            });
-        });
+        r.date();
+        r.date();
+        r.optional(r.date);
+        r.text();
+        r.int();
+        r.bool();
+        r.date();
+        r.text();
+        r.text();
+        r.int();
         r.optional(function () {
-            r.int();
-            r.date();
-            r.date();
-            r.optional(r.date);
-            r.text();
-            r.int();
-            r.bool();
-            r.date();
-            r.text();
-            r.text();
-            r.int();
-            r.optional(function () {
-                return r.list(r.text);
-            });
-            r.int();
+            return r.list(r.text);
         });
         r.int();
-        var id = r.int();
-        r.date();
-        r.optional(r.bool);
-        r.byte();
+    });
+    r.int();
+    var id = r.int();
+    r.date();
+    r.optional(r.bool);
+    return { id: id, state: r.byte(), bonuses: bonuses };
+}
+
+function parseMapDetailsSummary(hex) {
+    return readServiceReply(hex, serviceOp("GetMapDetails"), function (r) {
+        var id = readMapDetailsHead(r).id;
         var territories = r.optional(r.int);
         return territories > 0 ? { id: id, territories: territories } : null;
     }, true);
