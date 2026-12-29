@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.91.0
+
+- **Fill in a map's details from Map maker.** [Map maker](https://pdxlife.github.io/wl-tools/maker/) draws a map in your browser and gives you two files: the drawing and its details. Once you've uploaded the drawing in war.app's map designer, **Fill in from Map maker**, right of Download SVG, takes the details file and enters every territory name, center point, connection and bonus. It lists what it will change and sends nothing until you confirm. It sends only what the map still lacks, so a bonus you already made isn't added twice and an interrupted run can be repeated, then reads the map again to check that everything arrived. War.app's API can't remove connections or change a bonus's armies, so it lists those for you to do in the designer. Maps in Development mode only. Settings → Maps & levels turns it off.
+
 ## 3.90.0
 
 - **War.app's updates should break far less.** War.app shortens the names in its code and changes them with every build, and several features used those names as they were on the day of a release. The script now finds the current names itself, the first time it needs them after war.app changes, in the copy of war.app's code your browser already has. This covers game notes' 🔗 buttons, Copy picks, Pick combinations, Map, the Clan War records and Past Tournaments' "You're still in".

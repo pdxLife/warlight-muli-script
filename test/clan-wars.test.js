@@ -62,7 +62,7 @@ function withServices(ctx) {
 }
 
 function parsers() {
-    return withServices(load(["hexBytes", "binaryReader", "readServiceReply", "readClanWarParts", "parseClanWarReply", "parseClanWarGamesReply", "parseClanWarMapReply", "parseMapDetailsSummary", "serviceOp"],
+    return withServices(load(["hexBytes", "binaryReader", "readServiceReply", "readClanWarParts", "parseClanWarReply", "parseClanWarGamesReply", "parseClanWarMapReply", "readMapDetailsHead", "parseMapDetailsSummary", "serviceOp"],
         { TextDecoder, Uint8Array, DataView }));
 }
 

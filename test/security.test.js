@@ -397,3 +397,11 @@ test("the Players column on mail threads escapes player names", () => {
     assert.equal($(cell).text(), PAYLOAD + ", A, B +1 more");
     assert.equal($(cell).find(".tuydMailMore").attr("title"), [PAYLOAD, "A", "B", PAYLOAD + "2"].join(", "));
 });
+
+test("the list of what Fill in from Map maker changes shows names as text", () => {
+    const { dom, $ } = createDom();
+    const { mapDetailsList } = load(["mapDetailsList"], domGlobals(dom, $));
+    const list = mapDetailsList([PAYLOAD])[0];
+    assertInert(list);
+    assert.equal(list.textContent, PAYLOAD);
+});

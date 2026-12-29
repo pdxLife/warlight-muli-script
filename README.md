@@ -2,7 +2,7 @@
 
 A feature-rich userscript for [War.app](https://war.app) (formerly Warzone) that enhances the UI, adds search/sort capabilities, and brings quality-of-life improvements across the site.
 
-> **Version:** 3.90.0  
+> **Version:** 3.91.0  
 > **Requires:** [Tampermonkey](https://www.tampermonkey.net/) or [Greasemonkey](https://www.greasespot.net/)  
 > **Supported sites:** `war.app` and its subdomains (warzone.com and warlight.net now redirect there)
 
@@ -169,6 +169,7 @@ Helpers for War.app Idle, in the settings menu's Idle section. They only inform 
 
 - **Map search** — text filter on the maps listing page with result count.
 - **Level bookmarking** — quick-save link on community level pages.
+- **Fill in from Map maker** — in war.app's map designer, right of Download SVG, a button takes the details file from [Map maker](https://pdxlife.github.io/wl-tools/maker/) and enters the map's territory names, center points, connections and bonuses through war.app's [SetMapDetails API](https://war.app/wiki/Set_map_details_API). It shows what will change first, sends only what the map lacks, then reads the map again to check. Your API token is read from war.app for that one job, sent only back to war.app, and never stored. For your own maps in Development mode.
 - **Community levels banner** — points users to communitylevels.online for advanced searching.
 
 ### Common Games

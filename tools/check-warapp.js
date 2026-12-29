@@ -25,15 +25,14 @@ const GROUP_FEATURES = {
 };
 
 const SERVICE_FEATURES = {
-    GetMapDetails: "Clan War map names and territory counts",
+    GetMapDetails: "Clan War map names and territory counts, and Fill in from Map maker",
     GetMyTournaments: "Past Tournaments search"
 };
 
-// `until` is the class at which the script's own parser stops reading.
 const ANSWERS = [
     { type: "warlight.shared.GameInfo", feature: "Past Games filters, Quickmatch record and stats (parsePastGamesData)" },
     { type: "warlight.shared.MyTournamentsReturn", feature: "Past Tournaments search (parseMyTournamentsReply)" },
-    { type: "warlight.shared.MapDetails", until: "TerritoryDetails", feature: "Clan War map names and territory counts (parseMapDetailsSummary)" },
+    { type: "warlight.shared.MapDetails", feature: "Clan War map names and territory counts, and Fill in from Map maker (readMapDetailsHead, parseMapDetails)" },
     { type: "warlight.shared.clanwars.GetClanWarReturn", feature: "Clan War page (parseClanWarReply)" },
     { type: "warlight.shared.clanwars.GetClanWarMapReturn", feature: "Clan War records (parseClanWarMapReply)" },
     { type: "warlight.shared.clanwars.GetClanWarGamesReturn", feature: "Clan War records (parseClanWarGamesReply)" }
@@ -248,12 +247,7 @@ function readLayouts(source) {
     const reader = layoutReader(source);
     const layouts = { BinaryReader: reader.readerShape };
     for (const answer of ANSWERS) {
-        let text = reader.layout(answer.type);
-        if (text && answer.until) {
-            const at = text.indexOf("<" + answer.until + ">");
-            text = at === -1 ? text : text.slice(0, at).trim();
-        }
-        layouts[answer.type] = text;
+        layouts[answer.type] = reader.layout(answer.type);
     }
     return layouts;
 }

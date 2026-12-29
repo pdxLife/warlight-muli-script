@@ -15,7 +15,7 @@ function client(n, extra = "") {
     return `W["system.io.BinaryReader"]=B${n};B${n}.prototype={${reader}};` +
         `W["warlight.shared.Serializer"]=${Q};${Q}.int${n}=function(a){return a.int${n}()};${Q}.list${n}=function(a,b){a=a.int${n}();if(-1==a)return null;for(var d=[],e=0;e<a;)d.push(b()),++e;return d};` +
         type("warlight.shared.GameInfoPlayer", 9, `d.id=${Q}.int${n}(a);${extra.replace("INT", `${Q}.int${n}(a)`)}d.n=a.bool${n}()?a.text${n}():null;`) +
-        ANSWERS.map((answer, i) => type(answer.type, i, answer.until ? `d.z=a.byte${n}();` : `d.q=${Q}.int${n}(a);var e=${player};d.p=e;`)).join("") +
+        ANSWERS.map((answer, i) => type(answer.type, i, `d.q=${Q}.int${n}(a);var e=${player};d.p=e;`)).join("") +
         `W["the.End"]=Z${n};`;
 }
 
@@ -29,7 +29,7 @@ test("renamed code has the same layouts, and an added field names the feature an
     assert.deepEqual(readLayouts(client("zz")), layouts);
     assert.deepEqual(checkSource(names + client("zz"), layouts), []);
     const problems = checkSource(names + client("zz", "d.w=INT;"), layouts);
-    assert.equal(problems.length, ANSWERS.length - 1);
+    assert.equal(problems.length, ANSWERS.length);
     assert.match(problems[0], /^Past Games filters.*GameInfo changed, in GameInfoPlayer, was ".*", now ".*int int bool/);
 });
 

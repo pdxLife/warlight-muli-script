@@ -33,6 +33,7 @@ function pageFeatures() {
         { name: "Your record on each template in Clan War timeslots", section: "Clans", match: pageHasUjsScenes, run: setupClanWarTimeslotRecords },
         { name: "Records by template and opponent on Clan War clans", section: "Clans", match: pageHasUjsScenes, run: setupClanWarClanRecords },
         { name: "Map search", section: "Maps & levels", match: pageIsMapsPage, run: setupMapSearch },
+        { name: "Fill in a map's details from Map maker", section: "Maps & levels", match: pageHasUjsScenes, run: setupMapDetails },
         { name: "Level bookmark link", section: "Maps & levels", match: pageIsLevelOverview, run: setupLevelBookmark },
         { name: "Collapse blank lines", section: "Profile", match: pageIsProfile, run: hideExtraBlanks },
         { name: "Trophies", section: "Profile", match: pageIsProfile, run: displayTrophies },

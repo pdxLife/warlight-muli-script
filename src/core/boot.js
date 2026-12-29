@@ -19,6 +19,9 @@ if ([CLAN_WAR_PROGRESS_FEATURE, CLAN_WAR_PLAYERS_FEATURE, CLAN_WAR_TIMESLOT_FEAT
 })) {
     watchClanWarTraffic();
 }
+if (disabledFeatures().indexOf(MAP_DETAILS_FEATURE) === -1) {
+    watchMapDesignerRequests();
+}
 
 if (document.readyState === 'complete' || document.readyState === 'interactive') {
     log("Readystate complete|interactive");
