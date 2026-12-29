@@ -2,8 +2,8 @@
 
 ## 3.91.0
 
-- **The Map button is now called Planner, and it's on for everyone.** It sits right of Pick combinations in games with manual distribution, and opens the [planner](https://pdxlife.github.io/wl-tools/map/) with the game's map, wastelands and your picks already on it. After picking it plans your expansion turn by turn. If you had turned the Map button off before 3.88.1, it may be off still. Settings → Games → "Planner button in games" turns it on or off.
 - **Fill in a map's details from Map maker.** [Map maker](https://pdxlife.github.io/wl-tools/maker/) draws a map in your browser and gives you two files: the drawing and its details. Once you've uploaded the drawing in war.app's map designer, **Fill in from Map maker**, right of Download SVG, takes the details file and enters every territory name, center point, connection and bonus. It lists what it will change and sends nothing until you confirm. It sends only what the map still lacks, so a bonus you already made isn't added twice and an interrupted run can be repeated, then reads the map again to check that everything arrived. War.app's API can't remove connections or change a bonus's armies, so it lists those for you to do in the designer. Maps in Development mode only. Settings → Maps & levels turns it off.
+- **The Map button is now called Planner.** So is the [page it opens](https://pdxlife.github.io/wl-tools/map/). It's still off by default while the planner is being finished; if you had turned it on, it stays on. Settings → Games → "Planner button in games" turns it on or off.
 
 ## 3.90.0
 

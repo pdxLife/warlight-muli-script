@@ -81,12 +81,11 @@ test("a feature that starts off runs only once it's turned on, kept as +name", (
     assert.deepEqual(ran, ["Map", "Trophies"]);
 });
 
-test("the Planner button starts on, and stays off for those who turned the Map button off", () => {
+test("the Planner button starts off, and stays on for those who turned the Map button on", () => {
     const { ctx } = setup();
     const planner = ctx.toggleableFeatures().find((f) => f.label === "Planner button in games");
-    assert.equal(ctx.featureIsOn(planner, []), true);
+    assert.equal(ctx.featureIsOn(planner, []), false);
     assert.equal(ctx.featureIsOn(planner, ["+Map button for your picks"]), true);
-    assert.equal(ctx.featureIsOn(planner, ["Map button for your picks"]), false);
 });
 
 test("a corrupt stored list is treated as nothing disabled", () => {
