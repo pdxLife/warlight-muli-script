@@ -848,7 +848,7 @@ function mainFeatures() {
         { name: "Notes in games", section: "Games", match: pageCanOpenGame, run: setupGameNotes },
         { name: "Copy a teammate's picks", section: "Games", match: pageCanOpenGame, run: setupTeamPicksCopy },
         { name: "Pick combinations button while picking", section: "Games", match: pageCanOpenGame, run: setupPickCombinations },
-        { name: "Map button for your picks", section: "Games", off: true, match: pageCanOpenGame, run: setupPickMap },
+        { name: "Map button for your picks", label: "Planner button in games", section: "Games", match: pageCanOpenGame, run: setupPickMap },
         { name: "Alt-click a chat message to react", match: pageCanOpenGame, run: function () { readSettingValue('chatAltClickReact', true, function (on) { if (on) { setupChatAltClickReact(); } }); } },
         { name: "commit confirmation", match: pageIsGame, run: function () { ifSettingIsEnabled('confirmCommit', setupCommitConfirm); } },
         { name: "Volume of the chat and turn sounds", section: "Games", match: function () { return !pageIsIdle(); }, run: setupGameSoundVolume },
@@ -876,6 +876,7 @@ function toggleableFeatures() {
     });
 }
 
+// A feature's name is its key in the stored list, so one whose text changes keeps its name and gets a label.
 // The stored list holds the names of features turned off, and "+name" for a feature with off: true that was turned on.
 function featureIsOn(feature, disabled) {
     return feature.off ? disabled.indexOf("+" + feature.name) !== -1 : disabled.indexOf(feature.name) === -1;
@@ -15822,7 +15823,7 @@ function setupPickCombinations() {
         }
     });
 }
-// The Map button opens the wl-tools map page with the game's map, its wastelands, the territories you could pick and
+// The Planner button opens the wl-tools planner page with the game's map, its wastelands, the territories you could pick and
 // your pick list on it, and after picking everyone's starts. Everything is found in war.app's game data by class name, except the
 // names warappNames() looks up.
 
@@ -16137,7 +16138,7 @@ function setupPickMap() {
         id: "tuydPickMap",
         order: 2,
         create: function () {
-            return $('<a href="#" id="tuydPickMap" class="btn btn-primary btn-sm" title="Plan your picks on the map (Muli\'s Userscript)">Map</a>').on("click", open);
+            return $('<a href="#" id="tuydPickMap" class="btn btn-primary btn-sm" title="Plan your picks and expansion on the map (Muli\'s Userscript)">Planner</a>').on("click", open);
         },
         update: function (button) {
             if (!button.length) {
@@ -16148,7 +16149,7 @@ function setupPickMap() {
             noteMissingNames("map");
             if (!known && warappFound && !warned) {
                 warned = true;
-                log("Map button: couldn't find the map's ID in war.app's game data");
+                log("Planner button: couldn't find the map's ID in war.app's game data");
             }
         }
     });
@@ -19390,7 +19391,7 @@ function renderMenuSections(settings, features, disabled, open, helpIcon) {
         add(setting.section || "Other", '<div class="settingsListItem">' + setting.text + helpIcon(setting) + control + '</div>');
     });
     features.forEach(function (feature) {
-        add(feature.section, '<div class="settingsListItem">' + htmlEscape(feature.name) + '<label class="switch"><input class="featureToggle" data-feature="' + htmlEscape(feature.name) +
+        add(feature.section, '<div class="settingsListItem">' + htmlEscape(feature.label || feature.name) + '<label class="switch"><input class="featureToggle" data-feature="' + htmlEscape(feature.name) +
             '"' + (feature.off ? ' data-off="1"' : '') + ' type="checkbox"' + (featureIsOn(feature, disabled) ? ' checked' : '') + '><div class="slider round"></div></label></div>');
     });
     return order.filter(function (section) {

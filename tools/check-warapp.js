@@ -19,8 +19,8 @@ const GROUP_FEATURES = {
     classes: "Everything read from a game page",
     places: "Game notes: the place buttons",
     moveOrder: "Pick combinations: the move order",
-    afterPicking: "Pick combinations and Map after picking",
-    map: "Map button",
+    afterPicking: "Pick combinations and Planner after picking",
+    map: "Planner button",
     teamPicks: "Copy a teammate's picks"
 };
 
