@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { load, createDom, domGlobals } = require("./harness");
 
-const PICK_MAP_URL = "https://pdxlife.github.io/wl-tools/map/";
+const PICK_MAP_URL = "https://pdxlife.github.io/wl-tools/planner/";
 const FUNCTIONS = ["ujsClassName", "ujsMember", "ujsDictionaryOf", "ujsOnlyValue", "ujsGetter", "pickMapId", "pickMapTerritoryIds", "pickMapIds",
     "pickMapMostCommon", "pickMapStanding", "gameHistoryStanding", "pickMapHistoryStanding", "pickMapUrl", "pickMapGameId", "pickMapPlayers", "pickMapTeams", "pickMapTurnOne"];
 const setup = (globals = {}) => load(FUNCTIONS, { PICK_MAP_URL, ...globals });
